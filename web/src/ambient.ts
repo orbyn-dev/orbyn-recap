@@ -264,7 +264,7 @@ export function startAmbient(): Ambient {
   // ---- The still grid is drawn once; a frame draws it back and then only what moves on top ----
   let still: HTMLCanvasElement | null = null;
   const drawStill = () => {
-    if (!sprites) return;
+    if (!sprites || !canvas.width || !canvas.height) return; // a 0-size window (a viewport switch) has nothing to draw
     still = document.createElement("canvas");
     still.width = canvas.width;
     still.height = canvas.height;

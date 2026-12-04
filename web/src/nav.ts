@@ -1,14 +1,14 @@
-// The site's one nav bar: a floating pill with the Recap mark and wordmark, Compare, GitHub and the theme button.
+// The site's one nav bar: a floating pill with the Recap mark and wordmark, GitHub and the theme button.
 // Every page except the running story builds its header here. Rules: docs/design.md, "Nav bar".
 
 import { MOTION, h, reduced } from "./anim";
-import { icon } from "./icons";
 import { LOGOS } from "./poster/logos";
 import { markEl, wireMark } from "./mark";
 import { themeButton } from "./theme";
 
 export const REPO_URL = "https://github.com/orbyn-dev/orbyn-recap";
 
+/** Pages that may mark a nav link as current. None do since Compare left the bar. */
 export type NavPage = "compare";
 
 let navigate: (url: string) => void = (url) => location.assign(url);
@@ -23,64 +23,23 @@ function githubIcon(): HTMLSpanElement {
   return el;
 }
 
-/** The floating bar. `current` marks the page's own link. */
-export function siteNav(current?: NavPage): HTMLElement {
-  const link = (cls: string, text: string, href: string, page: NavPage) => {
-    const a = h("a", { class: cls, text, attrs: { href } });
-    if (current === page) a.setAttribute("aria-current", "page");
-    return a;
-  };
+/** The floating bar. `_current` is kept for callers; no link in the bar is page-specific now. */
+export function siteNav(_current?: NavPage): HTMLElement {
   const logo = markEl(24);
   const home = h("a", { class: "nav-home", attrs: { href: "/", "aria-label": "Orbyn Recap home" } }, logo, h("span", { class: "wordmark", text: "Orbyn Recap" }));
   wireMark(home, logo);
   const gh = h("a", { class: "icon-btn nav-gh", attrs: { href: REPO_URL, target: "_blank", rel: "noopener", "aria-label": "Orbyn Recap on GitHub", title: "GitHub" } }, githubIcon());
 
-  const menu = h("button", { class: "icon-btn nav-menu", attrs: { type: "button", "aria-label": "Menu", "aria-expanded": "false", "aria-haspopup": "true" } }, icon("menu"));
-  const pop = h(
-    "div",
-    { class: "nav-pop" },
-    link("nav-item", "Compare", "/?compare", "compare"),
-    h("a", { class: "nav-item", text: "GitHub", attrs: { href: REPO_URL, target: "_blank", rel: "noopener" } }),
-  );
-  pop.hidden = true;
-
-  const pill = h(
-    "nav",
-    { class: "nav", attrs: { "aria-label": "Orbyn Recap" } },
-    home,
-    h("div", { class: "nav-right" }, link("nav-link", "Compare", "/?compare", "compare"), gh, h("span", { class: "nav-menu-wrap" }, menu, pop), themeButton()),
-  );
+  const pill = h("nav", { class: "nav", attrs: { "aria-label": "Orbyn Recap" } }, home, h("div", { class: "nav-right" }, gh, themeButton()));
   const bar = h("header", { class: "top" }, pill);
 
-  // Links to this site move without a reload; GitHub opens in a new tab as usual.
+  // The home link moves without a reload; GitHub opens in a new tab as usual.
   pill.addEventListener("click", (e) => {
     const a = (e.target as Element).closest<HTMLAnchorElement>("a[href]");
     if (!a || a.target === "_blank" || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
-    close(false);
     navigate(a.getAttribute("href")!);
   });
-
-  function close(refocus: boolean) {
-    if (pop.hidden) return;
-    pop.hidden = true;
-    menu.setAttribute("aria-expanded", "false");
-    if (refocus) menu.focus();
-  }
-  menu.addEventListener("click", () => {
-    pop.hidden = !pop.hidden;
-    menu.setAttribute("aria-expanded", String(!pop.hidden));
-  });
-  const onKey = (e: KeyboardEvent) => {
-    if (!bar.isConnected) return document.removeEventListener("keydown", onKey);
-    if (e.key === "Escape" && !pop.hidden) close(true);
-  };
-  const onDown = (e: PointerEvent) => {
-    if (!bar.isConnected) return document.removeEventListener("pointerdown", onDown, true);
-    if (!pop.hidden && !(e.target as Element).closest(".nav-menu-wrap")) close(false);
-  };
-  document.addEventListener("keydown", onKey);
-  document.addEventListener("pointerdown", onDown, true);
 
   // Past 80px of scroll in any scroller the pill tightens to 48px. Reduced motion keeps it at 56.
   const onScroll = (e: Event) => {
