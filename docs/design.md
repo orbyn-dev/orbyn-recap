@@ -34,8 +34,8 @@ Checked against the swap test: rename the product and the main visual still only
 - **Launch is disabled while the username is empty:** `disabled` attribute, `--th-text-hint` text, no hover state. The same applies to Compare while either name is empty.
 - **Accent fill:** hover is opacity 0.88 and pressed is 0.72. No colour shift.
 - **Focus ring:** 2px in the title ink colour (`--th-text-title`), offset 2px, on every control.
-- **No-token error:** shows its message and a ghost button, "Watch the sample".
-- **Sample:** labelled "Sample data" wherever it shows (landing link, story, summary, poster), with the handle `sample-person-example`. It is not a real account, and links never point to it on GitHub.
+- **No-token error:** shows its message. There is no fallback action.
+- **No sample:** the product has no sample or demo year. There is no `/sample` route, no "Watch a sample", no Sample nav link, no "Sample data" tag and no `/api/demo`. Every story is a real GitHub user.
 
 ## Layout
 
@@ -43,12 +43,12 @@ One centred column, max 960px wide, 16px side gutters on phones. Each scene is a
 
 ## Screens
 
-- **Landing:** header has the wordmark "Orbyn Recap" (Geist 500) and the theme switch. The headline reads "Your year on GitHub, one day at a time." Below it, a field slot holds the sample year's calendar with an idle shimmer, a band of light sweeping across every 4.2s. Then the form: `@` prefix, username input, year select (this year and the five before) and Launch. Under the form, "Or watch a sample." The footer reads "Public GitHub data only. Nothing is stored." plus the GitHub link.
+- **Landing:** header has the wordmark "Orbyn Recap" (Geist 500) and the theme switch. The headline reads "Your year on GitHub, one day at a time." Below it, a field slot holds this year's empty calendar: every day a ghost cell, with the idle shimmer, a band of light sweeping across every 4.2s. Then the form: `@` prefix, username input, year select (this year and the five before) and Launch. Under the form, the quiet link "Compare two people". The footer reads "Public GitHub data only. Nothing is stored." plus the GitHub link.
 - **Loading:** the cells line up in one row at mid-screen, with a scan shimmer. The line reads "Reading 2026 for @login".
 - **Errors:** back on the landing page with the name kept, with a message under the form:
   - Not found: "We couldn't find that GitHub user."
   - Rate limited: "GitHub is asking us to slow down. Try again in a few minutes."
-  - No token: "This server can't reach GitHub right now. Try the sample."
+  - No token: "This server can't reach GitHub right now. Try again later."
   - Invalid name: "Use a GitHub username: letters, numbers and single hyphens."
   - Network: "We couldn't reach the server. Check your connection."
 
@@ -155,7 +155,7 @@ The compare poster PNG is 1080×1350, in the same style as the single poster.
 ## Profile picture
 
 - **Source:** the avatar loads through our server: `GET /api/avatar/{login}?s=<px>`, where s is 32 to 512 and defaults to 256. The server fetches it from GitHub, caches it for 24 hours, sends `Cache-Control: public, max-age=86400`, and serves it same-origin, so the canvas can read its pixels and the viewer's IP never reaches GitHub. An unknown login returns 404.
-- **Fallback:** if there is no avatar, or for the sample, show a monogram: the first letter of the name in Geist 500, `--th-text-title` on `--th-sf-05`. The sample never fetches.
+- **Fallback:** if there is no avatar, show a monogram: the first letter of the name in Geist 500, `--th-text-title` on `--th-sf-05`.
 - **Shape:** always a circle, with no border or shadow.
 - **Where it shows:**
   - Hello, 88px desktop / 64px phone, left of the display name
@@ -288,7 +288,7 @@ All poster text is at least 32px at the 1080px export (about 11px at 375 wide). 
 Every page has a quiet background made of days. It is the same idea as the scenes, never particles, stars or gradients.
 
 - **Grid:** one full-viewport canvas behind the content, `position: fixed`, `pointer-events: none`. It is a grid of square cells on a 16px pitch (12px on phones) with 10px cells (8px on phones), radius 24% of the cell. At rest every cell is ghost, at a per-theme alpha: Light 0.05, Dark 0.09, Dim 0.08. Dark and Dim need more, because light ink on a near-black page reads weaker than dark ink on white.
-- **Year wave:** every 9s, a diagonal wave crosses the grid from top left to bottom right in 2.4s. Each cell the wave passes takes the ink level of a day of the year being shown (the user's calendar, the sample on the landing page, both people alternating on compare pages), mapped by column. It rises for 300ms, holds for 600ms and falls for 1600ms. The wave is a diagonal band about 30% of the viewport wide, never the whole screen at once. The peak alpha is 0.12 in Light, 0.16 in Dark and 0.15 in Dim. It is visible, but quieter than the scene's own field. Once per wave, the busiest day flashes `--hl` at 0.35 as a single 3×3 block of cells where the band crosses its column, never a whole column of `--hl` cells.
+- **Year wave:** every 9s, a diagonal wave crosses the grid from top left to bottom right in 2.4s. Each cell the wave passes takes the ink level of a day of the year being shown (the user's calendar; on the landing page and the error states, a fixed seeded pattern that isn't presented as anyone's data; on compare pages, both people alternating), mapped by column. It rises for 300ms, holds for 600ms and falls for 1600ms. The wave is a diagonal band about 30% of the viewport wide, never the whole screen at once. The peak alpha is 0.12 in Light, 0.16 in Dark and 0.15 in Dim. It is visible, but quieter than the scene's own field. Once per wave, the busiest day flashes `--hl` at 0.35 as a single 3×3 block of cells where the band crosses its column, never a whole column of `--hl` cells.
 - **Pointer:** desktop only (`pointer: fine`). Cells within 96px of the pointer lift to the theme's wave peak × 0.8 on the spring (stiffness 140, damping 22) and fall back over 600ms. Touch does nothing.
 - **Story:** on each scene change, a ring of cells ripples out once from the centre of the field slot (700ms, peak 0.08). The scene's own field stays in front.
 - **Loader:** the wave runs every 2.4s while loading.
@@ -302,16 +302,9 @@ Every page has a quiet background made of days. It is the same idea as the scene
 
 The Post to buttons use each network's own mark, never a stand-in icon: X (the X logo, not a close cross), LinkedIn ("in"), Bluesky (the butterfly) and Threads (the @-like mark). Take the paths from the Simple Icons set (CC0) at a pinned version. Where a mark is missing there (Simple Icons has dropped some brands, LinkedIn among them), use the brand's official downloadable asset. Vendor each as SVG path data, with its source and version noted in a comment. No runtime dependency. Draw them in one colour, `currentColor`, 16px, which the brands allow for monochrome share buttons. Do not redraw, recolour per brand, or distort them. Each button's label is the network's name.
 
-## Recap mark
+## Brand
 
-Recap joins the Orbyn product mark family, following the rules in orbyn-designs `assets/README.md`.
-
-- **Geometry:** the family ring (radius 124.5, stroke 29 on the 512 grid) and the dot (radius 31) at 4:30 (135° clockwise from 12), a free position. Around the dot, the ring is knocked out to radius 45, like the other marks.
-- **Accent:** `c2`, green: `#22c55e` light and `#4ade80` dark. It is the one accent no other app uses.
-- **Glyph:** four days, a 2×2 grid of filled rounded squares inside the ring. Each square is 44 on the 512 grid, with a gap of 20 and radius 10, centred at 256,256 (squares from 202 to 310).
-- **Files:** in `web/public/brand/`: `symbol.svg`, `symbol-dark.svg`, `symbol-mono.svg` (`currentColor`, dot `var(--logo-accent)`), a hand-set `symbol-24.svg` and `symbol-20.svg`, and `favicon.svg` (a tile with light and dark through `prefers-color-scheme`, like the family favicons). Replace the current favicon.
-- **Rules:** never recolour the dot, stretch it, or add a shadow or outline. The smallest size is 16px, and the clear space is the dot's diameter.
-- **Source:** the family kit in orbyn-designs doesn't build this mark yet. Until it does, the SVGs here are the source, with a comment naming this section.
+The site has no symbol of its own. The brand is the wordmark "Orbyn Recap" (Geist 500). The favicon set is the Orbyn umbrella mark (the plain ring) from orbyn-designs `assets/orbyn-logo/`, copied unchanged. Remove `web/public/brand/` and every Recap-mark asset.
 
 ## Nav bar
 
@@ -322,13 +315,13 @@ Every page except the running story has one floating nav bar.
   - Fill: opaque `--th-card-bg` with a 1px `--th-bd-default` border. No shadow or blur.
   - Sticky at 12px from the top. Max width 1120px, centred, with 16px side gutters.
   - The ambient field stays clear around it.
-- **Left:** the Recap mark at 24px, then "Orbyn Recap" (Geist 500, 15px). It is one link to `/` with `aria-label="Orbyn Recap home"`. Hover shows `--th-on-6` behind the link at radius 999, and focus is the standard ring.
+- **Left:** the wordmark "Orbyn Recap" (Geist 500, 15px), alone. It is one link to `/` with `aria-label="Orbyn Recap home"`. Hover shows `--th-on-6` behind the link at radius 999, and focus is the standard ring.
 - **Right, in order:**
-  - Text links "Sample" (`/sample`) and "Compare" (opens the landing page in compare mode with the first name focused), in `--th-text-body` at 14px.
+  - A text link "Compare" (opens the landing page in compare mode with the first name focused), in `--th-text-body` at 14px.
   - A GitHub icon link to `https://github.com/orbyn-dev/orbyn-recap`.
   - The theme button.
   - The current page's link is `--th-text-title` with a 2px underline offset 6px.
-- **Phones (under 640px):** the mark and wordmark stay. The Sample and Compare links fold into a 36px icon button with a menu: a small opaque popover with radius 16, the two links and the GitHub link, closed with Escape or a tap outside. The theme button stays.
-- **Story:** the bar is replaced by the story chrome. The chrome's left side gets the 24px mark as a home link, which exits the story (same as close).
+- **Phones (under 640px):** the wordmark stays, and Compare and GitHub fold into a 36px icon button with a menu: a small opaque popover with radius 16, holding the Compare and GitHub links, closed with Escape or a tap outside. The theme button stays.
+- **Story:** the bar is replaced by the story chrome. The chrome's left side gets the wordmark "Orbyn Recap" (Geist 500, 14px) as a home link, which exits the story (same as close).
 - **Card and summary pages:** the bar sits above the studio. The studio panel scrolls under it, with no overlap: content starts below the bar plus 16px.
 - **Motion:** the bar fades in with the first text, over 330ms. On scroll down past 80px, the pill tightens to 48px over 200ms. Under reduced motion it doesn't tighten.
