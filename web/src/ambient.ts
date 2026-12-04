@@ -47,8 +47,12 @@ const RING_PEAK = 0.08;
 const LIFT_RADIUS = 96;
 const LIFT_FALL_MS = 600;
 const FRAME_BUDGET_MS = 2;
+/** Calendars and other dense grids of day cells carry data-clear: the ambient grid is not drawn inside them or within one pitch, so two grids never overlap. Their labels clear the same way. */
+const CLEAR = "[data-clear]";
+const CLEAR_LABELS = ".marks > .mark";
+
 /** What counts as content or a control: no square is drawn under these boxes or within CLEAR_PAD of them. */
-const QUIET = ".nav, .slot, .tpl-grid, button, a, input, select, label, .btn, .chip, .tpl, .post-grid, .studio-bar, .land-actions, .headline, .display, .lede, .eyebrow, .caption, .stats, .lang-rows, .score, .studio-frame, .studio-panel, .landing-title, .loader-who, .story-bar, .persona-words, .persona-field, .figure, .stat, .tag, .marks > *";
+const QUIET = ".nav, .story-top, .slot, .tpl-grid, button, a, input, select, label, .btn, .chip, .tpl, .post-grid, .studio-bar, .land-actions, .headline, .display, .lede, .eyebrow, .caption, .stats, .lang-rows, .score, .studio-frame, .studio-panel, .landing-title, .loader-who, .story-bar, .persona-words, .persona-field, .figure, .stat, .tag, .marks > *";
 
 const tell = <T>(name: string, detail: T) => document.dispatchEvent(new CustomEvent(name, { detail }));
 /** What the pages call: no page needs to know the ambient field exists. */
@@ -97,6 +101,8 @@ export function startAmbient(): Ambient {
   let peak: number = ALPHA.light.peak;
   let sprites: { ink: HTMLCanvasElement; hl: HTMLCanvasElement } | null = null;
   let quiet = new Uint8Array(0);
+  /** Cells inside a calendar's box (or its labels) or within one pitch of it: the calendar draws there, so the grid is not. */
+  let hole = new Uint8Array(0);
   let sources: Source[] = [];
   let years: Year[] = [];
   const waves: Wave[] = [];
@@ -141,14 +147,36 @@ export function startAmbient(): Ambient {
     const boxes = [...document.querySelectorAll<HTMLElement>(QUIET)]
       .map((e) => e.getBoundingClientRect())
       .filter((r) => r.width > 0 && r.height > 0);
-    quiet = new Uint8Array(cols * rows);
+    // A headline, figure or eyebrow also clears the margin to its left on its rows, so no lone square is left lit beside it.
+    for (const e of document.querySelectorAll<HTMLElement>(".scene .headline, .scene .display, .scene .figure, .scene .eyebrow")) {
+      const r = e.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0) boxes.push(new DOMRect(0, r.top, r.right, r.height));
+    }
+    const slots: { left: number; right: number; top: number; bottom: number }[] = [];
+    for (const e of document.querySelectorAll<HTMLElement>(CLEAR)) {
+      const scene = e.closest(".scene");
+      if (scene?.classList.contains("leaving")) continue;
+      const r = e.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0) slots.push(r);
+      for (const m of scene?.querySelectorAll<HTMLElement>(CLEAR_LABELS) ?? []) {
+        const q = m.getBoundingClientRect();
+        if (q.width > 0 && q.height > 0) slots.push(q);
+      }
+    }
+    const nextQuiet = new Uint8Array(cols * rows);
+    const nextHole = new Uint8Array(cols * rows);
     for (let c = 0; c < cols; c++) {
       const x = c * pitch + size / 2;
       for (let r = 0; r < rows; r++) {
         const y = r * pitch + size / 2;
-        if (boxes.some((b) => x >= b.left - CLEAR_PAD && x <= b.right + CLEAR_PAD && y >= b.top - CLEAR_PAD && y <= b.bottom + CLEAR_PAD)) quiet[c * rows + r] = 1;
+        if (boxes.some((b) => x >= b.left - CLEAR_PAD && x <= b.right + CLEAR_PAD && y >= b.top - CLEAR_PAD && y <= b.bottom + CLEAR_PAD)) nextQuiet[c * rows + r] = 1;
+        if (slots.some((b) => x + size / 2 >= b.left - pitch && x - size / 2 <= b.right + pitch && y + size / 2 >= b.top - pitch && y - size / 2 <= b.bottom + pitch)) nextHole[c * rows + r] = 1;
       }
     }
+    const changed = nextQuiet.length !== quiet.length || nextQuiet.some((v, i) => v !== quiet[i]) || nextHole.some((v, i) => v !== hole[i]);
+    quiet = nextQuiet;
+    hole = nextHole;
+    return changed;
   };
 
   /** Marks a 3x3 block of cells around (c, r). */
@@ -162,8 +190,8 @@ export function startAmbient(): Ambient {
     return Int32Array.from(out);
   };
 
-  /** A made-up but steady year for the landing page, where no one's calendar is on show yet. */
-  const sampleYear = (): Source => {
+  /** A fixed, seeded pattern for pages with no calendar on show. It is never presented as anyone's data. */
+  const seededPattern = (): Source => {
     const level = new Uint8Array(cols * rows);
     const busy = new Uint8Array(cols * rows);
     for (let c = 0; c < cols; c++) {
@@ -208,7 +236,7 @@ export function startAmbient(): Ambient {
   };
 
   const buildSources = () => {
-    sources = years.length ? years.map(sourceOf) : [sampleYear()];
+    sources = years.length ? years.map(sourceOf) : [seededPattern()];
   };
 
   const resize = () => {
@@ -244,6 +272,7 @@ export function startAmbient(): Ambient {
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     for (let c = 0; c < cols; c++) {
       for (let r = 0; r < rows; r++) {
+        if (hole[c * rows + r]) continue;
         g.globalAlpha = ghost;
         g.drawImage(sprites.ink, c * pitch, r * pitch, size, size);
       }
@@ -252,7 +281,7 @@ export function startAmbient(): Ambient {
 
   const dot = (i: number, a: number, useHl: boolean) => {
     if (!sprites) return;
-    if (quiet[i] === 1) return; // under content the grid stays at rest: waves, the flash and the lift skip it
+    if (quiet[i] === 1 || hole[i] === 1) return; // under content the grid stays at rest: waves, the flash and the lift skip it
     // Squares barely above the still grid's own alpha would not show; leave them out.
     if (a <= ghost * 1.15) return;
     ctx.globalAlpha = a;
@@ -363,14 +392,19 @@ export function startAmbient(): Ambient {
   const remeasure = () => {
     cancelAnimationFrame(remeasureTimer);
     remeasureTimer = requestAnimationFrame(() => {
-      measureQuiet();
+      if (!measureQuiet() && still) return;
       drawStill();
       paint(performance.now());
     });
   };
   window.addEventListener("scroll", remeasure, { capture: true, passive: true });
   const app = document.getElementById("app");
-  if (app) new MutationObserver(() => window.setTimeout(remeasure, 150)).observe(app, { childList: true });
+  // A scene's slot appears deeper than #app's own children, so the whole page is watched and the measure is debounced.
+  let mutTimer = 0;
+  if (app) new MutationObserver(() => {
+    clearTimeout(mutTimer);
+    mutTimer = window.setTimeout(remeasure, 120);
+  }).observe(app, { childList: true, subtree: true });
   window.addEventListener("resize", () => {
     resize();
   });

@@ -497,11 +497,11 @@ async fn a_quiet_year_has_no_active_days() {
 }
 
 #[tokio::test]
-async fn active_day_counts_agree_with_the_calendar_for_recaps_and_the_sample() {
+async fn active_day_counts_agree_with_the_calendar() {
     let h = Harness::plain().await;
     for path in [
         format!("/api/recap/rhythm?year={YEAR}"),
-        format!("/api/demo?year={YEAR}"),
+        format!("/api/recap/octocat?year={YEAR}"),
     ] {
         let body: Value = h.get(&path).await.json().await.unwrap();
         let active = body["calendar"]
@@ -514,5 +514,56 @@ async fn active_day_counts_agree_with_the_calendar_for_recaps_and_the_sample() {
         assert_eq!(sum(&body["weekday_active_days"]), active, "{path}");
         assert_eq!(sum(&body["month_active_days"]), active, "{path}");
         assert_eq!(body["active_days"], active, "{path}");
+    }
+}
+
+#[tokio::test]
+async fn unknown_api_paths_are_json_404s_not_the_site() {
+    let h = Harness::plain().await;
+    for path in [
+        "/api/demo",
+        "/api/nope",
+        "/api/recap",
+        "/api/recap/",
+        "/api",
+        "/api/",
+    ] {
+        let res = h.get(path).await;
+        assert_eq!(res.status(), 404, "{path}");
+        assert_eq!(res.headers()["cache-control"], "no-store", "{path}");
+        assert!(
+            res.headers()["content-type"]
+                .to_str()
+                .unwrap()
+                .starts_with("application/json"),
+            "{path}"
+        );
+        assert_eq!(error_message(res).await, "Not found.", "{path}");
+    }
+}
+
+#[tokio::test]
+async fn pages_outside_the_api_still_get_the_site() {
+    let dir = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join("site");
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(
+        dir.join("index.html"),
+        "<!doctype html><title>Recap</title>",
+    )
+    .unwrap();
+    let h = Harness::start(Duration::ZERO, |c| {
+        c.static_dir = dir.to_str().unwrap().into();
+    })
+    .await;
+    for path in ["/kinqsradio/card", "/"] {
+        let res = h.get(path).await;
+        assert_eq!(res.status(), 200, "{path}");
+        assert!(
+            res.headers()["content-type"]
+                .to_str()
+                .unwrap()
+                .starts_with("text/html")
+        );
+        assert!(res.text().await.unwrap().contains("<title>Recap</title>"));
     }
 }

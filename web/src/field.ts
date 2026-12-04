@@ -37,6 +37,8 @@ export interface Depth {
   /** Screen position of the world origin. */
   cx: number;
   cy: number;
+  /** Where the origin sits for a given view, so the drawn year stays centred as it turns. */
+  place?(view: View): { cx: number; cy: number };
 }
 
 export interface View {
@@ -485,6 +487,7 @@ export class Field {
     const dep = c.depth!;
     const { x, y, w, h, d, ht } = c.v;
     const half = dep.s / 2;
+    const o = dep.place?.(this.view) ?? dep;
     const corners: [number, number][] = [
       [-half, -half],
       [half, -half],
@@ -499,7 +502,7 @@ export class Field {
     ];
     const base = corners.map(([dx, dy], k) => {
       const [px, py] = project(this.view, dep.gx + dx, dep.gy + dy, 0);
-      return [flat[k]![0] + (dep.cx + px - flat[k]![0]) * d, flat[k]![1] + (dep.cy + py - flat[k]![1]) * d] as [number, number];
+      return [flat[k]![0] + (o.cx + px - flat[k]![0]) * d, flat[k]![1] + (o.cy + py - flat[k]![1]) * d] as [number, number];
     });
     const lift = Math.max(0, ht) * Math.cos(this.view.pitch * RAD);
     const top = base.map(([px, py]) => [px, py - lift] as [number, number]);

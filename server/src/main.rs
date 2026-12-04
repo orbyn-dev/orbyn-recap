@@ -12,7 +12,7 @@ async fn main() {
 
     let config = Config::from_env();
     if config.github_token.is_none() {
-        tracing::warn!("GITHUB_TOKEN is not set: only the sample recap will work");
+        tracing::warn!("GITHUB_TOKEN is not set: every recap request will fail with 503");
     }
     if config.trust_proxy {
         tracing::info!("TRUST_PROXY=1: client addresses come from X-Forwarded-For");

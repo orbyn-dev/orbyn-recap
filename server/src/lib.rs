@@ -14,7 +14,7 @@ use axum::{
     http::{HeaderValue, StatusCode, header},
     middleware::{self, Next},
     response::{IntoResponse, Response},
-    routing::get,
+    routing::{any, get},
 };
 use flight::Flights;
 use github::{FetchError, GitHub};
@@ -44,7 +44,7 @@ const FIRST_YEAR: i32 = 2008;
 /// No `Debug` on purpose: it holds the GitHub token.
 #[derive(Clone)]
 pub struct Config {
-    /// Without a token only the sample recap works.
+    /// Without a token every recap request answers 503.
     pub github_token: Option<String>,
     pub github_api_url: String,
     /// Where profile pictures come from: `{url}/{login}.png?size={px}`.
@@ -293,7 +293,7 @@ async fn recap_handler(
     if state.github.is_none() {
         return error(
             StatusCode::SERVICE_UNAVAILABLE,
-            "This server has no GitHub token. Try the sample instead.",
+            "This server has no GitHub token.",
         );
     }
 
@@ -399,11 +399,10 @@ fn fetch_error(e: FetchError) -> Response {
     }
 }
 
-async fn demo_handler(Query(q): Query<YearQuery>) -> Response {
-    match resolve_year(&q) {
-        Ok(year) => Json(recap::demo(year)).into_response(),
-        Err(r) => r,
-    }
+/// Anything under `/api` that no route claimed. Without it the site fallback
+/// would answer such paths with `index.html` and a 200.
+async fn api_not_found() -> Response {
+    error(StatusCode::NOT_FOUND, "Not found.")
 }
 
 async fn health(State(state): State<Arc<AppState>>) -> impl IntoResponse {
@@ -451,9 +450,11 @@ pub fn app(config: Config) -> Router {
 
     let api = Router::new()
         .route("/api/health", get(health))
-        .route("/api/demo", get(demo_handler))
         .merge(recap_route)
         .merge(avatar_route)
+        .route("/api", any(api_not_found))
+        .route("/api/", any(api_not_found))
+        .route("/api/{*rest}", any(api_not_found))
         .layer(middleware::map_response(cache_control));
 
     api.fallback_service(ServeDir::new(&config.static_dir).fallback(ServeFile::new(index)))

@@ -1,7 +1,6 @@
 // What a poster says about a year, in plain words. Shared by every template and by the share text.
 
 import type { Recap } from "../api";
-import { isSample } from "../api";
 import { MONTHS, MONTHS_LONG, WEEKDAYS, fmt, prettyDate } from "../anim";
 import { argmax } from "../layouts";
 
@@ -17,11 +16,11 @@ export function statsOf(r: Recap): [string, string][] {
   ];
 }
 
-/** The line in the corner of every poster: the year, and what kind of data it is. */
-export const yearLine = (r: Recap): string => (isSample(r) ? `Sample data · ${r.year}` : String(r.year));
+/** The line in the corner of every poster. */
+export const yearLine = (r: Recap): string => String(r.year);
 
-/** The handle at the foot of a poster. The sample is never a real account. */
-export const footLine = (r: Recap): string => (isSample(r) ? "Sample data" : `@${r.login}`);
+/** The handle at the foot of a poster. */
+export const footLine = (r: Recap): string => `@${r.login}`;
 
 export const topLanguageLine = (r: Recap): string => (r.languages[0] ? `Mostly ${r.languages[0].name}.` : "No language data this year.");
 

@@ -1,7 +1,7 @@
 // The last scene: the share studio for one person's year. The field draws the calendar into
 // the preview; "Save image" draws the same poster at the format's own size.
 
-import { isSample, type Recap } from "./api";
+import type { Recap } from "./api";
 import { avatarNow, loadAvatar } from "./avatar";
 import type { Field, Target } from "./field";
 import * as layout from "./layouts";
@@ -16,7 +16,7 @@ export interface FinalActions {
   /** "Watch again" in the story, "Watch the story" on the card page. */
   replay: { label: string; run(): void };
   restart(): void;
-  /** Goes to the comparison with another person. Not offered for the sample. */
+  /** Goes to the comparison with another person. */
   compare?(login: string): void;
 }
 
@@ -39,7 +39,7 @@ export interface FinalOptions {
 
 /** The studio for a single year. The story's last scene and the card page are both this. */
 export function finalView(r: Recap, actions: FinalActions, opts: FinalOptions): FinalView {
-  const base = isSample(r) ? "/sample" : `/${encodeURIComponent(r.login)}`;
+  const base = `/${encodeURIComponent(r.login)}`;
   const s: Studio = studio({
     templates: TEMPLATES,
     start: { template: opts.start?.template ?? "", format: opts.start?.format ?? "" },
@@ -57,7 +57,7 @@ export function finalView(r: Recap, actions: FinalActions, opts: FinalOptions): 
       { label: actions.replay.label, run: actions.replay.run },
       { label: "Try another name", run: actions.restart },
     ],
-    compare: isSample(r) ? undefined : actions.compare,
+    compare: actions.compare,
   });
   return { el: h("div", { class: "final" }, s.el), targets: s.targets, play: s.play };
 }

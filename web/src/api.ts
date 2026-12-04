@@ -44,7 +44,7 @@ export type ErrorKind = "not-found" | "rate-limited" | "no-token" | "invalid" | 
 export const ERROR_COPY: Record<Exclude<ErrorKind, "other">, string> = {
   "not-found": "We couldn't find that GitHub user.",
   "rate-limited": "GitHub is asking us to slow down. Try again in a few minutes.",
-  "no-token": "This server can't reach GitHub right now. Try the sample.",
+  "no-token": "This server can't reach GitHub right now. Try again later.",
   invalid: "Use a GitHub username: letters, numbers and single hyphens.",
   network: "We couldn't reach the server. Check your connection.",
 };
@@ -56,10 +56,6 @@ export const isLogin = (s: string) => LOGIN.test(s);
 
 /** The name typed in a username field: trimmed, without a leading @. The one reading every form uses. */
 export const nameOf = (input: HTMLInputElement): string => input.value.trim().replace(/^@/, "");
-
-/** The handle of the built-in sample. It is not a real account and never links to GitHub. */
-export const SAMPLE_LOGIN = "sample-person-example";
-export const isSample = (r: { login: string }) => r.login === SAMPLE_LOGIN;
 
 export class RecapError extends Error {
   constructor(
@@ -77,9 +73,9 @@ const KIND_BY_STATUS: Record<number, ErrorKind> = {
   503: "no-token",
 };
 
-export async function loadRecap(login: string | null, year: number | null, signal?: AbortSignal): Promise<Recap> {
+export async function loadRecap(login: string, year: number | null, signal?: AbortSignal): Promise<Recap> {
   const params = year ? `?year=${year}` : "";
-  const url = login ? `/api/recap/${encodeURIComponent(login)}${params}` : `/api/demo${params}`;
+  const url = `/api/recap/${encodeURIComponent(login)}${params}`;
   let res: Response;
   try {
     res = await fetch(url, { signal });

@@ -30,7 +30,7 @@ export interface StudioSpec {
   url(template: string, format: Format): string;
   file(template: string, format: Format): string;
   links: { label: string; run(): void; hidden?: boolean }[];
-  /** "Compare with someone" for a single person. Absent for the sample and on the compare page. */
+  /** "Compare with someone" for a single person. Absent on the compare page. */
   compare?: (login: string) => void;
   /** Called when the choice changes, so the address can carry it. */
   onChoice?(template: string, format: Format): void;
@@ -122,6 +122,10 @@ export function studio(spec: StudioSpec): Studio {
     const fresh = h("canvas", { class: "studio-canvas", attrs: { role: "img", "aria-label": `Poster preview, ${spec.templates.find((t) => t.id === template)?.label ?? ""}, ${format.label}` } });
     const plan = paintInto(fresh, job(template, format, useField()), next.w);
     last = plan?.calendar ? { rect: plan.calendar, scale: next.w / format.w } : null;
+    // The ambient grid keeps out of the poster's calendar: an empty box where the calendar sits.
+    const clear = frame.querySelector<HTMLElement>(".poster-clear") ?? frame.appendChild(h("div", { class: "poster-clear", attrs: { "data-clear": "", "aria-hidden": "true" } }));
+    if (last) Object.assign(clear.style, { display: "block", left: `${last.rect.x * last.scale}px`, top: `${last.rect.y * last.scale}px`, width: `${last.rect.w * last.scale}px`, height: `${last.rect.h * last.scale}px` });
+    else clear.style.display = "none";
     const old = canvas;
     const prev = size;
     size = next;

@@ -1,8 +1,8 @@
 // Profile pictures. They load through our own server (`/api/avatar/{login}?s=`), so the
 // canvas can read their pixels and the viewer's address never reaches GitHub. Where there is
-// no picture, and for the sample, a monogram stands in: the first letter on a quiet surface.
+// no picture, a monogram stands in: the first letter on a quiet surface.
 
-import { SAMPLE_LOGIN, type Recap } from "./api";
+import type { Recap } from "./api";
 import { h } from "./anim";
 import { currentTheme } from "./theme";
 
@@ -13,11 +13,8 @@ const ready = new Map<string, HTMLImageElement | null>();
 
 export const avatarSrc = (login: string, px = 256) => `/api/avatar/${encodeURIComponent(login)}?s=${Math.max(32, Math.min(512, Math.round(px)))}`;
 
-const isSampleLogin = (login: string) => login === SAMPLE_LOGIN;
-
-/** The picture, or null when there is none. Never rejects. The sample never fetches. */
+/** The picture, or null when there is none. Never rejects. */
 export function loadAvatar(who: Who, px = 256): Promise<HTMLImageElement | null> {
-  if (isSampleLogin(who.login)) return Promise.resolve(null);
   const key = `${who.login}|${px}`;
   let p = loaded.get(key);
   if (!p) {
@@ -36,7 +33,7 @@ export function loadAvatar(who: Who, px = 256): Promise<HTMLImageElement | null>
 }
 
 /** The picture if it has already loaded; undefined while unknown, null when there is none. */
-export const avatarNow = (who: Who, px = 256): HTMLImageElement | null | undefined => (isSampleLogin(who.login) ? null : ready.get(`${who.login}|${px}`));
+export const avatarNow = (who: Who, px = 256): HTMLImageElement | null | undefined => ready.get(`${who.login}|${px}`);
 
 /** The first letter of the name, for the monogram. */
 export const monogramOf = (who: Who): string => ([...(who.name?.trim() || who.login)][0] ?? "?").toUpperCase();

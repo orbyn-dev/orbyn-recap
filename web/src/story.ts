@@ -6,18 +6,15 @@ import { ambient } from "./ambient";
 import { dwellFor, fadeOut, fitHeadline, h, reduced } from "./anim";
 import type { Field } from "./field";
 import { icon } from "./icons";
-import { markEl } from "./nav";
+import { markEl, wireMark } from "./mark";
 import { themeButton } from "./theme";
 import { sceneFactories, type Scene } from "./scenes";
 import { summaryScene } from "./summary";
 
-/** The old columns lower, then the regroup starts after the spread and spring settle. */
-const LOWER_MS = 1053;
-
 const HOLD_MS = 220;
 
 export function playStory(root: HTMLElement, recap: Recap, field: Field, onExit: () => void, compareTo?: (login: string) => void): () => void {
-  const labels = ["Hello", "Total", "In depth", "By weekday", "By month", "Longest streak", "Languages", "With others", "Repositories", "Persona", "Summary"];
+  const labels = ["Hello", "Total", "By weekday", "By month", "Longest streak", "Languages", "With others", "Repositories", "Persona", "Summary"];
   const player = playScenes(root, {
     field,
     labels,
@@ -54,8 +51,10 @@ export function playScenes(root: HTMLElement, { field, labels, onExit, scenes }:
   const pauseBtn = h("button", { class: "icon-btn", attrs: { type: "button", "aria-label": "Pause" } });
   const closeBtn = h("button", { class: "icon-btn", attrs: { type: "button", "aria-label": "Close story" } });
   closeBtn.append(icon("close"));
-  // The mark is a home link that leaves the story, the same as close.
-  const homeLink = h("a", { class: "icon-btn story-home", attrs: { href: "/", "aria-label": "Orbyn Recap home" } }, markEl());
+  // The mark and wordmark are a home link that leaves the story, the same as close.
+  const logo = markEl(20);
+  const homeLink = h("a", { class: "story-home", attrs: { href: "/", "aria-label": "Orbyn Recap home" } }, logo, h("span", { text: "Orbyn Recap" }));
+  wireMark(homeLink, logo);
   const top = h("div", { class: "story-top" }, bar, h("div", { class: "story-bar" }, homeLink, h("span", { class: "story-tools" }, themeButton(), pauseBtn, closeBtn)));
   const story = h("div", { class: "story" }, top, stage);
   root.replaceChildren(story);
@@ -95,7 +94,6 @@ export function playScenes(root: HTMLElement, { field, labels, onExit, scenes }:
     if (next < 0 || next >= factories.length || (next === index && !force)) return;
     index = next;
     const scene = factories[index]!();
-    const fromDepth = current?.id === "depth";
     // With reduced motion the story only moves when asked.
     if (reduced()) scene.duration = 0;
     current = scene;
@@ -120,12 +118,7 @@ export function playScenes(root: HTMLElement, { field, labels, onExit, scenes }:
     if (scene.duration > 0) scene.duration = dwellFor(scene.el);
     field.shimmer(false);
     scene.play(); // text first: a figure's height moves the slot below it
-    if (fromDepth && scene.lower && !reduced()) {
-      // The old columns lower first; the regroup starts once they and the spring have settled.
-      field.to(scene.lower(), { spread: 0 });
-      scene.place?.();
-      window.setTimeout(() => current === scene && retarget(), LOWER_MS);
-    } else retarget();
+    retarget();
     // One ring ripples out from the middle of the scene's field slot.
     const at = (scene.el.querySelector(".slot") ?? stage).getBoundingClientRect();
     ambient.scene(at.left + at.width / 2, at.top + at.height / 2);
@@ -176,16 +169,29 @@ export function playScenes(root: HTMLElement, { field, labels, onExit, scenes }:
     onExit();
   });
 
+  // Keys work whatever has focus, except where the key belongs to the control: typing, a select, a slider.
+  const takesKeys = (t: EventTarget | null) => {
+    const el = t as HTMLElement | null;
+    if (!el?.closest) return false;
+    if (el.closest("textarea, select, [contenteditable=true]")) return true;
+    const input = el.closest("input");
+    return !!input && !["button", "checkbox", "radio", "submit", "reset"].includes(input.type);
+  };
   const onKey = (e: KeyboardEvent) => {
-    // A control that takes keys itself keeps them: arrows in a field, Esc in a form, and so on.
-    if ((e.target as HTMLElement).closest("input, select, textarea, [role=radiogroup], button, [data-interactive]")) return;
+    if (e.metaKey || e.ctrlKey || e.altKey || takesKeys(e.target)) return;
     if (e.key === "ArrowRight") next();
     else if (e.key === "ArrowLeft") prev();
     else if (e.key === " ") {
-      e.preventDefault();
+      e.preventDefault(); // a focused button would also click on release: the story handles Space once
       setPaused(!paused);
     } else if (e.key === "Escape") onExit();
   };
+  const onKeyUp = (e: KeyboardEvent) => {
+    if (e.key === " " && !takesKeys(e.target)) e.preventDefault();
+  };
+  window.addEventListener("keyup", onKeyUp);
+  // A pointer click lets go of the button's focus; keyboard focus keeps its ring through :focus-visible.
+  story.addEventListener("pointerup", (e) => (e.target as HTMLElement).closest("button")?.blur());
   window.addEventListener("keydown", onKey);
   const onHide = () => {
     if (document.hidden) setPaused(true);
@@ -214,6 +220,7 @@ export function playScenes(root: HTMLElement, { field, labels, onExit, scenes }:
       clearTimeout(holdTimer);
       watch.disconnect();
       window.removeEventListener("keydown", onKey);
+      window.removeEventListener("keyup", onKeyUp);
       document.removeEventListener("visibilitychange", onHide);
     },
   };
