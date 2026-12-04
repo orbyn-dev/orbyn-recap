@@ -7,8 +7,9 @@
 3. The server checks the login (GitHub's rules) and the year (2008 to now), then looks in a 15-minute in-memory cache.
 4. On a miss it joins the fetch already running for that login and year, or starts one. Concurrent requests share one result, success or error, and a client that disconnects does not cancel it. The fetch sends two GraphQL queries to `GITHUB_API_URL` in parallel: the year's contributions collection, and the user's stars, newest first, until they leave the year (at most 10 pages).
 5. `recap::build` turns the raw data into the recap. It is pure and tested without the network. The result goes into the cache.
-6. If GitHub fails or rate-limits and the cache holds an expired copy (kept up to 24 hours), the server serves that copy and logs a warning. An unknown user (404) is never answered from the cache.
-7. Everything else is the built site, with `index.html` as the fallback so `/{login}` works.
+6. If GitHub fails or rate-limits and the cache holds an expired copy (kept up to 24 hours), the server serves that copy and logs a warning. That answer is cacheable for 30 seconds; an unknown user (404) is never answered from the cache.
+7. Caching headers: successful answers carry `public, max-age=300`, stale answers `public, max-age=30`, every error `no-store`, so a CDN never keeps a 404 or an outage.
+8. Everything else is the built site, with `index.html` as the fallback so `/{login}` works.
 
 ## Rules
 

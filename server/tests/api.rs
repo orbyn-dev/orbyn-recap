@@ -194,6 +194,7 @@ async fn serves_a_recap_and_then_the_cached_copy() {
     let h = Harness::plain().await;
     let res = h.get(&format!("/api/recap/octocat?year={YEAR}")).await;
     assert_eq!(res.status(), 200);
+    assert_eq!(res.headers()["cache-control"], "public, max-age=300");
     let body: Value = res.json().await.unwrap();
     assert_eq!(body["login"], "octocat");
     assert_eq!(body["year"], YEAR);
@@ -232,6 +233,7 @@ async fn invalid_login_is_400_without_asking_github() {
     for login in ["-octocat", "octo--cat", "octocat-", "octo.cat"] {
         let res = h.get(&format!("/api/recap/{login}?year={YEAR}")).await;
         assert_eq!(res.status(), 400, "{login}");
+        assert_eq!(res.headers()["cache-control"], "no-store");
         assert_eq!(
             error_message(res).await,
             "That isn't a valid GitHub username."
@@ -376,6 +378,7 @@ async fn expired_cache_answers_when_github_fails() {
         h.fake.fail_with.store(failure, SeqCst);
         let res = h.get(&path).await;
         assert_eq!(res.status(), 200, "GitHub answered {failure}");
+        assert_eq!(res.headers()["cache-control"], "public, max-age=30");
         assert_eq!(res.json::<Value>().await.unwrap(), fresh);
         assert_eq!(
             h.fake.upstream_calls().0,
