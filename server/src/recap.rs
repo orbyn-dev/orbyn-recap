@@ -293,46 +293,30 @@ fn persona(
     let weekend = weekdays[0] + weekdays[6];
     let p = |id, title, line| Persona { id, title, line };
     if all == 0 {
-        return p(
-            "dormant",
-            "Dormant Star",
-            "A quiet year in orbit. Next year is yours.",
-        );
+        return p("dormant", "Quiet year", "A quiet year. Next year is yours.");
     }
     if active_days >= 250 {
-        return p(
-            "steady",
-            "Steady Orbit",
-            "You showed up almost every single day.",
-        );
+        return p("steady", "Steady", "You showed up almost every day.");
     }
     if totals.reviews >= 20 && totals.reviews > totals.pull_requests {
-        return p(
-            "gravity",
-            "Gravity Well",
-            "Other people's code pulled you in. You reviewed more than you opened.",
-        );
+        return p("gravity", "Reviewer", "You reviewed more than you opened.");
     }
     if weekend * 100 / all >= 35 {
         return p(
             "comet",
-            "Weekend Comet",
-            "You burn brightest when the week goes quiet.",
+            "Weekend builder",
+            "You did your best work when the week went quiet.",
         );
     }
     if streak.days >= 30 {
         return p(
             "longburn",
-            "Long Burn",
+            "Long streak",
             "Once you started, you kept going for weeks.",
         );
     }
     if busiest.is_some_and(|d| d.count * 10 >= all && all >= 50) {
-        return p(
-            "supernova",
-            "Supernova",
-            "One day burned brighter than the rest of the year.",
-        );
+        return p("supernova", "Big day", "One day outweighed the rest.");
     }
     p(
         "explorer",
@@ -499,6 +483,7 @@ mod tests {
             vec![],
         );
         assert_eq!(r.persona.id, "dormant");
+        assert_eq!(r.persona.title, "Quiet year");
         assert!(r.busiest_day.is_none());
         assert_eq!(r.longest_streak.days, 0);
     }
