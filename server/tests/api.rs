@@ -497,11 +497,11 @@ async fn a_quiet_year_has_no_active_days() {
 }
 
 #[tokio::test]
-async fn active_day_counts_agree_with_the_calendar_for_recaps_and_the_sample() {
+async fn active_day_counts_agree_with_the_calendar() {
     let h = Harness::plain().await;
     for path in [
         format!("/api/recap/rhythm?year={YEAR}"),
-        format!("/api/demo?year={YEAR}"),
+        format!("/api/recap/octocat?year={YEAR}"),
     ] {
         let body: Value = h.get(&path).await.json().await.unwrap();
         let active = body["calendar"]

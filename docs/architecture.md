@@ -2,9 +2,9 @@
 
 ## Request flow
 
-1. The browser asks `GET /api/recap/{login}?year=YYYY`. `GET /api/demo` returns a fixed sample.
+1. The browser asks `GET /api/recap/{login}?year=YYYY`.
 2. The rate limit runs first, per client (a token bucket; IPv6 clients count by /64). Over the limit the answer is 429 with `Retry-After` and `Cache-Control: no-store`. The client is the connecting address, or with `TRUST_PROXY=1` the last `X-Forwarded-For` entry (a port or brackets are accepted, and an IPv4-mapped IPv6 address counts as its IPv4 address). Only `/api/recap` is limited.
-3. The server checks the login (GitHub's rules) and the year (2008 to now), then looks in a 15-minute in-memory cache.
+3. The server checks the login (GitHub's rules) and the year (2008 to now), then looks in a 15-minute in-memory cache. Without a GitHub token a miss answers 503 with "This server has no GitHub token."
 4. On a miss it joins the fetch already running for that login and year, or starts one. Concurrent requests share one result, success or error, and a client that disconnects does not cancel it. The fetch sends two GraphQL queries to `GITHUB_API_URL` in parallel: the year's contributions collection, and the user's stars, newest first, until they leave the year (at most 10 pages).
 5. `recap::build` turns the raw data into the recap. It is pure and tested without the network. The result goes into the cache.
 6. If GitHub fails or rate-limits and the cache holds an expired copy (kept up to 24 hours), the server serves that copy and logs a warning. That answer is cacheable for 30 seconds; an unknown user (404) is never answered from the cache.
@@ -23,14 +23,14 @@
 
 ## Response shape
 
-`recap::Recap` is the JSON of `/api/recap` and `/api/demo`. The rhythm fields:
+`recap::Recap` is the JSON of `/api/recap`. The rhythm fields:
 
 - `weekdays` (7, Sunday first) and `months` (12, January first): contributions per weekday and per month. The busiest weekday and month are the ones with the most of these.
-- `weekday_active_days` (7) and `month_active_days` (12): days with at least one contribution, in the same order. They come from the calendar, so the sample has them too. A quiet year is all zeros. Each array sums to `active_days`.
+- `weekday_active_days` (7) and `month_active_days` (12): days with at least one contribution, in the same order. They come from the calendar. A quiet year is all zeros. Each array sums to `active_days`.
 
 ## Errors
 
-Every error body is `{"error": "<message>"}`. A 400 also carries `"code"`, so a client can tell the causes apart: `invalid_login` (a login that breaks GitHub's rules, on recaps and avatars) or `invalid_year` (a year outside 2008 to now, on recaps and the sample). Other errors have no code; use the status.
+Every error body is `{"error": "<message>"}`. A 400 also carries `"code"`, so a client can tell the causes apart: `invalid_login` (a login that breaks GitHub's rules, on recaps and avatars) or `invalid_year` (a year outside 2008 to now, on recaps). Other errors have no code; use the status.
 
 ## Rules
 
@@ -45,7 +45,7 @@ Every error body is `{"error": "<message>"}`. A 400 also carries `"code"`, so a 
 
 One centred stage (max 1120px). A single full-viewport canvas, `#field`, draws one square per day of the year; every scene is a layout of those same 366 cells.
 
-- `main.ts`: routing (`/`, `/sample`, `/{login}`, `/{login}/card`, all with `?year=`), the centred landing with its hero calendar, the loader and the error states. `/compare/{a}/{b}` and `/compare/{a}/` go to `compare.ts`.
+- `main.ts`: routing (`/`, `/{login}`, `/{login}/card`, all with `?year=`), the centred landing with its hero calendar, the loader and the error states. `/compare/{a}/{b}` and `/compare/{a}/` go to `compare.ts`.
 - `story.ts`: the player. Chrome is only the progress bar, pause and close. Tap sides or arrow keys, hold or Space to pause, Escape to leave. A scene the viewer is touching (the 3D year) is not auto-advanced.
 - `scenes.ts`: one factory per scene, returning its DOM, the target layout, a `place` hook that recomputes labels on resize, and a `play`. Labels live in a fixed `.marks` layer at real cell coordinates.
 - `field.ts`: the canvas. Per-cell springs over position, size, alpha, radius, rotation, 3D blend and column height, with a start delay by rank (capped at 600ms). It draws only while something moves, snaps to targets after a frame gap over 100ms or when the tab becomes visible, and snaps under reduced motion. The 3D view (yaw, pitch) has its own spring, a `snapYaw` to -30/0/30, and `pick`/`anchor` hit testing for the tooltip. Shaded isometric columns are drawn back to front on the 2D canvas.
@@ -57,7 +57,7 @@ One centred stage (max 1120px). A single full-viewport canvas, `#field`, draws o
 - `poster/logos.ts`: the four share marks as vendored Simple Icons path data (simple-icons 13.0.0, CC0).
 - `avatar.ts`: `/api/avatar/{login}?s=` with a monogram fallback, and the 19x19 portrait levels used by Hello.
 - `lang-rows.ts`: the labelled language rows shared by the story, compare and the poster. `depth-controls.ts`: the 3D year's drag, keys and tooltip for both players.
-- `anim.ts`: motion tokens (`MOTION`), spring easing sampled into CSS `linear()`, text rises, the odometer and count-ups.
+- `anim.ts`: motion tokens (`MOTION`), spring easing turned into CSS `linear()`, text rises, the odometer and count-ups.
 - `theme.ts`, `tokens.css`, `style.css`: Light, Dark and Dim through `data-theme`. `tokens.css` is the house tokens; `themeButton()` is one 36px icon button cycling Light, Dark and Dim; it sits in the landing header and in the story, compare and card chrome before pause and close.
 - `compare.ts`, `compare-scenes.ts`, `compare-layouts.ts`, `compare-data.ts`: `/compare/{a}/{b}`. Both recaps load in parallel into one field of two years (cells 0 to 365 are A, 366 to 731 are B; A is ink, B is `--hl`) with its own canvas. Its final page is the same studio with the Scorecard and Side by side templates. It uses the story player.
 - `api.ts`, `icons.ts`: the JSON contract and client-side error copy by HTTP status; inline icons.
