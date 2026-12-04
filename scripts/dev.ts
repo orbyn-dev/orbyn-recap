@@ -24,8 +24,8 @@ const PAGE = new RegExp(`^/(?:compare/${LOGIN}/${LOGIN}|${LOGIN}(?:/card)?)/?$`)
 function route(pathname: string): Fn | null {
   if (pathname === "/robots.txt") return robots;
   if (pathname === "/sitemap.xml") return sitemap;
-  // A person's or a pair's page, as the page function serves it in production (Vite serves everything else).
-  if (PAGE.test(pathname) && pathname !== "/about") return page;
+  // The home page and a person's or a pair's page, as the page function serves them in production (Vite serves everything else).
+  if (pathname === "/" || (PAGE.test(pathname) && pathname !== "/about")) return page;
   if (pathname === "/api/health") return health;
   if (/^\/api\/recap\/[^/]+\/?$/.test(pathname)) return recap;
   if (pathname === "/api/search") return search;

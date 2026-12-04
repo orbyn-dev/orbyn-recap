@@ -429,10 +429,12 @@ A way to watch the story as a game: before a scene reveals a fact, you guess it.
 
 ## Search and sharing
 
-The goal is to be found for "GitHub year in review" searches and quoted correctly by AI answers. Crawlers and people get the same pages.
+The goal is to be found for what people search and quoted correctly by AI answers. Crawlers and people get the same pages.
+
+- **Words people search:** "GitHub Wrapped" with the year first, then "GitHub year in review" and "GitHub recap" (search results and launch listings, December 2026; no keyword-volume data). Titles lead with "GitHub Wrapped {year}"; the home page's year comes from the page function, so it never goes stale. The landing says it once, quietly, above the headline (hidden under 600px of height). The site says it is not made by GitHub.
 
 - **One address:** `SITE_URL` in `lib/seo.ts` is the site's only address. The page function uses it, and Vite writes it into the static pages as `%SITE_URL%`.
-- **Indexed:** the home page, `/about`, and each person's year `/{login}` (with `?year=` for a past year). The sitemap lists only `/` and `/about`. People's pages are found through links.
+- **Indexed:** the home page (served by the page function with this year in its title), `/about`, and each person's year `/{login}` (with `?year=` for a past year). The sitemap lists only `/` and `/about`. People's pages are found through links.
 - **Not indexed** (`noindex, follow`): comparisons, card pages (canonical to the person's page), unknown paths and people GitHub doesn't know. The last two answer 404 and still show the app. Preview deployments are `noindex, nofollow`, and their robots.txt disallows everything.
 - **Head tags:** every page has one title, a description, a canonical, Open Graph and Twitter tags, and `/og.png` (1200×630). The home page carries `WebApplication` JSON-LD (free, no ratings). `/about` carries `FAQPage` JSON-LD whose questions and answers are the page's own headings and paragraphs, word for word.
 - **First text:** `#app` holds a plain heading and paragraph in the HTML (for a person, the same facts the story shows), which the app replaces when it starts. Crawlers that run no script still read what the page is.

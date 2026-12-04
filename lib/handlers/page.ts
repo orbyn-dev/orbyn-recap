@@ -14,22 +14,26 @@ const PAGE_CACHE = { found: "public, max-age=0, s-maxage=3600, stale-while-reval
 const FALLBACK_TEMPLATE = '<!doctype html><html lang="en"><head><meta charset="utf-8" /><!--seo--><!--/seo--></head><body><main id="app"><!--pre--><!--/pre--></main></body></html>';
 let template: string | null = null;
 
+/** The built home page. Vite writes it as index.html; the build renames it (see web/vite.config.ts) so `/` reaches this function. */
+const TEMPLATE_FILE = "_app.html";
+
 /** Only our own index.html will do: a login wall or an error page in its place would be served as the app. */
 const isOurs = (html: string) => html.includes("<!--seo-->") && html.includes("<!--pre-->");
 
 /**
- * The built index.html, read once. On Vercel it is bundled with the function (vercel.json `includeFiles`),
+ * The built home page, read once. On Vercel it is bundled with the function (vercel.json `includeFiles`),
  * so no request goes back to the deployment (previews sit behind a login). Locally, Vite serves it.
  */
 async function pageTemplate(origin: string, fetchFn: typeof fetch): Promise<string> {
   if (template) return template;
   if (process.env.VERCEL) {
     try {
-      const html = await readFile(join(process.cwd(), "web/dist/index.html"), "utf8");
+      const html = await readFile(join(process.cwd(), "web/dist", TEMPLATE_FILE), "utf8");
       if (isOurs(html)) return (template = html);
     } catch {
-      // fall through to a request
+      // the bare template below: a request would come back to this function
     }
+    return FALLBACK_TEMPLATE;
   }
   try {
     const res = await fetchFn(`${origin}/index.html`);
@@ -46,7 +50,7 @@ function html(body: string, status: number, cacheControl: string): Response {
 }
 
 /**
- * Every path that is not a static file or `/api`: a person's year (`/{login}`, `/{login}/card`), a
+ * Every path that is not a static file or `/api`: the home page (its title carries this year), a person's year (`/{login}`, `/{login}/card`), a
  * comparison (`/compare/{a}/{b}`), or a real 404. People always get the app; crawlers get the same
  * page with its own title, description and first paragraph.
  */
@@ -68,6 +72,8 @@ export async function page(request: Request, fetchFn: typeof fetch = fetch): Pro
     html(seo.fillTemplate(tpl, seo.headTags(meta, { indexable }), body), status, cache);
   const notFoundPage = () => render(seo.NOT_FOUND, seo.plainBody("Page not found", "There's nothing at this address. Look up a GitHub user's year instead."), 404, PAGE_CACHE.missing);
 
+  if (parts.length === 0) return render(seo.homeMeta(now), seo.homeBody(now), 200, PAGE_CACHE.found);
+
   const year = parseYear(url.searchParams.get("year"), now);
   if (year instanceof ApiError) return notFoundPage();
 
@@ -87,7 +93,7 @@ export async function page(request: Request, fetchFn: typeof fetch = fetch): Pro
   } catch (e) {
     if (e instanceof FetchError && e.kind === "not_found") return notFoundPage();
     // GitHub is slow or down: still serve the app, just without this person's facts, and keep it out of caches.
-    const meta: seo.PageMeta = { title: `@${login} on GitHub · ${seo.SITE_NAME}`, description: seo.HOME.description, canonical: seo.personPath(login, year, now), robots: "noindex, follow" };
+    const meta: seo.PageMeta = { title: `@${login}: GitHub Wrapped ${year} · ${seo.SITE_NAME}`, description: seo.HOME.description, canonical: seo.personPath(login, year, now), robots: "noindex, follow" };
     return render(meta, seo.plainBody(`@${login} on GitHub`, seo.HOME.description), 200, PAGE_CACHE.none);
   }
 }

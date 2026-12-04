@@ -31,7 +31,9 @@
   display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: safe center;
   gap: clamp(24px, 5vh, 56px); min-height: 0; text-align: center;
 }
-.landing-title { max-width: 16ch; text-wrap: balance; }
+/* The h1 is the small search line over the headline, read as one heading. */
+.landing-h1 { display: flex; flex-direction: column; align-items: center; gap: 12px; margin: 0; font: inherit; }
+.landing-title { display: block; max-width: 16ch; text-wrap: balance; }
 @media (min-width: 641px) { .landing-title { font-size: clamp(56px, 7vw, 96px); } }
 
 .landing-slot { flex: none; width: 100%; aspect-ratio: 53 / 7; }
@@ -94,7 +96,10 @@ html.doc-scroll .studio-panel { overflow: visible; min-height: auto; }
 /* The on-screen keyboard is up: the page fills only the visible part, and the landing keeps just the form. */
 html.kb-open #app { position: fixed; left: 0; right: 0; top: var(--vvt, 0); height: var(--vvh, 100dvh); }
 html.kb-open .land { justify-content: flex-start; padding-top: 8px; }
-html.kb-open .landing-title, html.kb-open .landing-slot, html.kb-open .foot, html.kb-open .land-more { display: none; }
+html.kb-open .landing-h1, html.kb-open .landing-title, html.kb-open .landing-slot, html.kb-open .foot, html.kb-open .land-more { display: none; }
+
+/* Short screens have no row to spare for the search line over the headline: the page title still says it. */
+@media (max-height: 600px) { .landing-eyebrow { display: none; } }
 
 /* Short screens (a phone on its side): a tighter bar and headline, so the calendar keeps its room. */
 @media (max-height: 500px) {

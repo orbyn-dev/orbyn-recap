@@ -17,7 +17,7 @@ describe("vercel.json", () => {
     // /about is about.html: one address per page, no .html duplicates.
     expect(config.cleanUrls).toBe(true);
     // The page function reads the built app from disk, never through the (possibly protected) deployment.
-    expect(config.functions["api/page.ts"]?.includeFiles).toBe("web/dist/index.html");
+    expect(config.functions["api/page.ts"]?.includeFiles).toBe("web/dist/_app.html");
   });
 
   it("moves the old vercel.app address to the site's own domain, one permanent hop per page", () => {
@@ -28,6 +28,9 @@ describe("vercel.json", () => {
         destination: "https://githubrecap.orbyn.dev/:path*",
         permanent: true,
       },
+      // The built home page's own address: the page function serves it at /.
+      { source: "/_app", destination: "/", permanent: true },
+      { source: "/_app.html", destination: "/", permanent: true },
     ]);
   });
 
@@ -40,6 +43,8 @@ describe("vercel.json", () => {
       { source: "/api/search", destination: "/api/search" },
       { source: "/api/user/:login", destination: "/api/user" },
       { source: "/api/:path*", destination: "/api/not-found" },
+      // `/:path*` doesn't match the bare root on Vercel: the home page needs its own line.
+      { source: "/", destination: "/api/page" },
       { source: "/:path*", destination: "/api/page" },
     ]);
   });

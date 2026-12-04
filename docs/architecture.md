@@ -12,9 +12,10 @@ The API is Node.js Vercel Functions: one file per route in `api/`, each a thin w
 | `GET /api/search?q=` | `api/search.ts` | none needed (the file route); listed in `vercel.json` ahead of the catch-all |
 | `GET /api/health` | `api/health.ts` | none (the file route) |
 | any other `/api/*` | `api/not-found.ts` | `/api/:path*` to `/api/not-found` |
-| any other path | the site | `/(.*)` to `/index.html`, after static files |
+| `/robots.txt`, `/sitemap.xml` | `api/robots.ts`, `api/sitemap.ts` | to `/api/robots`, `/api/sitemap` |
+| `/`, `/{login}`, `/{login}/card`, `/compare/{a}/{b}`, any other path | `api/page.ts` | `/` and `/:path*` to `/api/page`, after static files |
 
-Rewrites run in order and the file system comes first, so built assets are served as files and unknown paths land on the single-page app.
+Rewrites run in order and the file system comes first, so built assets and `/about` are served as files. The build renames the home page to `_app.html`, so `/` has no static file and the page function serves it with this year's title; it reads `_app.html` as the template for every page (`includeFiles`), and `/_app` redirects home. `/:path*` doesn't match the bare root, so `/` has its own rewrite.
 
 1. A recap request checks the login (GitHub's rules) and the year (2008 to now; absent means this year). A bad login answers 400 `invalid_login`, a bad year 400 `invalid_year`. Without `GITHUB_TOKEN` it answers 503 "This server has no GitHub token."
 2. It sends two GraphQL queries to GitHub in parallel: the year's contributions collection, and the user's stars, newest first, until they leave the year (at most 10 pages). A user GitHub does not know is a 404, a rate limit a 429, any other failure a 502.

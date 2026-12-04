@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page } from "../lib/handlers/page.js";
 import { robots, sitemap } from "../lib/handlers/site.js";
-import { SITE_URL, headTags, personMeta } from "../lib/seo.js";
+import { SITE_URL, headTags, homeMeta, personMeta } from "../lib/seo.js";
 import type { Recap } from "../lib/recap.js";
 import { type Fakes, TOKEN, YEAR, installFakes } from "./fakes.js";
 
@@ -30,13 +30,27 @@ const robotsOf = (html: string) => /<meta name="robots" content="([^"]+)"/.exec(
 const canonicalOf = (html: string) => /<link rel="canonical" href="([^"]+)"/.exec(html)?.[1];
 
 describe("pages", () => {
+  it("serves the home page with this year in its title, whatever the query", async () => {
+    const now = new Date().getUTCFullYear();
+    for (const path of ["/", "/?compare", "/?year=nonsense"]) {
+      const res = await get(path);
+      expect(res.status, path).toBe(200);
+      const html = await res.text();
+      expect(head(html), path).toContain(`<title>GitHub Wrapped ${now}: your GitHub year in review · Orbyn Recap</title>`);
+      expect(canonicalOf(html), path).toBe(`${SITE_URL}/`);
+      expect(robotsOf(html), path).toBe("index, follow");
+      expect(html, path).toContain(`<h1>GitHub Wrapped ${now}: your year on GitHub, one day at a time</h1>`);
+    }
+    expect((await get("/")).headers.get("cache-control")).toContain("s-maxage=3600");
+  });
+
   it("gives a person's year its own title, description, canonical and first text", async () => {
     const res = await get(`/octocat?year=${YEAR}`);
     expect(res.status).toBe(200);
     expect(res.headers.get("content-type")).toContain("text/html");
     expect(res.headers.get("cache-control")).toContain("s-maxage=3600");
     const html = await res.text();
-    expect(head(html)).toMatch(/<title>[^<]*@octocat[^<]*: 2024 on GitHub · Orbyn Recap<\/title>/);
+    expect(head(html)).toMatch(/<title>[^<]*@octocat[^<]*: GitHub Wrapped 2024 · Orbyn Recap<\/title>/);
     expect(head(html)).toContain("5 contributions in 2024");
     expect(robotsOf(html)).toBe("index, follow");
     expect(canonicalOf(html)).toBe(`${SITE_URL}/octocat?year=${YEAR}`);
@@ -117,6 +131,12 @@ describe("robots and sitemap", () => {
 });
 
 describe("head tags", () => {
+  it("keep titles and descriptions to what search results show", () => {
+    const m = homeMeta(2026);
+    expect(m.title.length).toBeLessThanOrEqual(65);
+    expect(m.description.length).toBeLessThanOrEqual(160);
+  });
+
   it("escapes what people put in their GitHub names", () => {
     const r = {
       login: "octo",
