@@ -409,7 +409,7 @@ The username field is a search box too, so you can find someone by name instead 
 
 A way to watch the story as a game: before a scene reveals a fact, you guess it. The scene then plays as usual and shows how close you were. The plain story stays the default.
 
-- **Start:** on the landing page, next to Launch, a quiet second button "Guess first" (same height, ghost style). It goes to `/{login}?guess` (with `&year=` when a past year is picked). Opening that URL directly also starts the game. The final page's "Watch again" keeps the mode it was played in. Compare pages have no game.
+- **Start:** on the landing page, next to Launch, a quiet second button "Guess first" (same height, ghost style). On phones the year, Launch and Guess first share one row under the name. It goes to `/{login}?guess` (with `&year=` when a past year is picked). Opening that URL directly also starts the game. The final page's "Watch again" keeps the mode it was played in. Compare pages have no game.
 - **Rounds:** one question card before each of these scenes, in story order. A round is skipped when its data can't make a fair question.
   1. Total: "How many contributions did you make in {year}?" Slider, log scale from 0 to 50,000, with the number shown live above the thumb in the figure style. Skipped when the total is 0.
   2. Weekdays: "Which day of the week were you busiest?" Seven choices, Sun to Sat.
@@ -417,7 +417,7 @@ A way to watch the story as a game: before a scene reveals a fact, you guess it.
   4. Streak: "How many days in a row was your longest streak?" Slider, linear from 0 to the days in the year. Skipped when the streak is 0.
   5. Languages: "What was your top language?" Four choices: the real one, then the person's next languages, filled up from a fixed list (TypeScript, Python, JavaScript, Go, Rust, Java), in a shuffled order seeded by the login, so a replay asks the same question. Skipped when there are no languages.
   6. Repositories: "Which repository got most of your commits?" Up to four of the person's top public repositories, shuffled the same way. Skipped with fewer than two public ones.
-- **Card:** the card takes the scene's place: eyebrow "Guess 2 of 6", the question as a headline, the control, then one primary button "Lock it in" (Enter also locks it in). The story is held while a card is up: the progress bar doesn't run, and tap-to-advance and the arrow keys are off, but Escape still exits. A slider has keyboard steps (arrows; Page Up and Page Down move ten times as far). Choices are a radio group with arrow keys. The field shows the ghost grid behind the card, with no shimmer.
+- **Card:** the card takes the scene's place: eyebrow "Guess 2 of 6", the question as a headline, the control, then one primary button "Lock it in" (Enter also locks it in). The story is held while a card is up: the progress bar doesn't run, and tap-to-advance and the arrow keys are off, but Escape still exits. A slider has keyboard steps (arrows; Page Up and Page Down move ten times as far). Choices are a radio group with arrow keys. The field's cells give way while a card is up (they draw above the page and would cross its controls); only the ambient grid stays behind the card.
 - **Scoring:** 100 points a round.
   - Choices: 100 for the right answer, 0 otherwise. Weekdays and months give 50 for a neighbour (the day or month either side, wrapping round).
   - Sliders: `round(100 × max(0, 1 − |ln(guess + 1) − ln(actual + 1)| / ln 4))`. Within a factor of 4 scores something, and exact scores 100.
