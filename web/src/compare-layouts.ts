@@ -94,7 +94,7 @@ export function pairedWeekdays(p: Pair, box: Box): Target[] {
       const seam = Math.min(0.6, full * 0.2);
       const top = base - filled[d.weekday]! - full;
       filled[d.weekday]! += full;
-      return { x, y: top + full / 2, w: barW, h: Math.max(0.4, full - seam), radius: 1, ...inkAt(who, 1) };
+      return { x, y: top + full / 2, w: barW, h: Math.max(0.4, full - seam), radius: 1, ...inkAt(who, INK[2]) };
     });
   };
   return pair(bars(p.a, "a"), bars(p.b, "b"));
