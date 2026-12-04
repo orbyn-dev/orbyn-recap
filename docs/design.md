@@ -99,7 +99,7 @@ One centred stage, max 1120px wide, side gutters clamp(16px, 5vw, 64px). The pro
 - No empty band taller than 64px may sit inside the block.
 - The block never starts higher than 24px below the chrome.
 
-The ambient grid is excluded cell by cell, never by area. An ambient cell is skipped when its square overlaps any drawn field cell (for 3D, a projected column's box), or any of the field's own label boxes (month names, axis labels, annotations, legends, row names, shares and the caption), each inflated by 4px. Where the field is dense the skipped cells merge. Where it is sparse the grid stays. There are no rectangular holes, no hulls and no blank boxes anywhere.
+Only the 2D contribution calendars get a clear area: the landing calendar, the loader row, the Hello month grids, Total, Streak and the poster calendar. Behind each of them, the ambient grid isn't drawn inside the calendar's box (its cells plus its month or date labels), inflated by one ambient pitch. Every other field (language rows, weekday and month bars, unit grids, repository runs, the persona grid and every 3D view) gets no clear area: the ambient grid continues behind it at rest alpha, like it does behind text.
 
 Type sizes:
 
