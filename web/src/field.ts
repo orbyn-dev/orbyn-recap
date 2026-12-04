@@ -147,9 +147,14 @@ export class Field {
     for (let i = 0; i < count; i++) this.cells.push(this.blank(i));
     this.order = [...this.cells];
     window.addEventListener("resize", () => this.resize());
+    // The canvas covers the window; it measures itself again whenever that changes size, including
+    // the changes a phone's toolbars or a page restored from the back-forward cache make without a resize event.
+    new ResizeObserver(() => this.resize()).observe(canvas);
+    window.addEventListener("pageshow", () => this.resize());
     // A hidden tab throttles frames; when it returns, show the settled scene at once.
     document.addEventListener("visibilitychange", () => {
       if (!document.hidden) {
+        this.resize();
         this.snapAll();
         this.kick();
       }
@@ -182,9 +187,14 @@ export class Field {
   }
 
   private resize() {
-    this.dpr = Math.min(window.devicePixelRatio || 1, 2);
-    this.w = window.innerWidth;
-    this.h = window.innerHeight;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = this.canvas.clientWidth || window.innerWidth;
+    const h = this.canvas.clientHeight || window.innerHeight;
+    if (!w || !h) return; // a 0-size window has nothing to draw; the next resize measures again
+    if (w === this.w && h === this.h && dpr === this.dpr && this.canvas.width === Math.round(w * dpr)) return this.kick();
+    this.dpr = dpr;
+    this.w = w;
+    this.h = h;
     this.canvas.width = Math.round(this.w * this.dpr);
     this.canvas.height = Math.round(this.h * this.dpr);
     this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);

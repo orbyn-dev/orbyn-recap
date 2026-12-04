@@ -44,6 +44,7 @@ One centred column, max 960px wide, 16px side gutters on phones. Each scene is a
 ## Screens
 
 - **Landing:** header has the wordmark "Orbyn Recap" (Geist 500) and the theme switch. The headline reads "Your year on GitHub, one day at a time." Below it, a field slot holds this year's empty calendar: every day a ghost cell, with the idle shimmer, a band of light sweeping across every 4.2s. Then the form: `@` prefix, username input, year select (this year and the five before) and Launch. Under the form, the quiet link "Compare two people". The footer reads "Public GitHub data only. Nothing is stored." plus the GitHub link.
+  - **Phones:** the page never scrolls or overlaps. The headline is `clamp(40px, 12vw, 56px)`. The calendar is two stacked half-years sized to the room the headline, form and footer leave (fit, not fill), so it shrinks on short screens instead of pushing the form down. The empty error line takes no room until there is an error. The footer keeps to one line and drops its GitHub link, which is already in the nav bar.
 - **Loading:** the cells line up in one row at mid-screen, with a scan shimmer. The line reads "Reading 2026 for @login".
 - **Errors:** back on the landing page with the name kept, with a message under the form:
   - Not found: "We couldn't find that GitHub user."

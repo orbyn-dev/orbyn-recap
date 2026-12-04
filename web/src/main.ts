@@ -8,11 +8,11 @@ import { avatarEl, loadAvatar } from "./avatar";
 import { MOTION, h, reduced, rise, riseAll } from "./anim";
 import { Field, type Target } from "./field";
 import { icon } from "./icons";
-import { blankYear, boxOf, calendar, line } from "./layouts";
+import { blankYear, boxOf, calendar, line, onPhone } from "./layouts";
 import { compareControl, compareUrl, parseCompare, showCompare, type CompareRoute } from "./compare";
 import { PeopleField } from "./people";
 import { playStory } from "./story";
-import { fitCalendarWidth } from "./scenes";
+import { fitCalendar, fitCalendarWidth } from "./scenes";
 import { ambient, startAmbient } from "./ambient";
 import { finalView, type FinalView } from "./summary";
 import { initTheme, onTheme } from "./theme";
@@ -83,17 +83,37 @@ function leave() {
 
 /** Keeps the cells on a slot while its size changes. Returns a stop function. */
 function follow(slotEl: Element, targets: () => Target[]): () => void {
-  let last = "";
-  const watch = new ResizeObserver(() => {
+  // Cells live on a fixed canvas in window coordinates, so they move whenever the slot does:
+  // a resize, a sibling growing, the fonts arriving late or the page scrolling.
+  const keyOf = () => {
     const b = boxOf(slotEl);
-    const key = `${b.x}|${b.y}|${b.w}|${b.h}`;
-    if (last && key !== last) field.to(targets(), { spread: 0 });
-    last = key;
-  });
+    return `${b.x}|${b.y}|${b.w}|${b.h}`;
+  };
+  let last = keyOf();
+  let raf = 0;
+  const check = () => {
+    cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(() => {
+      if (!slotEl.isConnected) return;
+      const key = keyOf();
+      if (key === last) return;
+      last = key;
+      field.to(targets(), { spread: 0 });
+    });
+  };
+  const watch = new ResizeObserver(check);
   watch.observe(slotEl);
   // The slot also moves when what is around it changes height (a caption, a second field): watch its siblings too.
   for (const sib of Array.from(slotEl.parentElement?.children ?? [])) if (sib !== slotEl) watch.observe(sib);
-  return () => watch.disconnect();
+  document.addEventListener("scroll", check, { capture: true, passive: true });
+  window.addEventListener("resize", check);
+  void document.fonts?.ready.then(check);
+  return () => {
+    cancelAnimationFrame(raf);
+    watch.disconnect();
+    document.removeEventListener("scroll", check, { capture: true });
+    window.removeEventListener("resize", check);
+  };
 }
 
 /** The nav bar every page but the running story carries. */
@@ -114,7 +134,7 @@ function home(prefill = "", error = "", pickedYear: number | null = null, missin
   leave();
   const years = () => Array.from({ length: 6 }, (_, i) => thisYear - i);
 
-  // The nav bar's Compare link opens this page with the second name ready and the first one focused.
+  // /?compare opens this page with the second name ready and the first one focused.
   const asCompare = new URLSearchParams(location.search).has("compare");
   const title = h("h1", { class: "display landing-title", text: "Your year on GitHub, one day at a time." });
   const slot = h("div", { class: "slot landing-slot", attrs: { "data-clear": "", role: "img", "aria-label": "This year's calendar, one square for each day" } });
@@ -172,7 +192,8 @@ function home(prefill = "", error = "", pickedYear: number | null = null, missin
   // The hero shows this year's calendar empty, every cell a ghost, with the idle shimmer. It is nobody's data.
   const targets = () => {
     const blank = blankYear(thisYear);
-    const hv = fitCalendarWidth(slot, blank);
+    // Phones: the two half-years take the room the words and the form leave, so the page never overflows.
+    const hv = onPhone() ? fitCalendar(slot, blank) : fitCalendarWidth(slot, blank);
     return calendar(blank, boxOf(slot), { halves: hv });
   };
   field.to(targets());
