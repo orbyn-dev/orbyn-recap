@@ -56,6 +56,8 @@ export interface MonthGrids {
   targets: Target[];
   /** Each month's block, label band included, in viewport px. */
   blocks: Box[];
+  /** False when the months are too small for their names. */
+  labels: boolean;
 }
 
 /**
@@ -64,23 +66,27 @@ export interface MonthGrids {
  */
 /** The arrangement (6, 4 or 3 months across) that gives the largest squares in a room, with one cell of gap between months. */
 export function monthFit(room: { w: number; h: number }) {
-  const fit = (cols: number) => {
+  const fit = (cols: number, band: number) => {
     const rows = Math.ceil(12 / cols);
     const pw = room.w / (8 * cols - 1);
-    const ph = (room.h - rows * MONTH_LABEL) / (7 * rows - 1);
-    return { cols, rows, p: Math.max(1, Math.min(pw, ph, layout.maxPitch())) };
+    const ph = (room.h - rows * band) / (7 * rows - 1);
+    return { cols, rows, band, p: Math.max(1, Math.min(pw, ph, layout.maxPitch())) };
   };
-  const best = [6, 4, 3].map(fit).reduce((a, b) => (b.p > a.p ? b : a));
-  return { ...best, w: best.cols * 7 * best.p + (best.cols - 1) * best.p, h: best.rows * (MONTH_LABEL + 6 * best.p) + (best.rows - 1) * best.p };
+  const pick = (band: number) => [6, 4, 3].map((c) => fit(c, band)).reduce((a, b) => (b.p > a.p ? b : a));
+  // A month narrower than its name drops the names and gives their rows to the squares.
+  let best = pick(MONTH_LABEL);
+  if (7 * best.p < layout.MONTH_NAME_W) best = pick(0);
+  const labels = best.band > 0;
+  return { ...best, labels, w: best.cols * 7 * best.p + (best.cols - 1) * best.p, h: best.rows * (best.band + 6 * best.p) + (best.rows - 1) * best.p };
 }
 
 export function monthGrids(who: Person, r: Recap, box: Box, lv: number[]): MonthGrids {
   const best = monthFit(box);
-  const { cols, rows, p } = best;
+  const { cols, rows, p, band } = best;
   const gx = p;
   const gy = p;
   const bw = 7 * p;
-  const bh = MONTH_LABEL + 6 * p;
+  const bh = band + 6 * p;
   const ox = box.x + (box.w - (cols * bw + (cols - 1) * gx)) / 2;
   const oy = box.y + (box.h - (rows * bh + (rows - 1) * gy)) / 2;
   const blocks: Box[] = Array.from({ length: 12 }, (_, m) => ({ x: ox + (m % cols) * (bw + gx), y: oy + Math.floor(m / cols) * (bh + gy), w: bw, h: bh }));
@@ -91,20 +97,20 @@ export function monthGrids(who: Person, r: Recap, box: Box, lv: number[]): Month
     const block = blocks[m]!;
     return {
       x: block.x + d.weekday * p + p / 2,
-      y: block.y + MONTH_LABEL + Math.floor((first + dom) / 7) * p + p / 2,
+      y: block.y + band + Math.floor((first + dom) / 7) * p + p / 2,
       w: p * 0.8,
       h: p * 0.8,
       ...paint(who, lv[i] ?? 0),
     };
   });
-  return { targets, blocks };
+  return { targets, blocks, labels: best.labels };
 }
 
 /** Both people's month grids, each in its own box. */
-export function monthGridPair(p: Pair, lv: { a: number[]; b: number[] }, boxA: Box, boxB: Box): { targets: Target[]; a: Box[]; b: Box[] } {
+export function monthGridPair(p: Pair, lv: { a: number[]; b: number[] }, boxA: Box, boxB: Box): { targets: Target[]; a: Box[]; b: Box[]; labels: boolean } {
   const a = monthGrids("a", p.a, boxA, lv.a);
   const b = monthGrids("b", p.b, boxB, lv.b);
-  return { targets: pair(a.targets, b.targets), a: a.blocks, b: b.blocks };
+  return { targets: pair(a.targets, b.targets), a: a.blocks, b: b.blocks, labels: a.labels && b.labels };
 }
 
 /** Two 3D years on one height scale; A columns in ink, B columns in the highlight. */

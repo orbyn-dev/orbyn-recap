@@ -9,7 +9,8 @@ import { avatarEl, avatarNow, loadAvatar } from "./avatar";
 import * as langRows from "./lang-rows";
 import { DEFAULT_VIEW, type Field } from "./field";
 import { argmax, boxOf, layoutBox } from "./layouts";
-import { fit, fitCalendarWidth, mark, marksLayer, shuffledRank, slot, type Scene } from "./scenes";
+import * as layout from "./layouts";
+import { fit, halfLabels, mark, marksLayer, shuffledRank, slot, type Scene } from "./scenes";
 import {
   compareHref,
   display,
@@ -105,7 +106,7 @@ function faceoff(p: Pair): CompareScene {
     place() {
       const g = monthGridPair(p, lv, boxOf(sa), boxOf(sb));
       marks.replaceChildren();
-      for (const blocks of [g.a, g.b]) blocks.forEach((b, m) => mark(marks, MONTHS[m]!, b.x, b.y + 2, { anchor: "l" }));
+      if (g.labels) for (const blocks of [g.a, g.b]) blocks.forEach((b, m) => mark(marks, MONTHS[m]!, b.x, b.y + 2, { anchor: "l" }));
     },
     play() {
       rise(names, 0, MOTION.text.titleRise);
@@ -138,8 +139,23 @@ function totals(p: Pair): CompareScene {
     el: section("totals", "Totals", cols, l, cals, c),
     rank: dayRank,
     targets: () => {
-      const halves = fitCalendarWidth(sa, p.a);
-      fitCalendarWidth(sb, p.b);
+      // Both calendars share the room the figures and the caption leave, at one size (two half-years each on phones).
+      const halves = layout.onPhone();
+      cals.classList.add("fit-measure");
+      for (const s of [sa, sb]) {
+        s.classList.add("slot-measure");
+        s.style.width = s.style.height = "";
+      }
+      const room = { w: Math.min(sa.offsetWidth, sb.offsetWidth), h: Math.min(sa.offsetHeight, sb.offsetHeight) };
+      cals.classList.remove("fit-measure");
+      const n = layout.calendarSize(p.a, room, halves);
+      for (const s of [sa, sb]) {
+        s.classList.remove("slot-measure");
+        s.style.width = `${Math.round(n.w)}px`;
+        s.style.height = `${Math.round(n.h)}px`;
+      }
+      halfLabels(sa, p.a, halves);
+      halfLabels(sb, p.b, halves);
       return calendars(p, lv, boxOf(sa), boxOf(sb), halves);
     },
     play() {

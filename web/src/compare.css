@@ -44,7 +44,7 @@
 
 .fig-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 .fig-col { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-.cmp-fig { min-height: 1em; font-size: clamp(44px, 10.5vw, 128px); }
+.cmp-fig { min-height: 1em; font-size: calc(clamp(44px, 10.5vw, 128px) * var(--k, 1)); }
 .fig-col.is-b .cmp-fig { color: var(--hl); }
 .scene-c-totals { justify-content: center; gap: clamp(14px, 3vh, 28px); }
 .cal-pair { display: flex; flex: none; flex-direction: column; gap: clamp(12px, 3vh, 28px); }
@@ -52,15 +52,19 @@
 
 .wf-pair { display: grid; flex: 1 1 0; grid-template-columns: 1fr 1fr; gap: clamp(16px, 4vw, 48px); min-height: 0; }
 .wf-col { display: flex; flex-direction: column; gap: 10px; min-width: 0; min-height: 0; }
-.scene-c .wf-col > .slot { flex: 1 1 0; min-height: 64px; height: auto; }
+.scene-c .wf-col > .slot { flex: 1 1 0; min-height: calc(64px * var(--k, 1)); height: auto; }
 
 /* Face-off and in depth: one set per person, side by side; the face-off stacks on phones */
 .set-pair, .depth-pair { display: grid; flex: 1 1 0; grid-template-columns: 1fr 1fr; gap: clamp(16px, 4vw, 48px); min-height: 0; }
 .set-col, .depth-col { display: flex; flex-direction: column; gap: 10px; min-width: 0; min-height: 0; }
 .set-col > .slot-fit { margin-top: 0; align-self: flex-start; }
-.depth-col > .slot { flex: 1 1 0; min-height: 96px; }
+.depth-col > .slot { flex: 1 1 0; min-height: calc(96px * var(--k, 1)); }
 .set-pair { flex: none; }
 .set-pair.fit-measure { flex: 1 1 0; }
+.cal-pair.fit-measure { flex: 1 1 0; min-height: 0; }
+.set-pair.fit-measure { grid-auto-rows: minmax(0, 1fr); }
+/* While measuring, a slot spans its column; centring margins or start alignment would read its width as 0. */
+.set-col > .slot-fit.slot-measure, .scene-c .cal-pair > .slot.slot-measure { align-self: stretch; margin: 0; }
 .depth-pair { cursor: grab; touch-action: none; border-radius: var(--radius); }
 .depth-pair:active { cursor: grabbing; }
 .depth-pair:focus-visible { outline-offset: 6px; }
@@ -68,13 +72,13 @@
 
 /* Scorecard */
 .score { display: flex; flex: 1; flex-direction: column; justify-content: space-evenly; min-height: 0; margin: 0; padding: 0; list-style: none; }
-.score-row { display: flex; flex-direction: column; gap: 6px; padding: 8px 0; }
+.score-row { display: flex; flex-direction: column; gap: calc(6px * var(--k, 1)); padding: calc(8px * var(--k, 1)) 0; }
 .score-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
-.score-label { color: var(--th-text-heading); font-weight: 500; font-size: 16px; }
+.score-label { color: var(--th-text-heading); font-weight: 500; font-size: calc(16px * var(--k, 1)); }
 .score-head .caption { display: inline-flex; align-items: center; gap: 6px; }
 .score-line { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 6px; padding: 0 4.2em; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.row-bar { height: 20px; min-width: 0; }
+.row-bar { height: calc(20px * var(--k, 1)); min-width: 0; }
 .scene-c-rhythm > .slot { margin-top: 12px; }
 
 
@@ -82,6 +86,8 @@
 @media (max-width: 720px) {
   .set-pair { grid-template-columns: 1fr; gap: 6px; }
   .set-col { gap: 4px; }
+  /* Stacked, each person's head is one compact row so the month grids keep the room. */
+  .set-col .cmp-head .avatar { --s: 36px !important; }
   
 }
 @media (max-width: 640px) {
@@ -101,13 +107,26 @@
   .compare-form > .input-second { order: 3; }
   .compare-form > .line-b { order: 4; }
   .score-row { padding: 4px 0; }
-  .row-bar { height: 12px; }
+  .row-bar { height: calc(12px * var(--k, 1)); }
 }
 .cmp-head { align-items: center; gap: 10px; }
 
 .who-plain { display: inline-flex; align-items: center; color: var(--th-text-strong); font-size: 14px; }
 .scene-c-languages .wf-pair { flex: none; }
 
-.scene-c .slot-fill { flex: 1 1 0; min-height: 96px; }
-@media (min-width: 641px) { .scene-c .slot-fill { min-height: 55dvh; } }
+.scene-c .slot-fill { flex: 1 1 0; min-height: calc(96px * var(--k, 1)); }
+@media (min-width: 641px) and (min-height: 501px) { .scene-c .slot-fill { min-height: calc(55dvh * var(--k, 1)); } }
 .scene-c-rhythm > .slot-fit { margin-top: 12px; }
+
+/* Phones: two narrow language columns. A name spans its row instead of the run's width, and an "Only @x" tag gets a line of its own under the bar. */
+@media (max-width: 640px) {
+  .scene-c-languages .lang-name { grid-column: 1 / -1; }
+  .scene-c-languages .lang-end .tag { grid-column: 1 / -1; grid-row: 3; font-size: 11px; }
+}
+
+/* A wide, short screen (a phone on its side): the six rows sit in two columns of three. */
+@media (max-height: 500px) and (min-width: 641px) {
+  .score { display: grid; grid-template-columns: 1fr 1fr; column-gap: 40px; align-content: space-evenly; }
+  .score-line { padding: 0 3.2em; }
+}
+.score-head .caption { font-size: calc(15px * var(--k, 1)); }
