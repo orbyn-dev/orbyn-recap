@@ -294,6 +294,12 @@ export class Field {
     }
   }
 
+  /** Drops every cell at once, with no travel. */
+  release() {
+    this.to([], { spread: 0 });
+    this.snapAll();
+  }
+
   /** Puts every cell and the view on its target, with no travel. */
   private snapAll() {
     for (const c of this.cells) this.snapCell(c);

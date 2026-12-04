@@ -242,6 +242,7 @@ function card(recap: Recap, route: Route, onExit: () => void): () => void {
     {
       start: { template: route.template, format: route.format },
       onLayout: () => field.to(view.targets(), { spread: 520 }),
+      release: () => field.release(),
       onChoice: (template, format) => history.replaceState(null, "", urlFor({ ...route, template, format: format.id })),
     },
   );

@@ -31,6 +31,8 @@ export interface FinalOptions {
   start?: { template?: string; format?: string };
   /** Called when the field's targets change, so it can fly there. */
   onLayout(): void;
+  /** Clears the field at once after the hand-over to the slot. */
+  release?(): void;
   /** Called when the person picks another template or format. */
   onChoice?(template: string, format: Format): void;
 }
@@ -46,6 +48,7 @@ export function finalView(r: Recap, actions: FinalActions, opts: FinalOptions): 
     ready: loadAvatar(r),
     field: (rect) => layout.calendar(r, rect, { tone: calendarTones(r) }),
     onLayout: opts.onLayout,
+    release: opts.release,
     onChoice: opts.onChoice,
     text: shareText(r),
     url: (template, format) => `${location.origin}${base}/card?year=${r.year}&t=${template}&f=${format.id}`,
@@ -60,7 +63,7 @@ export function finalView(r: Recap, actions: FinalActions, opts: FinalOptions): 
 }
 
 export function summaryScene(r: Recap, actions: FinalActions, field: Field): Scene {
-  const view = finalView(r, actions, { onLayout: () => field.to(view.targets(), { spread: 520 }) });
+  const view = finalView(r, actions, { onLayout: () => field.to(view.targets(), { spread: 520 }), release: () => field.release() });
   return {
     id: "summary",
     label: "Summary",

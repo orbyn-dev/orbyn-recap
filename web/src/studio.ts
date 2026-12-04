@@ -24,6 +24,8 @@ export interface StudioSpec {
   field?(calendar: Rect): Target[];
   /** The field should go back to these targets after the layout changes. */
   onLayout(): void;
+  /** Clears the field at once, when the calendar has been handed to the slot. */
+  release?(): void;
   text: string;
   url(template: string, format: Format): string;
   file(template: string, format: Format): string;
@@ -68,7 +70,11 @@ export function studio(spec: StudioSpec): Studio {
   let template = known(spec.start.template) ?? known(saved.t) ?? spec.templates[0]!.id;
   let format = formatOf(spec.start.format === saved.f || !spec.start.format ? saved.f : spec.start.format);
   if (spec.start.format) format = formatOf(spec.start.format);
-  let suspended = false;
+  // The field flies the calendar's cells in, then hands them to the poster canvas, which draws the
+  // same cells in the same place and moves with the page. After that the field lets go.
+  let handed = false;
+  let flightTimer = 0;
+  const FLIGHT_MS = 1500;
   let last: { rect: Rect; scale: number } | null = null; // the calendar in the preview, and the preview's scale
 
   // ---- The preview ----
@@ -80,7 +86,7 @@ export function studio(spec: StudioSpec): Studio {
 
   const phone = () => window.matchMedia("(max-width: 1099px)").matches;
   // The field only draws the calendar beside the panel; in one column the page scrolls, so the canvas draws it itself.
-  const useField = () => !!spec.field && !phone();
+  const useField = () => !!spec.field && !handed;
   const fit = (f: Format) => {
     const aw = stage.clientWidth;
     const ah = phone() ? Math.min(window.innerHeight * 0.78, 9999) : stage.clientHeight;
@@ -117,23 +123,34 @@ export function studio(spec: StudioSpec): Studio {
     frame.style.height = `${next.h}px`;
   }
 
-  /** The field lets go while the layout changes, then takes the calendar again. */
-  function relayout(animate: boolean) {
+  const onScroll = () => handOver(false);
+  const handOver = (animate: boolean) => {
+    if (handed) return;
+    handed = true;
+    clearTimeout(flightTimer);
+    window.removeEventListener("scroll", onScroll, true);
+    if (!el.isConnected) return; // the page has moved on; the field belongs to whatever is on show now
     redraw(animate);
-    if (!spec.field) return;
-    if (!useField()) {
-      spec.onLayout();
+    spec.release?.();
+    spec.onLayout();
+  };
+
+  /** Draws, and while the cells are still arriving lets the field take the calendar's place. A change of layout during the flight finishes the hand-over at once. */
+  function relayout(animate: boolean, initial = false) {
+    if (!spec.field || handed) {
+      redraw(animate);
       return;
     }
-    suspended = true;
+    if (flightTimer && !initial) {
+      handOver(animate);
+      return;
+    }
+    redraw(animate);
     spec.onLayout();
-    window.setTimeout(
-      () => {
-        suspended = false;
-        spec.onLayout();
-      },
-      animate && !reduced() ? 420 : 0,
-    );
+    if (!flightTimer) {
+      flightTimer = window.setTimeout(() => handOver(false), FLIGHT_MS);
+      window.addEventListener("scroll", onScroll, { capture: true, passive: true });
+    }
   }
 
   // ---- The panel ----
@@ -301,7 +318,7 @@ export function studio(spec: StudioSpec): Studio {
   void ensureFonts().then(() => {
     if (!el.isConnected && !stage.isConnected) return;
     drawTiles();
-    relayout(false);
+    relayout(false, true);
   });
   void spec.ready?.then(() => {
     drawTiles();
@@ -309,19 +326,20 @@ export function studio(spec: StudioSpec): Studio {
   });
   requestAnimationFrame(() => {
     drawTiles();
-    relayout(false);
+    relayout(false, true);
   });
 
   return {
     el,
     targets() {
-      if (suspended || !last || !spec.field || !useField() || !canvas) return [];
+      if (!last || !spec.field || !useField() || !canvas) return [];
       const c = canvas.getBoundingClientRect();
       const r = last.rect;
       return spec.field({ x: c.left + r.x * last.scale, y: c.top + r.y * last.scale, w: r.w * last.scale, h: r.h * last.scale });
     },
     play() {
       redraw(false); // the preview exists before the field looks for the calendar inside it
+      if (reduced()) handOver(false); // no flight: the poster draws its own calendar at once
       rise(frame, 0, 0);
       riseAll([...panel.children, bar], 160, 60);
     },
