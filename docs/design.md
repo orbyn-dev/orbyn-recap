@@ -92,6 +92,13 @@ Every scene holds at most four things: an eyebrow, one statement (a headline or 
 
 One centred stage, max 1120px wide, side gutters clamp(16px, 5vw, 64px). The progress bar and every scene line up with it. Inside a scene, top to bottom: the words, then the field slot filling the remaining height (at least 55% of the viewport on desktop), then the caption directly under the field.
 
+**Fit, not fill:** a field is drawn at its natural size, with the cell size its grid needs to fit the width and the height left over, capped at 28px on desktop and 14px on phones. It is not stretched to fill the slot. Then the words and the drawn field are centred together as one block in the space under the chrome:
+- The gap between the words and the field is 40px on desktop and 24px on phones.
+- No empty band taller than 64px may sit inside the block.
+- The block never starts higher than 24px below the chrome.
+
+The slot's box is the drawn field's box, so the ambient grid's field-slot exclusion follows the cells exactly. Month grids, waffles and unit grids keep their own gap of one cell between groups.
+
 Type sizes:
 
 - Headline: clamp(36px, 5.5vw, 72px)
