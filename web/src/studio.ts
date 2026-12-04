@@ -64,6 +64,9 @@ const networkIcon = (id: string): HTMLElement => {
   return el;
 };
 
+/** The studio whose page is scrolling the document, if any. */
+let docOwner: HTMLElement | null = null;
+
 export function studio(spec: StudioSpec): Studio {
   const saved = recall(spec.storeKey);
   const known = (id: string | undefined) => spec.templates.find((t) => t.id === id)?.id;
@@ -84,12 +87,25 @@ export function studio(spec: StudioSpec): Studio {
   let canvas: HTMLCanvasElement | null = null;
   let size = { w: 0, h: 0 };
 
+  // While a studio is on show the document itself scrolls (no inner scrollbars); body stops being fixed to the window.
+  const claim = () => {
+    if (docOwner === stage) return;
+    docOwner = stage;
+    document.documentElement.classList.add("doc-scroll");
+    window.scrollTo(0, 0);
+  };
+  const release = () => {
+    if (docOwner !== stage) return;
+    docOwner = null;
+    document.documentElement.classList.remove("doc-scroll");
+  };
   const phone = () => window.matchMedia("(max-width: 1099px)").matches;
   // The field only draws the calendar beside the panel; in one column the page scrolls, so the canvas draws it itself.
   const useField = () => !!spec.field && !handed;
   const fit = (f: Format) => {
     const aw = stage.clientWidth;
-    const ah = phone() ? Math.min(window.innerHeight * 0.78, 9999) : stage.clientHeight;
+    // The page scrolls, so the preview fits the window rather than its own column: the window less the bar above and the footer below.
+    const ah = phone() ? window.innerHeight * 0.78 : Math.max(240, window.innerHeight - 140);
     const s = Math.max(0, Math.min(aw / f.w, ah / f.h));
     return { w: Math.floor(f.w * s), h: Math.floor(f.h * s) };
   };
@@ -304,11 +320,17 @@ export function studio(spec: StudioSpec): Studio {
 
   // ---- Layout and life ----
   const watch = new ResizeObserver(() => {
-    if (!el.isConnected) return;
+    if (!el.isConnected) return release();
+    claim();
     const next = fit(format);
     if (next.w !== size.w || next.h !== size.h) relayout(false);
   });
   watch.observe(stage);
+  window.addEventListener("resize", () => {
+    if (!el.isConnected) return;
+    const next = fit(format);
+    if (next.w !== size.w || next.h !== size.h) relayout(false);
+  });
   onTheme(() => {
     if (!el.isConnected) return;
     redraw(false);
@@ -338,6 +360,7 @@ export function studio(spec: StudioSpec): Studio {
       return spec.field({ x: c.left + r.x * last.scale, y: c.top + r.y * last.scale, w: r.w * last.scale, h: r.h * last.scale });
     },
     play() {
+      claim();
       redraw(false); // the preview exists before the field looks for the calendar inside it
       if (reduced()) handOver(false); // no flight: the poster draws its own calendar at once
       rise(frame, 0, 0);

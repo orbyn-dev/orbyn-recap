@@ -135,7 +135,7 @@ button { cursor: pointer; }
 @media (prefers-reduced-motion: reduce) { .nav { transition: none; } }
 .foot {
   display: flex; flex: none; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px;
-  padding: 16px 0 calc(16px + env(safe-area-inset-bottom));
+  padding: 12px 0 calc(12px + env(safe-area-inset-bottom));
 }
 .land {
   display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center;
@@ -167,6 +167,18 @@ button { cursor: pointer; }
 .loading { display: flex; flex: 1; flex-direction: column; justify-content: center; gap: 24px; min-height: 0; text-align: center; }
 .loader-slot { height: 40px; }
 .card-main { display: flex; flex: 1; align-items: flex-start; justify-content: center; min-height: 0; overflow-y: auto; }
+
+/* The studio pages scroll the document, never a box inside it: body lets go of the window, the page grows with its content and the footer comes after it. */
+html.doc-scroll body { height: auto; min-height: 100%; overflow: visible; overscroll-behavior: auto; }
+html.doc-scroll #app { height: auto; min-height: 100dvh; }
+html.doc-scroll .page { height: auto; min-height: 100dvh; }
+html.doc-scroll .card-main { flex: 1 0 auto; overflow: visible; min-height: auto; }
+html.doc-scroll .story { height: auto; min-height: 100dvh; }
+html.doc-scroll .story-top { position: sticky; top: 0; z-index: 4; background: var(--th-bg-page); }
+html.doc-scroll .stage { flex: 1 0 auto; }
+html.doc-scroll .scene-summary { overflow: visible; }
+html.doc-scroll .studio { grid-template-rows: auto; flex: 1 0 auto; }
+html.doc-scroll .studio-panel { overflow: visible; min-height: auto; }
 
 /* Story chrome: progress, pause and close, nothing else */
 .story { display: flex; flex-direction: column; height: 100%; }
@@ -293,13 +305,14 @@ button { cursor: pointer; }
 .final { display: flex; flex: 1; min-height: 0; width: 100%; }
 .studio { display: grid; flex: 1; grid-template-columns: minmax(0, 1fr) 320px; grid-template-rows: minmax(0, 1fr); gap: clamp(32px, 5vw, 64px); width: 100%; min-height: 0; }
 .studio-stage { display: flex; justify-content: center; align-items: flex-start; min-width: 0; min-height: 0; }
-.studio-frame { position: relative; flex: none; overflow: hidden; border-radius: var(--radius-2xl); outline: 1px solid var(--th-bd-default); outline-offset: -1px; }
+.studio-frame { position: sticky; top: 84px; flex: none; overflow: hidden; border-radius: var(--radius-2xl); outline: 1px solid var(--th-bd-default); outline-offset: -1px; }
 .studio-canvas { position: absolute; left: 0; top: 0; display: block; }
-.studio-panel { display: flex; flex-direction: column; gap: 18px; min-height: 0; overflow-y: auto; padding: 7px; margin: -7px; }
-.panel-sec { display: flex; flex-direction: column; gap: 8px; }
+.studio-panel { display: flex; flex-direction: column; gap: 12px; min-height: 0; overflow-y: auto; padding: 7px; margin: -7px; }
+.panel-sec { display: flex; flex-direction: column; gap: 6px; }
+.studio-panel > .status:empty { display: none; }
 .panel-title { margin: 0; color: var(--th-text-muted); font-weight: 500; font-size: 13px; letter-spacing: 0.01em; }
 .tpl-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.tpl { display: flex; flex-direction: column; gap: 6px; padding: 0; border: 0; background: none; text-align: center; }
+.tpl { display: flex; flex-direction: column; gap: 4px; padding: 0; border: 0; background: none; text-align: center; }
 .tpl-art { display: block; width: 100%; aspect-ratio: var(--ar, 1); overflow: hidden; border-radius: var(--radius-lg); border: 1px solid var(--th-bd-default); background: var(--th-sf-05); }
 .tpl:hover .tpl-art { border-color: var(--th-bd-strong); }
 .tpl-art canvas { display: block; }
@@ -313,8 +326,8 @@ button { cursor: pointer; }
 .act { display: flex; align-items: center; gap: 10px; }
 .act .btn { flex: 1; }
 .confirm { flex: 0 1 84px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
-.post-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.post { height: 36px; font-size: 14px; text-decoration: none; }
+.post-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.post { min-width: 0; height: 36px; padding: 0 8px; font-size: 14px; text-decoration: none; }
 .panel-ask { display: flex; gap: 8px; }
 .panel-ask[hidden] { display: none; }
 .panel-ask .input-wrap { flex: 1; min-width: 0; }
@@ -334,8 +347,8 @@ button { cursor: pointer; }
   .studio-panel > .panel-sec:nth-of-type(3) { order: 4; }
   .studio-panel > .panel-ask { order: 5; }
   .studio-panel > .status { order: 6; }
-  .studio-panel > .panel-links { order: 8; margin-top: 0; padding-bottom: 20px; }
-  .studio-bar { order: 7; }
+  .studio-panel > .panel-links { order: 7; margin-top: 0; padding-bottom: 16px; }
+  .studio-bar { order: 8; }
   .tpl-grid { display: flex; overflow-x: auto; gap: 10px; padding: 7px 7px 8px; margin: -7px -7px 0; scroll-snap-type: x proximity; }
   .tpl { flex: none; width: 92px; scroll-snap-align: start; }
   .studio-panel .act-share, .studio-panel .act-save { display: none; }
@@ -343,5 +356,5 @@ button { cursor: pointer; }
   .studio-bar .act { flex: 1; flex-direction: column; align-items: stretch; gap: 2px; }
   .studio-bar .confirm { flex: none; min-height: 16px; text-align: center; }
 }
-.link-quiet { padding: 6px 0; border: 0; background: none; font: inherit; white-space: nowrap; }
+.link-quiet { padding: 4px 0; border: 0; background: none; font: inherit; white-space: nowrap; }
 .confirm:empty { display: none; }
