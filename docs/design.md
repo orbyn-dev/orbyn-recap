@@ -304,7 +304,32 @@ The Post to buttons use each network's own mark, never a stand-in icon: X (the X
 
 ## Brand
 
-The site has no symbol of its own. The brand is the wordmark "Orbyn Recap" (Geist 500). The favicon set is the Orbyn umbrella mark (the plain ring) from orbyn-designs `assets/orbyn-logo/`, copied unchanged. Remove `web/public/brand/` and every Recap-mark asset.
+**The Recap mark is a rising streak.** It is a 4×4 grid of contribution days whose ink climbs diagonally, from ghost at the bottom left to full at the top right. The top-right day, the busiest one, is the accent. It reads as "a year of days, building up", the product in one glyph. It uses only squares, no ring, so it is Recap's own and not a member of the ring family.
+
+- **Geometry (512 grid):** 4×4 squares, each 104 wide with a 24 gap and radius 22, so the grid spans 12 to 500 on both axes. A cell's level is `col + (3 − row)`, from 0 to 6, with row 0 at the top. Fill by level:
+  - 0 and 1: ghost at alpha 0.14
+  - 2: 0.30
+  - 3: 0.52
+  - 4: 0.76
+  - 5: 1
+  - 6 (the single top-right cell): the accent
+- **Colour:**
+  - Ink is `#1a1a1a` on light and `#f4f3ee` on dark.
+  - The accent is fixed in the files: `#3b82f6` on light and `#fb923c` on dark, matching the Light and Dark `--hl` hues.
+  - In the app, the 24px nav mark draws the accent with the live `--hl` and the ink with `--th-text-heading`, so it follows Dim too.
+- **Small sizes:**
+  - `symbol-24.svg` and `symbol-16.svg` are hand-set on the pixel grid. At 16px they use a 3×3 grid of 4px cells with a 2px gap and radius 1, levels `col + (2 − row)` from 0 to 4, and the top right is the accent.
+  - Levels at 16px: 0 is ghost at 0.18, then 0.45, 0.75, 1, and the accent.
+- **Files:** in `web/public/brand/`:
+  - `symbol.svg`, `symbol-dark.svg`, `symbol-mono.svg` (`currentColor`, accent `var(--logo-accent, currentColor)`), `symbol-24.svg` and `symbol-16.svg`
+  - `favicon.svg`: a 32 tile with radius 7 on `#f4f3ee`, or `#101010` in dark through `prefers-color-scheme`, holding the 3×3 version
+  - `apple-touch-icon.png` at 180
+  - The Orbyn ring favicon is replaced.
+- **Use:**
+  - The nav's home link is the mark at 24px, then "Orbyn Recap" (Geist 500, 15px).
+  - The story chrome's home link is the mark at 20px, then the wordmark at 14px.
+  - Rules: no rotation, no other colours, no outline or shadow. The clear space is one cell. The smallest size is 16px.
+- **Motion:** on hover or focus of the home link, the cells light in level order: each cell steps up one level, then back, with a 40ms stagger, 480ms in all, ending with a 1-cell `--hl` pulse at the top right. It also plays once when the page loads. Reduced motion: none.
 
 ## Nav bar
 
@@ -315,13 +340,13 @@ Every page except the running story has one floating nav bar.
   - Fill: opaque `--th-card-bg` with a 1px `--th-bd-default` border. No shadow or blur.
   - Sticky at 12px from the top. Max width 1120px, centred, with 16px side gutters.
   - The ambient field stays clear around it.
-- **Left:** the wordmark "Orbyn Recap" (Geist 500, 15px), alone. It is one link to `/` with `aria-label="Orbyn Recap home"`. Hover shows `--th-on-6` behind the link at radius 999, and focus is the standard ring.
+- **Left:** the Recap mark at 24px, then the wordmark "Orbyn Recap" (Geist 500, 15px). Together they are one link to `/` with `aria-label="Orbyn Recap home"`. Hover shows `--th-on-6` behind the link at radius 999, and focus is the standard ring.
 - **Right, in order:**
   - A text link "Compare" (opens the landing page in compare mode with the first name focused), in `--th-text-body` at 14px.
   - A GitHub icon link to `https://github.com/orbyn-dev/orbyn-recap`.
   - The theme button.
   - The current page's link is `--th-text-title` with a 2px underline offset 6px.
 - **Phones (under 640px):** the wordmark stays, and Compare and GitHub fold into a 36px icon button with a menu: a small opaque popover with radius 16, holding the Compare and GitHub links, closed with Escape or a tap outside. The theme button stays.
-- **Story:** the bar is replaced by the story chrome. The chrome's left side gets the wordmark "Orbyn Recap" (Geist 500, 14px) as a home link, which exits the story (same as close).
+- **Story:** the bar is replaced by the story chrome. The chrome's left side gets the Recap mark at 20px and the wordmark "Orbyn Recap" (Geist 500, 14px) as a home link, which exits the story (same as close).
 - **Card and summary pages:** the bar sits above the studio. The studio panel scrolls under it, with no overlap: content starts below the bar plus 16px.
 - **Motion:** the bar fades in with the first text, over 330ms. On scroll down past 80px, the pill tightens to 48px over 200ms. Under reduced motion it doesn't tighten.
