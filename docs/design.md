@@ -360,3 +360,23 @@ Every page except the running story has one floating nav bar.
 - **Story:** the bar is replaced by the story chrome. The chrome's left side gets the Recap mark at 20px and the wordmark "Orbyn Recap" (Geist 500, 14px) as a home link, which exits the story (same as close).
 - **Card and summary pages:** the bar sits above the studio. The studio panel scrolls under it, with no overlap: content starts below the bar plus 16px.
 - **Motion:** the bar fades in with the first text, over 330ms. On scroll down past 80px, the pill tightens to 48px over 200ms. Under reduced motion it doesn't tighten.
+
+## Checking the user
+
+Recap checks that a name belongs to a real GitHub person before it starts. A story never begins for a name that doesn't exist.
+
+- **API:** `GET /api/user/{login}` makes one cheap GraphQL lookup (`repositoryOwner`):
+  - A person: 200 `{login, name, created_year}`. `login` is GitHub's canonical casing, and `created_year` is the year the account was created. Cached `public, max-age=3600, s-maxage=86400`.
+  - Unknown: 404 `{"error": "We couldn't find that GitHub user.", "code": "user_not_found"}`.
+  - An organization: 404 `{"error": "That's an organization. Use a person's username.", "code": "is_organization"}`.
+  - Errors are `no-store`. The same login validation and 400 `invalid_login` as recaps apply.
+  - `/api/recap/{login}` returns the same two codes for unknown users and organizations.
+- **While typing** (landing, compare, and the summary's compare field): once the text is a valid login, wait 400ms after the last keystroke, then check it. Remember each answer in the tab, so a name is never checked twice. Under the field, in one caption line that doesn't move the layout:
+  - Checking: "Checking @name" in `--th-text-muted`.
+  - Found: the 20px avatar, then the display name and "@login" in GitHub's casing.
+  - Not found or organization: the API message, in `--st-danger-fg` with the alert icon.
+  - Invalid format: "Use a GitHub username: letters, numbers and single hyphens."
+- **Launch and Compare** stay disabled until every name in the form is found. Compare also needs two different people; otherwise it shows "Pick two different people." Pressing Enter while a check is running waits for it. If the check itself fails because of the network or a 5xx, the form doesn't block: it launches, and the story's own error handling takes over.
+- **Year select:** once a person is found, the year list runs from this year back to `max(created_year, 2008)`. If the chosen year is before the account existed, it changes to the newest year and the caption says "@name joined GitHub in 2021."
+- **Routes:** opening `/{login}` or `/compare/{a}/{b}` directly skips the form. The recap's 404 codes go back to the landing page with the name kept and the matching message.
+- **Reduced motion:** the caption swaps without its 150ms fade.
