@@ -380,3 +380,26 @@ Recap checks that a name belongs to a real GitHub person before it starts. A sto
 - **Year select:** once a person is found, the year list runs from this year back to `max(created_year, 2008)`. If the chosen year is before the account existed, it changes to the newest year and the caption says "@name joined GitHub in 2021."
 - **Routes:** opening `/{login}` or `/compare/{a}/{b}` directly skips the form. The recap's 404 codes go back to the landing page with the name kept and the matching message.
 - **Reduced motion:** the caption swaps without its 150ms fade.
+
+## Searching for people
+
+The username field is a search box too, so you can find someone by name instead of knowing their exact username.
+
+- **API:** `GET /api/search?q=` runs one GraphQL `search(type: USER, first: 8)` and returns people only (organizations are dropped), up to 6: `{results: [{login, name}]}`.
+  - `q` is trimmed. It must be 2 to 64 characters, or the answer is 400 `invalid_query`.
+  - Cached `public, max-age=300, s-maxage=3600`. Errors are `no-store`. No token: 503.
+- **Combobox:** the username input becomes an ARIA combobox (`role="combobox"`, `aria-expanded`, `aria-controls`, `aria-activedescendant`) with a listbox under the field.
+  - After 2 or more characters, wait 250ms after the last keystroke, then search. Results are cached per query for the tab, and only the newest request's answer is shown.
+  - Each option shows the 20px avatar, the display name (or the login when there's no name) and "@login" in mono.
+  - The text matching the query is in `--th-text-title`, and the rest of the line is muted.
+  - At most 6 options. With none, one muted row reads "No people match".
+- **Keys:**
+  - ↓ ↑ move through the options.
+  - Enter picks the active option. With no active option, Enter submits the typed name as before.
+  - Escape closes the list.
+  - Tab closes it and keeps the text.
+  - A tap or click picks an option.
+- **Picking an option** fills the field with the login. It also counts as a found user, so it skips the "Checking the user" step and uses the same year clamp.
+- **Surface:** the list is an opaque popover, `--th-card-bg` over the page with a 1px `--th-bd-default` border and radius 12. Rows are 44px tall, and the active row gets `--th-on-6`. No shadow and no blur. On phones it is full width, with at most 5 rows.
+- **Fields:** this applies to every username field: the landing form, both compare fields and the summary's compare field. Picking the same person in both compare fields gives "Pick two different people."
+- **Reduced motion:** the list appears without its 150ms fade.
