@@ -1,3 +1,3 @@
-import { health } from "../lib/handlers.js";
+import { health } from "../lib/handlers/health.js";
 
 export default { fetch: health };

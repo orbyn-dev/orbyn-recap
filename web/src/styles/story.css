@@ -1,0 +1,107 @@
+/* Story chrome: progress, pause and close, nothing else */
+.story { display: flex; flex-direction: column; height: 100%; }
+.story-top { flex: none; width: 100%; max-width: var(--stage); margin: 0 auto; padding: 12px var(--gutter) 0; }
+.progress { display: flex; gap: 4px; }
+.seg { position: relative; flex: 1; height: 16px; padding: 0; border: 0; background: none; }
+.seg::before, .seg i { content: ""; position: absolute; left: 0; right: 0; top: 7px; height: 2px; border-radius: 1px; }
+.progress.is-held .seg[aria-current="true"] { opacity: 0.4; }
+.seg { transition: opacity 150ms linear; }
+.seg::before { background: var(--th-on-12); }
+.seg i { background: var(--th-text-title); transform: scaleX(0); transform-origin: left; }
+.story-bar { display: flex; align-items: center; justify-content: space-between; gap: 4px; margin-top: 2px; }
+.story-tools { display: inline-flex; gap: 4px; }
+.story-home { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px 0 0; border-radius: 999px; color: var(--th-text-title); font-weight: 500; font-size: 14px; letter-spacing: -0.01em; text-decoration: none; }
+.stage { position: relative; display: grid; flex: 1; min-height: 0; grid-template-columns: minmax(0, var(--stage)); grid-template-rows: minmax(0, 1fr); justify-content: center; touch-action: manipulation; user-select: none; }
+
+/* Scenes: eyebrow, one statement, the field, one caption. Nothing scrolls, nothing has a box. */
+.scene {
+  /* --k scales the scene's type and fixed rooms down when it would not fit the screen (see fitScene). */
+  --k: 1;
+  grid-area: 1 / 1; display: flex; flex-direction: column; justify-content: safe center; gap: calc(16px * var(--k));
+  min-width: 0; min-height: 0; padding: calc(24px * var(--k)) var(--gutter);
+}
+.scene.leaving { pointer-events: none; }
+/* A field slot is measured at the room the words leave, then sized to what the field draws. */
+.slot-fit { flex: none; align-self: center; margin-top: calc(24px * var(--k, 1)); }
+.slot-fit.slot-measure { flex: 1 1 0; align-self: stretch; min-height: 0; }
+.slot-fit.slot-annotated { margin: calc(56px * var(--k, 1)) 0 calc(36px * var(--k, 1)); }
+.slot-waffle { flex: none; height: calc(clamp(260px, 44dvh, 400px) * var(--k, 1)); }
+.stat-slot { height: calc(clamp(120px, 34dvh, 340px) * var(--k, 1)); margin-top: 12px; }
+.axis-space { flex: none; height: 24px; }
+.labels-space { flex: none; height: calc(96px * var(--k, 1)); }
+
+/* Labels sit under the field, at real cell coordinates */
+.marks { position: fixed; inset: 0; pointer-events: none; }
+.mark { position: absolute; white-space: nowrap; font: 400 15px/1 var(--font-mono); color: var(--th-text-muted); }
+.mark.up { margin-top: -1em; }
+.label-line { flex: none; height: 24px; }
+.m-c { transform: translateX(-50%); }
+.m-r { transform: translateX(-100%); }
+.mark.strong { color: var(--th-text-title); }
+.mark.hl { color: var(--hl); }
+.mark.dotted { font-family: var(--font-sans); }
+.mark.dotted::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 8px; border-radius: 2px; background: var(--dot); vertical-align: -1px; }
+.leader { position: absolute; width: 1px; background: var(--hl); }
+.tip {
+  position: fixed; z-index: 8; margin: 0; padding: 6px 10px; border-radius: var(--radius-lg); background: var(--th-dropdown-bg); border: 1px solid var(--th-bd-default);
+  font: 400 15px/1.2 var(--font-mono); color: var(--th-text-title);
+  white-space: nowrap; transform: translate(-50%, -100%); opacity: 0; pointer-events: none; transition: opacity 150ms;
+}
+.tip.on { opacity: 1; }
+
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: auto auto auto; column-gap: clamp(12px, 3vw, 40px); margin: 0; }
+/* Each stat is a column of the parent grid, so the numbers, labels and squares line up across all three even when a label wraps. */
+.stat { display: grid; grid-row: span 3; grid-template-rows: subgrid; align-content: start; min-width: 0; }
+.stat-num { margin: 0 0 6px; color: var(--th-text-heading); font-weight: 500; font-size: min(calc(clamp(48px, 9vw, 120px) * var(--k, 1)), 10vw); /* 10vw keeps "4,344" inside a third of a phone */ line-height: 1; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+
+.repos { display: flex; flex: none; flex-direction: column; gap: calc(clamp(14px, 3.4vh, 32px) * var(--k, 1)); margin: 0; padding: 0; list-style: none; }
+.repo { display: grid; grid-template-columns: minmax(0, 280px) 1fr; align-items: center; gap: 6px 24px; }
+.repo-id { display: flex; flex-direction: column; min-width: 0; }
+.repo-id .caption { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: calc(15px * var(--k, 1)); }
+.repo-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--th-text-heading); font-weight: 500; font-size: calc(18px * var(--k, 1)); }
+.repo-bar { height: calc(18px * var(--k, 1)); min-width: 0; }
+
+.scene-persona { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: clamp(24px, 6vw, 96px); }
+.persona-words { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.persona-line { margin: 0; font-size: 18px; color: var(--th-text-body); max-width: 22em; }
+/* The sorted grid is 20:19, so its width is capped by the height the stage leaves too (a phone on its side). */
+.persona-field { display: flex; flex-direction: column; gap: 12px; min-width: 0; width: min(100%, 480px, calc((100dvh - 150px) * 20 / 19)); justify-self: end; }
+.slot-sorted { flex: none; width: 100%; aspect-ratio: 20 / 19; }
+
+/* Languages as rows: swatch and name, cells, share. A colour never stands without its name. */
+.lang-rows { container-type: inline-size; display: flex; flex-direction: column; gap: calc(clamp(8px, 2vh, 20px) * var(--k, 1)); margin: 0; padding: 0; list-style: none; }
+.lang-row { display: grid; grid-template-columns: minmax(0, var(--run, 1fr)) auto; justify-content: start; align-items: center; gap: 6px 16px; }
+.lang-name { display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--th-text-heading); font-weight: 500; font-size: 16px; }
+.lang-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lang-dot { flex: none; width: 10px; height: 10px; border-radius: 3px; background: var(--c, var(--th-on-30)); }
+.lang-rows { --lang-row: calc(22px * var(--k, 1)); }
+.lang-track { grid-column: 1; grid-row: 2; height: var(--lang-row); min-width: 0; }
+/* Narrow: name and tag on one line, the run and its share on the next. */
+.lang-end { display: contents; }
+.lang-end .tag { grid-column: 2; grid-row: 1; margin: 0; justify-self: start; }
+.lang-share { grid-column: 2; grid-row: 2; }
+.lang-share { min-width: 4ch; text-align: left; color: var(--th-text-muted); font-size: 15px; }
+.lang-row.is-own .lang-name, .lang-row.is-other .lang-name { color: var(--th-text-body); }
+@container (min-width: 460px) {
+  .lang-row { grid-template-columns: minmax(0, 190px) minmax(0, var(--run, 1fr)) auto; justify-content: start; gap: 16px; }
+  .lang-track { grid-column: 2; grid-row: 1; }
+  .lang-end { display: flex; grid-column: 3; grid-row: 1; align-items: center; justify-content: flex-start; gap: 8px; }
+  .lang-end .tag, .lang-share { grid-column: auto; grid-row: auto; }
+  .lang-end .tag { order: 2; }
+}
+.ping { position: absolute; border: 1px solid var(--hl); border-radius: 3px; opacity: 0; pointer-events: none; transform: translate(-50%, -50%); }
+
+.hello-name { display: flex; align-items: center; gap: clamp(16px, 2.4vw, 28px); min-width: 0; }
+@media (max-width: 640px) { .avatar-hello { --s: 64px !important; } }
+
+@media (max-width: 640px) {
+  .repo { grid-template-columns: minmax(0, 1fr); }
+  .scene-persona { grid-template-columns: 1fr; align-content: center; gap: 16px; }
+  .persona-field { justify-self: center; width: min(100%, calc((100dvh - 330px) * 20 / 19)); }
+  .slot-fit { margin-top: 8px; }
+  .slot-fit.slot-annotated { margin: 52px 0 32px; }
+}
+
+@media (max-height: 500px) {
+  .story-top { padding-top: 6px; }
+}

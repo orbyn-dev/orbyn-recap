@@ -55,8 +55,8 @@ The whole product is one Vercel project: the site is static and the API runs as 
 ## Layout
 
 - `api/`: the Vercel Functions (`recap`, `avatar`, `health`, `not-found`). Each is a thin wrapper.
-- `lib/`: the shared code: GitHub client, recap build, avatar fetch, validation and errors. See [docs/architecture.md](docs/architecture.md).
-- `web/`: Vite and TypeScript, no UI framework. All motion is our own.
+- `lib/`: the shared code: GitHub client, recap build, avatar fetch, validation and errors, with one handler file per endpoint in `lib/handlers/`. See [docs/architecture.md](docs/architecture.md).
+- `web/`: Vite and TypeScript, no UI framework. All motion is our own. `web/src/` holds the two entries (`main.ts`, `about.ts`) and one folder per area: `app`, `data`, `field`, `story`, `compare`, `game`, `share`, `ui`, `styles`.
 - `tests/`: vitest, against the handlers with a fake GitHub.
 
 ## Licence

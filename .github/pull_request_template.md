@@ -31,5 +31,5 @@ none
 ## Checklist
 
 - [ ] Works in Chrome, Safari and Firefox, at phone and desktop widths, with reduced motion
-- [ ] `docs/architecture.md` with any rule change; `web/src/api.ts` with any API change
+- [ ] `docs/architecture.md` with any rule change; `web/src/data/api.ts` with any API change
 - [ ] No copied source, secrets, credentials or personal data; no AI attribution in commits, title or branch

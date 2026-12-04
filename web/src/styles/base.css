@@ -1,0 +1,151 @@
+/* styles/ owns the CSS: tokens.css and base.css are shared; app, story, share, game, about and compare each serve one area. Rule order in the cascade follows the import order in main.ts. */
+/* Orbyn Recap. Colour comes from the house tokens in tokens.css; the only additions are
+   the highlight and the cell ink below. Rules and sizes follow docs/design.md. */
+
+:root {
+  --stage: 1120px;
+  --gutter: clamp(16px, 5vw, 64px);
+  --font-sans: "Geist Variable", "Geist", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --cell-ink: var(--th-text-heading);
+  --cell-ghost-alpha: 0.07;
+  --hl: oklch(62.3% 0.214 259.815);
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --cell-ghost-alpha: 0.1;
+  --hl: oklch(70.5% 0.213 47.604);
+  color-scheme: dark;
+}
+:root[data-theme="dim"] {
+  --cell-ghost-alpha: 0.1;
+  --hl: hsl(82 64% 72%);
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--th-bg-page);
+  color: var(--th-text-body);
+  font: 400 14px/1.5 var(--font-sans);
+  font-synthesis: none;
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+#app { position: relative; z-index: 1; height: 100dvh; }
+/* The ambient field: a quiet grid of days behind every page. It never takes a click. */
+#ambient { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+/* The field sits over the page and never takes a click. Slots keep text out of its way. */
+#field { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 5; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--th-text-title); outline-offset: 2px; }
+.mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.icon { display: inline-flex; flex: none; }
+
+/* Type */
+.display {
+  margin: 0; color: var(--th-text-heading); font-weight: 500;
+  font-size: calc(clamp(56px, 9vw, 120px) * var(--k, 1)); line-height: 1; letter-spacing: -0.035em;
+  text-wrap: balance; overflow-wrap: anywhere;
+}
+.headline-sm { font-size: calc(clamp(30px, 4.2vw, 56px) * var(--k, 1)) !important; }
+.headline {
+  margin: 0; color: var(--th-text-heading); font-weight: 500;
+  font-size: calc(clamp(36px, 5.5vw, 72px) * var(--k, 1)); line-height: 1.05; letter-spacing: -0.03em; text-wrap: balance;
+}
+.figure {
+  margin: 0; color: var(--th-text-heading); font-weight: 500; white-space: nowrap; height: 1em;
+  font-size: calc(clamp(96px, 18vw, 220px) * var(--k, 1)); line-height: 1; letter-spacing: -0.05em; font-variant-numeric: tabular-nums;
+}
+.caption, .eyebrow { margin: 0; font-size: 15px; color: var(--th-text-muted); }
+.link {
+  color: var(--th-text-body); text-decoration: underline; text-underline-offset: 3px;
+  text-decoration-color: var(--th-on-30); transition: color 150ms, text-decoration-color 150ms;
+}
+.link:hover { color: var(--th-text-heading); text-decoration-color: var(--th-on-60); }
+
+/* Odometer: each digit is a clipped column that rolls */
+.odo { display: inline-flex; height: 1em; overflow: hidden; vertical-align: top; }
+.odo-cell { display: block; height: 1em; overflow: hidden; }
+.odo-col { display: flex; flex-direction: column; will-change: transform; }
+.odo-col span, .odo-sep { display: block; height: 1em; line-height: 1; }
+
+/* Controls */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  height: 40px; padding: 0 16px; border: 1px solid transparent; border-radius: var(--radius);
+  font-weight: 500; transition: background-color 150ms, color 150ms, border-color 150ms;
+}
+.btn[hidden] { display: none; }
+.btn-primary { background: var(--th-btn-bg); color: var(--th-btn-text); }
+.btn-primary:hover { background: var(--th-btn-bg-hover); }
+.btn-accent { background: var(--hl); color: var(--th-btn-text); }
+.btn-accent:hover { opacity: 0.88; }
+.btn-accent:active { opacity: 0.72; }
+.btn:disabled, .btn:disabled:hover, .btn:disabled:active { opacity: 1; cursor: default; background: var(--th-input-bg); color: var(--th-text-hint); border-color: transparent; }
+.btn-ghost { background: var(--th-bg-page); border-color: var(--th-btn-ghost-bd); color: var(--th-btn-ghost-text); }
+.btn-ghost:hover { border-color: var(--th-btn-ghost-bd-hover); color: var(--th-btn-ghost-text-hover); background: var(--th-btn-ghost-bg-hover); }
+.icon-btn {
+  display: inline-grid; place-items: center; width: var(--control-icon); height: var(--control-icon);
+  border: 0; border-radius: var(--radius-lg); background: none; color: var(--th-text-secondary);
+  transition: background-color 150ms, color 150ms;
+}
+.icon-btn:hover { background: var(--th-btn-ghost-bg-hover); color: var(--th-text-heading); }
+
+.slot { position: relative; min-width: 0; }
+.half-label { position: absolute; color: var(--th-text-muted); font: 400 15px/22px var(--font-mono); pointer-events: none; }
+
+.input-wrap {
+  display: flex; align-items: center; gap: 4px; height: var(--control-input); padding: 0 14px;
+  background: var(--th-input-bg); border: 1px solid var(--th-input-bd); border-radius: var(--radius);
+  transition: border-color 150ms; text-align: left;
+}
+/* One ring on focus: the border is for rest only. */
+.input-wrap:focus-within { border-color: transparent; background: var(--th-input-bg-focus); outline: 2px solid var(--th-text-title); outline-offset: 2px; }
+.input-wrap input { flex: 1; min-width: 0; height: 100%; border: 0; border-radius: 0; outline: 0; background: none; -webkit-appearance: none; appearance: none; color: var(--th-input-text); font-size: 16px; }
+.input-wrap input::placeholder { color: var(--th-input-placeholder); }
+.at { color: var(--th-text-muted); }
+.input-wrap { position: relative; }
+/* The check line: one fixed-height row under its field, so nothing moves while it changes. It sits in the form's grid. */
+.check-line { display: flex; align-items: center; gap: 8px; height: 24px; margin: 0; padding: 0 4px; min-width: 0; overflow: hidden; color: var(--th-text-body); font-size: 14px; line-height: 20px; text-align: left; white-space: nowrap; }
+.check-line > * { flex: none; }
+.check-line .check-text, .check-line .check-name { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.check-line .check-name { color: var(--th-text-heading); }
+.check-line .check-login { color: var(--th-text-muted); font-size: 13px; }
+.check-line.is-muted { color: var(--th-text-muted); }
+.check-line.is-bad { color: var(--st-danger-fg); }
+
+/* The people list: opaque over the page like the nav pill, because the card token is translucent in Dark and Dim. */
+.combo-list {
+  position: absolute; top: calc(100% + 6px); left: 0; right: 0; z-index: 6; display: flex; flex-direction: column; margin: 0; padding: 4px; list-style: none;
+  isolation: isolate; background-color: var(--th-bg-page); border: 1px solid var(--th-bd-default); border-radius: 12px; text-align: left;
+}
+.combo-list::before { content: ""; position: absolute; inset: -1px; z-index: -1; border-radius: inherit; background: var(--th-card-bg); pointer-events: none; }
+.combo-list[hidden] { display: none; }
+/* The form is lifted while its list is open: a rising form is its own layer, and the rows under it must not paint over the list. */
+form:has(.combo-list:not([hidden])) { position: relative; z-index: 6; }
+.combo-row, .combo-empty { display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 10px; border-radius: 8px; color: var(--th-text-muted); font-size: 15px; cursor: pointer; }
+.combo-empty { cursor: default; }
+.combo-row.is-active { background: var(--th-on-06); }
+.combo-row .avatar { flex: none; }
+.combo-name { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.combo-login { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--th-text-muted); font-size: 13px; }
+.combo-row .hit { color: var(--th-text-title); }
+/* The year select: our own 16px chevron in currentColor, the native arrow off. 14px from the edge to the text, 12px from the chevron to the other edge. */
+.select { position: relative; display: flex; min-width: 0; height: var(--control-input); color: var(--th-text-muted); }
+.select .icon { position: absolute; top: 50%; right: 12px; transform: translateY(-50%); pointer-events: none; }
+.year {
+  appearance: none; -webkit-appearance: none; flex: 1; min-width: 0; height: 100%; margin: 0; padding: 2px 36px 0 14px; background: var(--th-input-bg); color: var(--th-input-text);
+  border: 1px solid var(--th-input-bd); border-radius: var(--radius); font-family: var(--font-mono); font-size: 16px; line-height: 1;
+}
+
+input[type="search"]::-webkit-search-cancel-button, input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; appearance: none; }
+
+/* Profile picture: always a circle, no border or shadow. The monogram sits under the image. */
+.avatar { position: relative; display: inline-grid; flex: none; place-items: center; width: var(--s, 40px); height: var(--s, 40px); overflow: hidden; border-radius: 50%; background: var(--th-sf-05); color: var(--th-text-title); }
+.avatar-mono { font-weight: 500; font-size: calc(var(--s, 40px) * 0.46); line-height: 1; }
+.avatar-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+
+.lede { margin: 0; color: var(--th-text-body); font-size: 18px; }
