@@ -5,6 +5,7 @@ import type { Recap } from "./api";
 import { fadeOut, h, reduced } from "./anim";
 import type { Field } from "./field";
 import { icon } from "./icons";
+import { themeButton } from "./theme";
 import { sceneFactories, type Scene } from "./scenes";
 import { summaryScene } from "./summary";
 
@@ -48,7 +49,7 @@ export function playScenes(root: HTMLElement, { field, labels, onExit, scenes }:
   const pauseBtn = h("button", { class: "icon-btn", attrs: { type: "button", "aria-label": "Pause" } });
   const closeBtn = h("button", { class: "icon-btn", attrs: { type: "button", "aria-label": "Close story" } });
   closeBtn.append(icon("close"));
-  const top = h("div", { class: "story-top" }, bar, h("div", { class: "story-bar" }, pauseBtn, closeBtn));
+  const top = h("div", { class: "story-top" }, bar, h("div", { class: "story-bar" }, themeButton(), pauseBtn, closeBtn));
   const story = h("div", { class: "story" }, top, stage);
   root.replaceChildren(story);
 

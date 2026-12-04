@@ -22,7 +22,6 @@ import {
 } from "./compare-data";
 import { SLOTS, calendars, columns, monthGridPair, pairedWeekdays, scoreBars, scoreEnds, waffles } from "./compare-layouts";
 import { renderComparePoster } from "./compare-poster";
-import { themeSwitch } from "./theme";
 
 /** What the player needs beyond a story scene. */
 export interface CompareScene extends Scene {
@@ -391,7 +390,7 @@ function final(p: Pair, actions: FinalActions): CompareScene {
     el: h(
       "section",
       { class: "scene scene-c scene-c-final scene-summary", attrs: { "aria-label": "Compare poster" } },
-      h("div", { class: "final" }, h("div", { class: "final-theme" }, themeSwitch()), poster, bar, status),
+      h("div", { class: "final" }, poster, bar, status),
     ),
     rank: dayRank,
     targets: (): Target[] => calendars(p, lv, boxOf(sa), boxOf(sb)),

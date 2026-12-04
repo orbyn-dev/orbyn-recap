@@ -90,13 +90,6 @@ button { cursor: pointer; }
 }
 .icon-btn:hover { background: var(--th-btn-ghost-bg-hover); color: var(--th-text-heading); }
 
-.theme-switch { display: inline-flex; padding: 2px; border: 1px solid var(--th-bd-default); border-radius: 10px; }
-.theme-opt {
-  height: 28px; padding: 0 10px; border: 0; border-radius: var(--radius-lg); background: none;
-  font-size: 13px; color: var(--th-text-muted); transition: background-color 150ms, color 150ms;
-}
-.theme-opt:hover { color: var(--th-text-heading); }
-.theme-opt[aria-checked="true"] { background: var(--th-on-10); color: var(--th-text-heading); }
 
 /* Page shell: landing, loading and the card page share the stage */
 .page { display: flex; flex-direction: column; height: 100%; max-width: var(--stage); margin: 0 auto; padding: 0 var(--gutter); }
@@ -201,7 +194,6 @@ button { cursor: pointer; }
 /* Final pages: the poster is the only surface */
 .scene-summary { align-items: center; }
 .final { display: flex; flex-direction: column; align-items: center; gap: 14px; width: 100%; min-height: 0; }
-.final-theme { position: absolute; z-index: 6; top: -40px; left: var(--gutter); }
 .poster {
   display: flex; flex-direction: column; gap: 14px; width: 100%; max-width: 640px; min-height: 0;
   padding: 24px; background: var(--th-card-bg); border-radius: 24px;

@@ -7,7 +7,6 @@ import { cssRgb } from "./field";
 import * as layout from "./layouts";
 import { boxOf, INK } from "./layouts";
 import { slot, type Scene } from "./scenes";
-import { themeSwitch } from "./theme";
 
 const fmt = (n: number) => n.toLocaleString("en-US");
 
@@ -38,7 +37,7 @@ export interface FinalView {
 }
 
 /** The poster and its actions. The story's last scene and the card page are both this. */
-export function finalView(r: Recap, actions: FinalActions, opts: { theme?: boolean } = {}): FinalView {
+export function finalView(r: Recap, actions: FinalActions, _opts: { theme?: boolean } = {}): FinalView {
   const grid = h("dl", { class: "poster-stats" });
   for (const [k, v] of stats(r)) grid.append(h("div", {}, h("dt", { class: "caption", text: k }), h("dd", { class: "poster-value", text: v })));
 
@@ -111,7 +110,7 @@ export function finalView(r: Recap, actions: FinalActions, opts: { theme?: boole
   other.addEventListener("click", actions.restart);
 
   return {
-    el: h("div", { class: "final" }, ...(opts.theme === false ? [] : [h("div", { class: "final-theme" }, themeSwitch())]), poster, bar, ask, status),
+    el: h("div", { class: "final" }, poster, bar, ask, status),
     slot: s,
     play() {
       rise(poster, 0);

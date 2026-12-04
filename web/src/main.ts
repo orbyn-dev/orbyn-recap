@@ -11,7 +11,7 @@ import { blankYear, boxOf, calendar, line, type Year } from "./layouts";
 import { compareControl, compareUrl, parseCompare, showCompare, type CompareRoute } from "./compare";
 import { playStory } from "./story";
 import { finalView } from "./summary";
-import { initTheme, onTheme, themeSwitch } from "./theme";
+import { initTheme, onTheme, themeButton } from "./theme";
 
 initTheme();
 
@@ -81,7 +81,7 @@ function follow(slotEl: Element, targets: () => Target[]): () => void {
 
 /** The wordmark, and the theme switch on the pages that have one. */
 function header(withSwitch: boolean): HTMLElement {
-  return h("header", { class: "top" }, h("span", { class: "wordmark", text: "Orbyn Recap" }), ...(withSwitch ? [themeSwitch()] : []));
+  return h("header", { class: "top" }, h("span", { class: "wordmark", text: "Orbyn Recap" }), ...(withSwitch ? [themeButton()] : []));
 }
 
 function footer(): HTMLElement {
@@ -131,10 +131,10 @@ function home(prefill = "", error = "", kind = "") {
   // A server with no GitHub token cannot read anyone, so the error offers the sample as a button.
   const watchSample = h("button", { class: "btn btn-ghost", text: "Watch the sample", attrs: { type: "button" } });
   watchSample.hidden = kind !== "no-token";
-  const sampleLink = h("a", { class: "link", attrs: { href: "/sample" }, text: "Sample data" });
-  const more = h("p", { class: "sample caption" }, "Or watch ", sampleLink, ".");
+  const sampleLink = h("a", { class: "link", attrs: { href: "/sample" }, text: "Watch a sample" });
+  const more = h("p", { class: "sample caption" }, sampleLink, h("span", { class: "tag", text: "Sample data" }));
   const compare = compareControl(form, input, launch);
-  more.append(" ", compare.button);
+  more.append(h("span", { class: "dot-sep", attrs: { "aria-hidden": "true" }, text: "·" }), compare.button);
 
   app.replaceChildren(h("div", { class: "page" }, header(true), h("main", { class: "land" }, title, slot, h("div", { class: "land-actions" }, form, msg, watchSample, more)), footer()));
 
