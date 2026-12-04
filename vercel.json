@@ -1,0 +1,12 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "buildCommand": "cd web && npm ci && npm run build",
+  "outputDirectory": "web/dist",
+  "rewrites": [
+    { "source": "/api/recap/:login", "destination": "/api/recap" },
+    { "source": "/api/avatar/:login", "destination": "/api/avatar" },
+    { "source": "/api/:path*", "destination": "/api/not-found" },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
+}

@@ -12,7 +12,7 @@ class AcceptedTitles(unittest.TestCase):
             "feat(web): resize the preview page from its device toolbar",
             "fix(core): keep the composer focused after a send",
             "docs: require conventional titles for pull requests and issues",
-            "chore(deps): bump the cargo-minor-and-patch group with 4 updates",
+            "chore(deps): bump the npm-minor-and-patch group with 4 updates",
             "ci: run the web checks on the oldest supported node",
             "refactor(service): move the render routes beside previews",
             "revert(web): drop the gallery counter",

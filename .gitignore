@@ -1,5 +1,7 @@
-/server/target/
+/node_modules/
 /web/node_modules/
 /web/dist/
+/.vercel/
 .env
+.env.*
 .DS_Store

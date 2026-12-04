@@ -1,0 +1,170 @@
+/** GitHub GraphQL client. The token is read by the caller and only ever sent here. */
+
+export const ENDPOINT = "https://api.github.com/graphql";
+const TIMEOUT_MS = 20_000;
+/** Star history pages read at most (100 stars each). */
+const MAX_STAR_PAGES = 10;
+
+export type FetchKind = "not_found" | "rate_limited" | "upstream";
+
+/** A failure with a safe message: no URL, no token, no response body. */
+export class FetchError extends Error {
+  constructor(
+    readonly kind: FetchKind,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+export interface RawLanguage {
+  name: string;
+  color: string | null;
+}
+export interface RawRepo {
+  nameWithOwner: string;
+  stargazerCount: number;
+  isPrivate: boolean;
+  primaryLanguage: RawLanguage | null;
+  languages: { totalSize: number; edges: { size: number; node: RawLanguage }[] };
+}
+export interface RawDay {
+  date: string;
+  contributionCount: number;
+  weekday: number;
+}
+export interface RawUser {
+  login: string;
+  name: string | null;
+  avatarUrl: string;
+  followers: { totalCount: number };
+  contributionsCollection: {
+    totalCommitContributions: number;
+    totalIssueContributions: number;
+    totalPullRequestContributions: number;
+    totalPullRequestReviewContributions: number;
+    restrictedContributionsCount: number;
+    totalRepositoriesWithContributedCommits: number;
+    contributionCalendar: { totalContributions: number; weeks: { contributionDays: RawDay[] }[] };
+    commitContributionsByRepository: { repository: RawRepo; contributions: { totalCount: number } }[];
+  };
+}
+
+const RECAP_QUERY = `
+query($login: String!, $from: DateTime!, $to: DateTime!) {
+  user(login: $login) {
+    login name avatarUrl
+    followers { totalCount }
+    contributionsCollection(from: $from, to: $to) {
+      totalCommitContributions totalIssueContributions
+      totalPullRequestContributions totalPullRequestReviewContributions
+      restrictedContributionsCount totalRepositoriesWithContributedCommits
+      contributionCalendar {
+        totalContributions
+        weeks { contributionDays { date contributionCount weekday } }
+      }
+      commitContributionsByRepository(maxRepositories: 25) {
+        contributions { totalCount }
+        repository {
+          nameWithOwner stargazerCount isPrivate
+          primaryLanguage { name color }
+          languages(first: 6, orderBy: {field: SIZE, direction: DESC}) {
+            totalSize
+            edges { size node { name color } }
+          }
+        }
+      }
+    }
+  }
+}`;
+
+const STARS_QUERY = `
+query($login: String!, $after: String) {
+  user(login: $login) {
+    starredRepositories(first: 100, after: $after, orderBy: {field: STARRED_AT, direction: DESC}) {
+      edges { starredAt }
+      pageInfo { hasNextPage endCursor }
+    }
+  }
+}`;
+
+interface Envelope<T> {
+  data?: T | null;
+  errors?: { type?: string; message: string }[];
+}
+
+async function query<T>(token: string, q: string, variables: Record<string, unknown>): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(ENDPOINT, {
+      method: "POST",
+      headers: {
+        authorization: `Bearer ${token}`,
+        "content-type": "application/json",
+        "user-agent": "orbyn-recap",
+      },
+      body: JSON.stringify({ query: q, variables }),
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+  } catch (e) {
+    // Never pass the original error on: it can carry the URL.
+    const timedOut = e instanceof Error && e.name === "TimeoutError";
+    throw new FetchError("upstream", timedOut ? "request timed out" : "request failed");
+  }
+  if (res.status === 403 || res.status === 429) throw new FetchError("rate_limited", "GitHub rate limit reached");
+  if (!res.ok) throw new FetchError("upstream", `status ${res.status}`);
+
+  let envelope: Envelope<T>;
+  try {
+    envelope = (await res.json()) as Envelope<T>;
+  } catch {
+    throw new FetchError("upstream", "bad response");
+  }
+  if (envelope.errors?.length) {
+    if (envelope.errors.some((e) => e.type === "NOT_FOUND")) throw new FetchError("not_found", "user not found");
+    if (envelope.errors.some((e) => e.type === "RATE_LIMITED")) throw new FetchError("rate_limited", "GitHub rate limit reached");
+    throw new FetchError("upstream", envelope.errors[0]?.message ?? "GraphQL error");
+  }
+  if (!envelope.data) throw new FetchError("upstream", "empty response");
+  return envelope.data;
+}
+
+export async function userYear(token: string, login: string, year: number): Promise<RawUser> {
+  const data = await query<{ user: RawUser | null }>(token, RECAP_QUERY, {
+    login,
+    from: `${year}-01-01T00:00:00Z`,
+    to: `${year}-12-31T23:59:59Z`,
+  });
+  if (!data.user) throw new FetchError("not_found", "user not found");
+  return data.user;
+}
+
+interface StarsData {
+  user: {
+    starredRepositories: {
+      edges: { starredAt: string }[];
+      pageInfo: { hasNextPage: boolean; endCursor: string | null };
+    };
+  } | null;
+}
+
+/** Counts stars the user gave during `year`, reading newest first. */
+export async function starsGiven(token: string, login: string, year: number): Promise<number> {
+  const prefix = String(year);
+  let after: string | null = null;
+  let count = 0;
+  for (let page = 0; page < MAX_STAR_PAGES; page++) {
+    const data: StarsData = await query<StarsData>(token, STARS_QUERY, { login, after });
+    if (!data.user) throw new FetchError("not_found", "user not found");
+    const { edges, pageInfo } = data.user.starredRepositories;
+    for (const edge of edges) {
+      // RFC 3339 timestamps compare by year prefix.
+      const at = edge.starredAt.slice(0, 4);
+      if (at === prefix) count++;
+      else if (at < prefix) return count;
+    }
+    if (!pageInfo.hasNextPage) break;
+    after = pageInfo.endCursor;
+  }
+  return count;
+}
