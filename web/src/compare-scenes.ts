@@ -51,13 +51,6 @@ export function tag(who: Person, r: Recap): HTMLElement {
   return h("span", { class: "who" }, h("i", { class: `who-dot is-${who}`, attrs: { "aria-hidden": "true" } }), h("span", { class: "who-name", text: handle(r) }));
 }
 
-function axisOf(labels: string[], marked: Set<number>): HTMLElement {
-  const el = h("div", { class: "axis", attrs: { "aria-hidden": "true" } });
-  el.style.gridTemplateColumns = `repeat(${labels.length}, 1fr)`;
-  labels.forEach((text, i) => el.append(h("span", { class: marked.has(i) ? "is-best" : "", text })));
-  return el;
-}
-
 /** "More contributions: ● @a" or a plain tie. The fact, never a verdict. */
 function moreLine(p: Pair, row: ScoreRow, noun: string): HTMLElement {
   const who = leader(row);
@@ -238,7 +231,8 @@ function rhythm(p: Pair): CompareScene {
   const best = { a: argmax(p.a.weekdays), b: argmax(p.b.weekdays) };
   const quiet = (r: Recap) => r.totals.contributions === 0;
   const day = (r: Recap, i: number) => (quiet(r) ? "no activity" : `${WEEKDAYS[i]}s`);
-  const ax = axisOf(WEEKDAYS.map((d) => d.slice(0, 3)), new Set([best.a, best.b]));
+  const space = h("div", { class: "axis-space" });
+  const marks = marksLayer();
   const c = h(
     "p",
     { class: "caption cmp-key" },
@@ -251,10 +245,15 @@ function rhythm(p: Pair): CompareScene {
     label: "Rhythm",
     duration: 5600,
     spread: MOTION.spread.default,
-    el: section("rhythm", "Rhythm", e, head, s, ax, c),
+    el: section("rhythm", "Rhythm", e, head, s, space, c, marks),
     rank: dayRank,
     targets: () => pairedWeekdays(p, boxOf(s)),
-    play: () => riseAll([e, head, ax, c], 0),
+    place() {
+      const b = boxOf(s);
+      marks.replaceChildren();
+      WEEKDAYS.forEach((d, i) => mark(marks, d.slice(0, 3), b.x + (b.w / 7) * (i + 0.5), b.y + b.h + 8, { cls: i === best.a || i === best.b ? "strong" : "" }));
+    },
+    play: () => riseAll([e, head, c], 0),
   };
 }
 
