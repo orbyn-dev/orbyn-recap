@@ -75,8 +75,6 @@
 .cp-val.is-b { text-align: right; }
 .cp-cals { display: flex; flex-direction: column; gap: 8px; }
 .scene-c-final .cp-cals > .slot { flex: none; aspect-ratio: 53 / 7; min-height: 0; }
-.scene-c-final .actions { max-width: 640px; }
-.scene-c-final .actions > :last-child:nth-child(odd) { grid-column: 1 / -1; }
 
 
 @media (max-width: 720px) {
@@ -90,7 +88,4 @@
   .score-row { padding: 4px 0; }
   .row-bar { height: 12px; }
   .scene-c-final .poster { gap: 10px; padding: 16px; }
-}
-@media (min-width: 521px) {
-  .scene-c-final .actions > :last-child:nth-child(odd) { grid-column: auto; }
 }

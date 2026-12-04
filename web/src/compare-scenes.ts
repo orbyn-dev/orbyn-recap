@@ -353,9 +353,10 @@ function final(p: Pair, actions: FinalActions): CompareScene {
   const save = btn("Save image", "btn-primary");
   const copy = btn("Copy link", "btn-ghost");
   const swap = btn("Swap", "btn-ghost");
-  const others = btn("Compare others", "btn-ghost");
-  const back = btn(`Back to ${handle(p.a)}`, "btn-ghost");
-  const bar = h("div", { class: "actions" }, save, copy, swap, others, back);
+  const quiet = (text: string) => h("button", { class: "link link-quiet", text, attrs: { type: "button" } });
+  const others = quiet("Compare others");
+  const back = quiet(`Back to ${handle(p.a)}`);
+  const bar = h("div", { class: "actions" }, h("div", { class: "actions-main" }, save, copy, swap), h("div", { class: "actions-quiet" }, others, back));
 
   save.addEventListener("click", async () => {
     status.textContent = "Drawing the poster.";
