@@ -5,6 +5,17 @@
   "outputDirectory": "web/dist",
   "redirects": [
     {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "orbyn-recap.vercel.app"
+        }
+      ],
+      "destination": "https://githubrecap.orbyn.dev/",
+      "permanent": true
+    },
+    {
       "source": "/:path*",
       "has": [
         {
