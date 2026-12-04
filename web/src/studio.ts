@@ -84,7 +84,9 @@ export function studio(spec: StudioSpec): Studio {
   let canvas: HTMLCanvasElement | null = null;
   let size = { w: 0, h: 0 };
 
-  const phone = () => window.matchMedia("(max-width: 959px)").matches;
+  const phone = () => window.matchMedia("(max-width: 1099px)").matches;
+  // The field only draws the calendar beside the panel; in one column the page scrolls, so the canvas draws it itself.
+  const useField = () => !!spec.field && !phone();
   const fit = (f: Format) => {
     const aw = stage.clientWidth;
     const ah = phone() ? Math.min(window.innerHeight * 0.78, 9999) : stage.clientHeight;
@@ -102,7 +104,7 @@ export function studio(spec: StudioSpec): Studio {
     const next = fit(format);
     if (next.w < 8) return;
     const fresh = h("canvas", { class: "studio-canvas", attrs: { role: "img", "aria-label": `Poster preview, ${spec.templates.find((t) => t.id === template)?.label ?? ""}, ${format.label}` } });
-    const plan = paintInto(fresh, job(template, format, !!spec.field), next.w);
+    const plan = paintInto(fresh, job(template, format, useField()), next.w);
     last = plan?.calendar ? { rect: plan.calendar, scale: next.w / format.w } : null;
     const old = canvas;
     const prev = size;
@@ -125,6 +127,10 @@ export function studio(spec: StudioSpec): Studio {
   function relayout(animate: boolean) {
     redraw(animate);
     if (!spec.field) return;
+    if (!useField()) {
+      spec.onLayout();
+      return;
+    }
     suspended = true;
     spec.onLayout();
     window.setTimeout(
@@ -313,7 +319,7 @@ export function studio(spec: StudioSpec): Studio {
   return {
     el,
     targets() {
-      if (suspended || !last || !spec.field || !canvas) return [];
+      if (suspended || !last || !spec.field || !useField() || !canvas) return [];
       const c = canvas.getBoundingClientRect();
       const r = last.rect;
       return spec.field({ x: c.left + r.x * last.scale, y: c.top + r.y * last.scale, w: r.w * last.scale, h: r.h * last.scale });

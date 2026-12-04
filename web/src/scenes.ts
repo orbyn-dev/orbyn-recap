@@ -79,6 +79,13 @@ export function mark(layer: HTMLElement, text: string, x: number, y: number, opt
   el.style.left = `${x}px`;
   el.style.top = `${y}px`;
   layer.append(el);
+  // A label never leaves the screen: slide it back in when its anchor would push it past an edge.
+  const r = el.getBoundingClientRect();
+  if (r.width > 0) {
+    const room = document.documentElement.clientWidth - 8;
+    if (r.right > room) el.style.left = `${x - (r.right - room)}px`;
+    else if (r.left < 8) el.style.left = `${x + (8 - r.left)}px`;
+  }
   return el;
 }
 

@@ -129,7 +129,7 @@ button { cursor: pointer; }
 .sample { margin: 0; }
 .loading { display: flex; flex: 1; flex-direction: column; justify-content: center; gap: 24px; min-height: 0; text-align: center; }
 .loader-slot { height: 40px; }
-.card-main { display: flex; flex: 1; align-items: center; justify-content: center; min-height: 0; }
+.card-main { display: flex; flex: 1; align-items: flex-start; justify-content: center; min-height: 0; overflow-y: auto; }
 
 /* Story chrome: progress, pause and close, nothing else */
 .story { display: flex; flex-direction: column; height: 100%; }
@@ -278,7 +278,7 @@ button { cursor: pointer; }
 .panel-links { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: auto; }
 .studio-bar { display: none; }
 
-@media (max-width: 959px) {
+@media (max-width: 1099px) {
   .scene-summary { overflow-y: auto; padding-bottom: 0; }
   .final { min-height: auto; }
   .studio { display: flex; flex-direction: column; flex: none; gap: 18px; }
