@@ -11,7 +11,7 @@ import { summaryScene } from "./summary";
 
 const HOLD_MS = 220;
 
-export function playStory(root: HTMLElement, recap: Recap, field: Field, onExit: () => void): () => void {
+export function playStory(root: HTMLElement, recap: Recap, field: Field, onExit: () => void, compareTo?: (login: string) => void): () => void {
   const labels = ["Hello", "Total", "In depth", "By weekday", "By month", "Longest streak", "Languages", "With others", "Repositories", "Persona", "Summary"];
   const player = playScenes(root, {
     field,
@@ -19,7 +19,7 @@ export function playStory(root: HTMLElement, recap: Recap, field: Field, onExit:
     onExit,
     scenes: (go) => [
       ...sceneFactories(recap, field),
-      () => summaryScene(recap, { replay: { label: "Watch again", run: () => go(0, true) }, restart: onExit }),
+      () => summaryScene(recap, { replay: { label: "Watch again", run: () => go(0, true) }, restart: onExit, compare: compareTo }, field),
     ],
   });
   return player.stop;

@@ -5,12 +5,13 @@
 import type { Recap } from "./api";
 import { MOTION, WEEKDAYS, MONTHS, prettyDate, h, odometer, rise, riseAll } from "./anim";
 import { attachDepthControls } from "./depth-controls";
-import { avatarEl } from "./avatar";
+import { avatarEl, avatarNow, loadAvatar } from "./avatar";
 import * as langRows from "./lang-rows";
-import { DEFAULT_VIEW, type Field, type Target } from "./field";
+import { DEFAULT_VIEW, type Field } from "./field";
 import { argmax, boxOf } from "./layouts";
 import { mark, marksLayer, shuffledRank, slot, type Scene } from "./scenes";
 import {
+  compareHref,
   display,
   fmt,
   handle,
@@ -23,7 +24,8 @@ import {
   type ScoreRow,
 } from "./compare-data";
 import { SLOTS, calendars, columns, monthGridPair, pair, pairedWeekdays, scoreBars, scoreEnds } from "./compare-layouts";
-import { renderComparePoster } from "./compare-poster";
+import { COMPARE_TEMPLATES } from "./poster/spec";
+import { studio } from "./studio";
 
 /** What the player needs beyond a story scene. */
 export interface CompareScene extends Scene {
@@ -271,84 +273,34 @@ function scoreboard(p: Pair): CompareScene {
   };
 }
 
-/** The last scene: the compare poster, and what to do with it. */
+/** The last scene: the share studio, with the two comparison templates. */
 function final(p: Pair, actions: FinalActions): CompareScene {
-  const rows = scorecard(p);
-  const sa = slot(`${handle(p.a)}'s calendar`, "slot-calendar");
-  const sb = slot(`${handle(p.b)}'s calendar`, "slot-calendar");
-  const score = h("dl", { class: "cp-score" });
-  for (const row of rows) {
-    score.append(
-      h(
-        "div",
-        { class: "cp-row" },
-        h("dd", { class: "cp-val is-a", text: fmt(row.a) }),
-        h("dt", { class: "caption", text: row.label }),
-        h("dd", { class: "cp-val is-b", text: fmt(row.b) }),
-      ),
-    );
-  }
-  const head = h("header", { class: "poster-head" }, h("span", { class: "wordmark", text: "Orbyn Recap" }), h("span", { class: "mono", text: String(p.a.year) }));
-  const names = h(
-    "div",
-    { class: "cp-names" },
-    h("p", { class: "cp-name" }, h("i", { class: "who-dot is-a" }), display(p.a)),
-    h("p", { class: "cp-name" }, h("i", { class: "who-dot is-b" }), display(p.b)),
-  );
-  const poster = h("article", { class: "poster cposter" }, head, names, score, h("div", { class: "cp-cals" }, sa, sb));
-
-  const status = h("p", { class: "status caption", attrs: { role: "status" } });
-  const btn = (text: string, cls: string) => h("button", { class: `btn ${cls}`, text, attrs: { type: "button" } });
-  const save = btn("Save image", "btn-primary");
-  const copy = btn("Copy link", "btn-ghost");
-  const swap = btn("Swap", "btn-ghost");
-  const quiet = (text: string) => h("button", { class: "link link-quiet", text, attrs: { type: "button" } });
-  const others = quiet("Compare others");
-  const back = quiet(`Back to ${handle(p.a)}`);
-  const bar = h("div", { class: "actions" }, h("div", { class: "actions-main" }, save, copy, swap), h("div", { class: "actions-quiet" }, others, back));
-
-  save.addEventListener("click", async () => {
-    status.textContent = "Drawing the poster.";
-    try {
-      const blob = await renderComparePoster(p);
-      const a = h("a", { attrs: { href: URL.createObjectURL(blob), download: `orbyn-recap-${p.a.login}-vs-${p.b.login}-${p.a.year}.png` } });
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-      status.textContent = "Saved.";
-    } catch {
-      status.textContent = "We couldn't draw the image. Try again.";
-    }
+  const base = `${location.origin}${compareHref(p.a.login, p.b.login, p.a.year)}`;
+  const s = studio({
+    templates: COMPARE_TEMPLATES,
+    start: { template: "", format: "" },
+    storeKey: "orbyn-recap-studio-compare",
+    job: (template, format) => ({ kind: "pair", p, imgs: [avatarNow(p.a) ?? null, avatarNow(p.b) ?? null], template: template as never, format }),
+    ready: Promise.all([loadAvatar(p.a), loadAvatar(p.b)]),
+    onLayout: () => {},
+    text: `${handle(p.a)} and ${handle(p.b)}, ${p.a.year} on GitHub: ${fmt(p.a.totals.contributions)} and ${fmt(p.b.totals.contributions)} contributions.`,
+    url: () => base,
+    file: (template, format) => `orbyn-recap-${p.a.login}-vs-${p.b.login}-${p.a.year}-${template}-${format.id}.png`,
+    links: [
+      { label: "Swap", run: actions.swap },
+      { label: "Compare others", run: actions.others },
+      { label: `Back to ${handle(p.a)}`, run: actions.back },
+    ],
   });
-  copy.addEventListener("click", async () => {
-    try {
-      await navigator.clipboard.writeText(location.href);
-      status.textContent = "Link copied.";
-    } catch {
-      status.textContent = location.href; // clipboard blocked: show it so it can be copied by hand
-    }
-  });
-  swap.addEventListener("click", actions.swap);
-  others.addEventListener("click", actions.others);
-  back.addEventListener("click", actions.back);
-
-  const lv = sharedLevels(p);
   return {
     id: "final",
     label: "Compare poster",
     duration: 0,
     spread: MOTION.spread.default,
-    el: h(
-      "section",
-      { class: "scene scene-c scene-c-final scene-summary", attrs: { "aria-label": "Compare poster" } },
-      h("div", { class: "final" }, poster, bar, status),
-    ),
+    el: h("section", { class: "scene scene-c scene-c-final scene-summary", attrs: { "aria-label": "Compare poster" } }, h("div", { class: "final" }, s.el)),
     rank: dayRank,
-    targets: (): Target[] => calendars(p, lv, boxOf(sa), boxOf(sb)),
-    play() {
-      rise(poster, 0, 0);
-      riseAll([...score.children], 160, 50);
-      riseAll([...bar.children], 360, 60);
-    },
+    targets: () => [],
+    play: s.play,
   };
 }
 

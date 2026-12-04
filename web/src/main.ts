@@ -11,7 +11,7 @@ import { icon } from "./icons";
 import { blankYear, boxOf, calendar, line, type Year } from "./layouts";
 import { compareControl, compareUrl, parseCompare, showCompare, type CompareRoute } from "./compare";
 import { playStory } from "./story";
-import { finalView } from "./summary";
+import { finalView, type FinalView } from "./summary";
 import { initTheme, onTheme, themeButton } from "./theme";
 
 initTheme();
@@ -28,6 +28,9 @@ interface Route {
   year: number | null;
   /** The poster on its own, without the story. */
   card?: boolean;
+  /** The studio's template and format, from the card page's address. */
+  template?: string;
+  format?: string;
 }
 
 let teardown: (() => void) | null = null;
@@ -48,16 +51,24 @@ function parseRoute(): Route | CompareRoute | "home" {
   if (!first) return "home";
   const pair = parseCompare(parts.join("/"), year);
   if (pair) return pair;
+  const query = new URLSearchParams(location.search);
+  const choice = { template: query.get("t") ?? undefined, format: query.get("f") ?? undefined };
   if (parts.length === 1 && first === "sample") return { login: null, year };
+  if (parts.length === 2 && first === "sample" && second === "card") return { login: null, year, card: true, ...choice };
   if (parts.length === 1 && isLogin(first)) return { login: first, year };
-  if (parts.length === 2 && second === "card" && isLogin(first)) return { login: first, year, card: true };
+  if (parts.length === 2 && second === "card" && isLogin(first)) return { login: first, year, card: true, ...choice };
   return "home";
 }
 
 function urlFor(r: Route): string {
   const base = r.login ? `/${r.login}` : "/sample";
   const path = r.card ? `${base}/card` : base;
-  return r.year ? `${path}?year=${r.year}` : path;
+  const query = new URLSearchParams();
+  if (r.year) query.set("year", String(r.year));
+  if (r.card && r.template) query.set("t", r.template);
+  if (r.card && r.format) query.set("f", r.format);
+  const text = query.toString();
+  return text ? `${path}?${text}` : path;
 }
 
 /** The sample year's calendar, fetched once. If the server is down the cells rest empty. */
@@ -207,10 +218,10 @@ function loader(route: Route): { el: HTMLElement; slot: HTMLElement } {
   return { el, slot };
 }
 
-/** The poster on its own, so a shared link opens straight on it. */
+/** The share studio on its own, so a shared link opens straight on it. */
 function card(recap: Recap, route: Route, onExit: () => void): () => void {
-  const story = { ...route, card: false };
-  const view = finalView(
+  const story = { login: route.login, year: route.year };
+  const view: FinalView = finalView(
     recap,
     {
       replay: {
@@ -221,16 +232,19 @@ function card(recap: Recap, route: Route, onExit: () => void): () => void {
         },
       },
       restart: onExit,
+      compare: (other) => compareHost.go(compareUrl(recap.login, other, route.year)),
     },
-    { theme: false },
+    {
+      start: { template: route.template, format: route.format },
+      onLayout: () => field.to(view.targets(), { spread: 520 }),
+      onChoice: (template, format) => history.replaceState(null, "", urlFor({ ...route, template, format: format.id })),
+    },
   );
   app.replaceChildren(h("div", { class: "page" }, header(true), h("main", { class: "card-main" }, view.el), footer()));
-  const targets = () => calendar(recap, boxOf(view.slot));
-  field.to(targets());
   field.shimmer(false);
-  const stopFollow = follow(view.slot, targets);
   view.play();
-  return stopFollow;
+  field.to(view.targets(), { spread: 520 });
+  return () => {};
 }
 
 async function start(route: Route) {
@@ -263,7 +277,7 @@ async function start(route: Route) {
     };
     teardown = route.card
       ? card(recap, route, leaveToHome)
-      : playStory(app, recap, field, leaveToHome);
+      : playStory(app, recap, field, leaveToHome, (other) => compareHost.go(compareUrl(recap.login, other, route.year)));
   } catch (e) {
     if ((e as Error).name === "AbortError") return;
     history.replaceState(null, "", "/");

@@ -75,14 +75,14 @@ export function rowsEl(rows: LangRow[], opts: { compare?: boolean } = {}): RowsV
  * fills the track. `max` lets two people share one scale. Rows that are only one person's
  * draw as ghost cells in a comparison. Returns exactly `total` targets; spare cells fade.
  */
-export function langRuns(rows: LangRow[], tracks: Box[], total: number, opts: { max?: number; compare?: boolean } = {}): Target[] {
+export function langRuns(rows: LangRow[], tracks: Box[], total: number, opts: { max?: number; compare?: boolean; size?: number } = {}): Target[] {
   const out: Target[] = Array.from({ length: total }, () => ({ x: 0, y: 0, w: 0, h: 0, tone: { ghost: true }, hold: true }));
   const max = Math.max(1, opts.max ?? Math.max(...rows.map((r) => r.share), 1));
   let next = 0;
   rows.forEach((row, i) => {
     const t = tracks[i];
     if (!t) return;
-    const size = Math.max(2, Math.min(t.h * 0.7, 14));
+    const size = Math.max(2, Math.min(t.h * 0.7, opts.size ?? 14));
     const pitch = size * 1.28;
     const cap = Math.max(1, Math.min(Math.floor(t.w / pitch), Math.floor((total * max) / 100)));
     const cells = Math.max(1, Math.round((row.share / max) * cap));

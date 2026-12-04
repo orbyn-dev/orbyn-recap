@@ -68,19 +68,6 @@
 .row-bar { height: 20px; min-width: 0; }
 .scene-c-rhythm > .slot { margin-top: 12px; }
 
-/* The compare poster */
-.cposter { max-width: 600px; }
-.cp-names { display: flex; flex-direction: column; gap: 4px; }
-.cp-name { display: flex; align-items: center; gap: 12px; margin: 0; color: var(--th-text-heading); font-weight: 500; font-size: clamp(22px, 4.4vw, 32px); line-height: 1.1; letter-spacing: -0.03em; }
-.cp-name .who-dot { width: 14px; height: 14px; border-radius: 4px; }
-.cp-score { display: flex; flex-direction: column; gap: 6px; margin: 4px 0 0; }
-.cp-row { display: grid; grid-template-columns: 1fr auto 1fr; align-items: baseline; gap: 12px; }
-.cp-row dt { text-align: center; }
-.cp-row dd { margin: 0; }
-.cp-val { color: var(--th-text-heading); font-weight: 500; font-size: 20px; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
-.cp-val.is-b { text-align: right; }
-.cp-cals { display: flex; flex-direction: column; gap: 8px; }
-.scene-c-final .cp-cals > .slot { flex: none; aspect-ratio: 53 / 7; min-height: 0; }
 
 
 @media (max-width: 720px) {
@@ -93,6 +80,5 @@
   .launcher.is-compare .input-wrap, .compare-form .input-wrap { grid-column: auto; }
   .score-row { padding: 4px 0; }
   .row-bar { height: 12px; }
-  .scene-c-final .poster { gap: 10px; padding: 16px; }
 }
 .cmp-head { align-items: center; gap: 10px; }
