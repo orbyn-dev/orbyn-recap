@@ -10,8 +10,8 @@ updates:
       - dependencies
     commit-message:
       prefix: chore(ci)
-  - package-ecosystem: cargo
-    directory: /server
+  - package-ecosystem: npm
+    directory: /
     schedule:
       interval: weekly
       day: monday

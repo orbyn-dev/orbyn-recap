@@ -2,7 +2,7 @@
 
 Orbyn Recap turns a GitHub user's year into an animated story on the web. It is being built; nothing has launched. Follow CONTRIBUTING.md, and these rules:
 
-- **Shape:** a website only. `server/` is the Rust (axum) backend that reads GitHub and serves the built site; `web/` is the Vite and TypeScript front end. No mobile or desktop app.
+- **Shape:** a website only. The backend is TypeScript Vercel Functions in `api/` with shared code in `lib/`, which read GitHub; `web/` is the Vite and TypeScript front end, served statically. All of it deploys as one Vercel project. No mobile or desktop app.
 - **Motion:** every animation is ours, written with the Web Animations API, CSS and canvas. Never copy code, scenes, art, music or fonts from github-unwrapped or any other project; ideas only. Every scene has a reduced-motion path. Animations hold 60 fps.
 - **Data:** the GitHub token stays on the server and is never logged or sent to the browser. Private repository names never leave the server. Only public profile data and contribution counts are shown.
 - **Claims:** never present a feature as available before it ships; mark it Planned.

@@ -6,6 +6,10 @@ Orbyn Recap is being built. Start with an issue labelled `good first issue` or `
 
 The code is source-available under PolyForm Strict, so every outside contribution needs the [Orbyn contributor agreement](https://github.com/orbyn-dev/.github/blob/main/CLA.md) before it can be merged. On your first pull request, comment `/orbynAgree` on a line of its own. You agree once, and it covers your earlier and later contributions in every Orbyn repository. The **CLA** check turns green right after.
 
+## Checks
+
+Run `npm ci`, `npm run typecheck` and `npm test` at the root for the API, and `cd web && npm ci && npm run build` for the site. CI runs the same as the `Server` and `Web` jobs.
+
 ## Designs
 
 Every scene keeps the house style in `web/src/style.css`: its tokens, two themes (Light and Dark) and its motion rules. All motion is our own; never copy animation code or assets from another project. Every scene must also work with reduced motion. If a change needs a new look, ask in the issue first.

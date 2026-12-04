@@ -14,50 +14,50 @@ Being built; nothing has launched.
 - Top repositories
 - A persona for the year, and a poster you can save as a PNG
 
-Only public GitHub data is shown. Private repository names never leave the server, and nothing is stored beyond a 15-minute in-memory cache.
+Only public GitHub data is shown. Private repository names never leave the server. Nothing is stored by us: Vercel's CDN keeps a recap for up to an hour, and a stale one for up to a day while it refreshes.
 
-## Run it
+## Run it locally
 
-You need Rust (stable), Node 24 and a GitHub token.
-
-```bash
-cd web && npm ci && npm run build
-```
+You need Node 24 and a GitHub token.
 
 ```bash
-cd server && GITHUB_TOKEN=<token> cargo run
+npm ci
+cd web && npm ci && cd ..
+GITHUB_TOKEN=<token> npm run dev
 ```
 
-Open http://127.0.0.1:8787. Without a token, the site shows the no-token error.
+Open http://127.0.0.1:8787. `npm run dev` serves the functions in `api/` and the Vite site together; set `PORT` to use another port. Without a token, the site shows the no-token error.
 
-For front-end work, run the server as above and `npm run dev` in `web/`, then open http://localhost:5390.
+For front-end work only, `cd web && npm run dev` serves the site on http://localhost:5390 and proxies `/api` to the dev server above.
+
+| Script | What it does |
+| --- | --- |
+| `npm run dev` | Functions and site together on port 8787 |
+| `npm run typecheck` | Type-checks `api/`, `lib/`, `tests/` and `scripts/` |
+| `npm test` | Runs the vitest suite |
+| `npm run build` | Installs and builds the site into `web/dist` |
+
+## Deploy on Vercel
+
+The whole product is one Vercel project: the site is static and the API runs as Vercel Functions on Node.js.
+
+- **Framework preset:** Other
+- **Root directory:** the repository root
+- **Build command and output directory:** set by `vercel.json` (`cd web && npm ci && npm run build`, `web/dist`)
+- **Node.js version:** 24.x (from `engines` in `package.json`)
+- **Environment variable:** `GITHUB_TOKEN`, set in the Vercel project settings (Settings, then Environment Variables) for Production and Preview. Use a token with public access only, mark it Sensitive, and redeploy after changing it. Never commit it.
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `GITHUB_TOKEN` | none | Token for the GitHub GraphQL API. In production, use one with public access only. |
-| `GITHUB_API_URL` | `https://api.github.com/graphql` | GraphQL endpoint. Point it at a fake for tests. |
-| `AVATAR_BASE_URL` | `https://github.com` | Where profile pictures come from: `{url}/{login}.png?size={px}`. Point it at a fake for tests. |
-| `PORT` | `8787` | Port to listen on |
-| `BIND_ALL` | unset | `1` listens on every interface instead of 127.0.0.1 |
-| `STATIC_DIR` | `../web/dist` | Built front end to serve |
-| `CACHE_TTL_SECS` | `900` | How long a recap is served without asking GitHub again. An older copy is still served for up to 24 hours if GitHub fails. |
-| `RATE_LIMIT_BURST` | `20` | Recap requests one client may send at once. `0` turns the limit off. |
-| `RATE_LIMIT_PER_MINUTE` | `30` | Recap requests a client earns back each minute. Over the limit, `/api/recap` answers 429 with `Retry-After`. |
-| `TRUST_PROXY` | unset | `1` reads the client address from the last `X-Forwarded-For` entry. Set it only behind a proxy that adds that header; otherwise anyone can fake it. |
-
-## Docker
-
-```bash
-docker build -t orbyn-recap .
-docker run --rm -p 8787:8787 -e GITHUB_TOKEN=<token> orbyn-recap
-```
-
-The image builds the site with Node 24 and the server with Rust stable, then runs the server as a non-root user with `BIND_ALL=1` and `STATIC_DIR` set to the built site. Behind a reverse proxy, also pass `-e TRUST_PROXY=1`.
+| `GITHUB_TOKEN` | none | Token for the GitHub GraphQL API. Without it, `/api/recap` answers 503. |
+| `PORT` | `8787` | Port for `npm run dev` only |
 
 ## Layout
 
-- `server/`: Rust (axum). Reads GitHub, builds the recap, serves the site. See [docs/architecture.md](docs/architecture.md).
+- `api/`: the Vercel Functions (`recap`, `avatar`, `health`, `not-found`). Each is a thin wrapper.
+- `lib/`: the shared code: GitHub client, recap build, avatar fetch, validation and errors. See [docs/architecture.md](docs/architecture.md).
 - `web/`: Vite and TypeScript, no UI framework. All motion is our own.
+- `tests/`: vitest, against the handlers with a fake GitHub.
 
 ## Licence
 
