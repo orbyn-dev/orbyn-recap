@@ -20,6 +20,10 @@ pub struct Recap {
     /// Sunday first, like GitHub's calendar.
     pub weekdays: [u64; 7],
     pub months: [u64; 12],
+    /// Days with contributions per weekday, indexed like `weekdays`.
+    pub weekday_active_days: [u32; 7],
+    /// Days with contributions per month, January first.
+    pub month_active_days: [u32; 12],
     pub active_days: u32,
     pub busiest_day: Option<Day>,
     pub longest_streak: Streak,
@@ -139,13 +143,18 @@ pub fn from_parts(
 ) -> Recap {
     let mut weekdays = [0u64; 7];
     let mut months = [0u64; 12];
+    let mut weekday_active_days = [0u32; 7];
+    let mut month_active_days = [0u32; 12];
     let mut active_days = 0;
     for day in &calendar {
         weekdays[day.weekday as usize] += day.count;
+        let active = u32::from(day.count > 0);
+        weekday_active_days[day.weekday as usize] += active;
         if let Some(m) = day.date.get(5..7).and_then(|m| m.parse::<usize>().ok())
             && (1..=12).contains(&m)
         {
             months[m - 1] += day.count;
+            month_active_days[m - 1] += active;
         }
         if day.count > 0 {
             active_days += 1;
@@ -174,6 +183,8 @@ pub fn from_parts(
         calendar,
         weekdays,
         months,
+        weekday_active_days,
+        month_active_days,
         active_days,
         busiest_day,
         longest_streak,

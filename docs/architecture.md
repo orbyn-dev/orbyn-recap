@@ -21,6 +21,13 @@
 - Images are cached in memory for 24 hours per login and size, capped at 32 MB in total, oldest out first. Concurrent requests for one key share one upstream fetch, the same mechanism as recaps (`flight.rs`). Failures are not cached.
 - Pictures have their own rate-limit buckets, twice the recap allowance, so loading a story's pictures never spends the recap budget.
 
+## Response shape
+
+`recap::Recap` is the JSON of `/api/recap` and `/api/demo`. The rhythm fields:
+
+- `weekdays` (7, Sunday first) and `months` (12, January first): contributions per weekday and per month. The busiest weekday and month are the ones with the most of these.
+- `weekday_active_days` (7) and `month_active_days` (12): days with at least one contribution, in the same order. They come from the calendar, so the sample has them too. A quiet year is all zeros. Each array sums to `active_days`.
+
 ## Errors
 
 Every error body is `{"error": "<message>"}`. A 400 also carries `"code"`, so a client can tell the causes apart: `invalid_login` (a login that breaks GitHub's rules, on recaps and avatars) or `invalid_year` (a year outside 2008 to now, on recaps and the sample). Other errors have no code; use the status.
