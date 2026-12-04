@@ -92,7 +92,7 @@ Every scene holds at most four things: an eyebrow, one statement (a headline or 
 
 One centred stage, max 1120px wide, side gutters clamp(16px, 5vw, 64px). The progress bar and every scene line up with it. Inside a scene, top to bottom: the words, then the field slot filling the remaining height (at least 55% of the viewport on desktop), then the caption directly under the field.
 
-**3D view:** the projected year (its on-screen bounding box, bars included) is centred in the space below the words, and scaled so its longer side fills 90% of that space.
+**3D view (comparison scene and Depth template):** the projected year (its on-screen bounding box, bars included) is centred in the space below the words, and scaled so its longer side fills 90% of that space.
 
 **Fit, not fill:** a field is drawn at its natural size, with the cell size its grid needs to fit the width and the height left over, capped at 28px on desktop and 14px on phones. It is not stretched to fill the slot. Then the words and the drawn field are centred together as one block in the space under the chrome:
 - The gap between the words and the field is 40px on desktop and 24px on phones.
@@ -119,7 +119,7 @@ Annotations come from the layout geometry and are placed at real cell coordinate
 
 ## The year in depth (3D)
 
-A scene after Total: "Your year in depth." The calendar tilts into an isometric view, and every day rises into a column whose height follows √(count / max). The busiest day is `--hl`; every other column is ink. The field draws it on the same 2D canvas: three shaded faces per column (top at full tone, the two sides at 0.72 and 0.5), drawn back to front. No WebGL and no new dependency.
+**Not in the story.** The single-person story has no "Your year in depth." scene. The 3D view stays only in the Depth share template and the comparison's In depth scene. In those, the calendar tilts into an isometric view, and every day rises into a column whose height follows √(count / max). The busiest day is `--hl`; every other column is ink. The field draws it on the same 2D canvas: three shaded faces per column (top at full tone, the two sides at 0.72 and 0.5), drawn back to front. No WebGL and no new dependency.
 
 It is a working surface, not decoration:
 
@@ -270,7 +270,7 @@ Motion tokens live in one place (`web/src/anim.ts`):
 
 ## Story length
 
-The story has ten scenes plus the Summary, so the progress bar has eleven segments. The comparison keeps its own count.
+The story has nine scenes plus the Summary, so the progress bar has ten segments: Hello, Total, Weekdays, Months, Streak, Languages, With others, Repositories, Persona, Summary. The comparison keeps its own count.
 
 ## Labels
 
