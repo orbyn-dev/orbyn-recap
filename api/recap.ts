@@ -1,3 +1,3 @@
-import { recap } from "../lib/handlers.js";
+import { recap } from "../lib/handlers/recap.js";
 
 export default { fetch: recap };

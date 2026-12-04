@@ -1,0 +1,50 @@
+/* Guess your year: a card before each scene. It is a scene, so --k shrinks its type and controls to fit any screen. */
+.scene-guess { position: relative; }
+.guess-choices { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: calc(8px * var(--k, 1)); margin-top: calc(8px * var(--k, 1)); }
+.choices-languages { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.choices-repositories { grid-template-columns: minmax(0, 1fr); }
+.guess-choice {
+  display: flex; align-items: center; justify-content: center; min-width: 0; height: calc(52px * var(--k, 1)); min-height: 34px; padding: 0 12px;
+  border: 1px solid var(--th-btn-ghost-bd); border-radius: var(--radius); background: var(--th-bg-page); color: var(--th-text-body);
+  font-weight: 500; font-size: max(14px, calc(18px * var(--k, 1)));
+  transition: border-color 150ms, background-color 150ms, color 150ms;
+}
+.guess-choice span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.choices-repositories .guess-choice { justify-content: flex-start; }
+.guess-choice:hover { border-color: var(--th-btn-ghost-bd-hover); color: var(--th-btn-ghost-text-hover); }
+.guess-choice[aria-checked="true"] { border-color: transparent; background: var(--th-text-title); color: var(--th-bg-page); }
+@media (min-width: 641px) {
+  .choices-weekdays { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  .choices-months { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .choices-languages { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .choices-repositories { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+.guess-slider { --thumb: max(24px, calc(32px * var(--k, 1))); display: flex; flex-direction: column; gap: calc(8px * var(--k, 1)); min-width: 0; }
+/* The number is a figure: it rides above the thumb, inside the card. */
+.guess-readout { position: relative; height: 1em; margin: 0; font-size: calc(clamp(64px, 14vw, 128px) * var(--k, 1)); line-height: 1; }
+.guess-num { position: absolute; top: 0; left: 0; transform: translateX(-50%); color: var(--th-text-heading); font-weight: 500; letter-spacing: -0.05em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.guess-track-wrap { padding: 0 calc(var(--thumb) / 2); }
+.guess-track { position: relative; height: max(var(--thumb), calc(44px * var(--k, 1))); cursor: pointer; touch-action: none; user-select: none; outline: 0; }
+.guess-rail, .guess-fill { position: absolute; left: 0; top: 50%; height: max(3px, calc(4px * var(--k, 1))); border-radius: 2px; transform: translateY(-50%); }
+.guess-rail { right: 0; background: var(--th-on-12); }
+.guess-fill { width: 0; background: var(--th-text-title); }
+.guess-thumb { position: absolute; top: 50%; left: 0; width: var(--thumb); height: var(--thumb); border: 2px solid var(--th-bg-page); border-radius: 50%; background: var(--hl); transform: translate(-50%, -50%); }
+.guess-track:focus-visible .guess-thumb { outline: 2px solid var(--th-text-title); outline-offset: 2px; }
+.guess-ends { display: flex; justify-content: space-between; padding: 0 calc(var(--thumb) / 2); font-size: max(12px, calc(15px * var(--k, 1))); }
+
+.guess-actions { display: flex; margin-top: calc(8px * var(--k, 1)); }
+.guess-lock { height: calc(44px * var(--k, 1)); min-height: 36px; padding: 2px calc(28px * var(--k, 1)) 0; font-size: max(14px, calc(16px * var(--k, 1))); }
+@media (max-width: 640px) { .guess-lock { width: 100%; } }
+
+/* The result sits under the scene's caption, in body text; full points are lit. */
+.guess-result { color: var(--th-text-body); }
+.guess-result .hl { color: var(--hl); }
+
+/* The score row above the share studio */
+.guess-score { display: flex; flex: none; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
+.guess-score-text { margin: 0; color: var(--th-text-heading); font-weight: 500; font-size: 16px; }
+.guess-squares { display: inline-flex; gap: 6px; }
+.guess-sq { width: 16px; height: 16px; border: 1px solid var(--th-on-20); border-radius: 4px; background: color-mix(in srgb, var(--cell-ink) calc(var(--p, 0) * 100%), transparent); }
+.guess-choices:focus { outline: none; }
+.guess-choices:focus-visible { outline: 2px solid var(--th-focus-ring, var(--th-text-title)); outline-offset: 6px; border-radius: var(--radius); }

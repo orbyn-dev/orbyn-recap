@@ -1,7 +1,7 @@
 // Acceptance test for Guess your year (docs/design.md). Lead-owned: change the design first.
 import { describe, expect, it } from "vitest";
-import type { Recap } from "../web/src/api.js";
-import { buildRounds, scoreChoice, scoreSlider } from "../web/src/guess-score.js";
+import type { Recap } from "../web/src/data/api.js";
+import { buildRounds, scoreChoice, scoreSlider } from "../web/src/game/guess-score.js";
 
 const days = (n: number) => Array.from({ length: n }, (_, i) => ({ date: `2026-01-${String((i % 28) + 1).padStart(2, "0")}`, count: 1, weekday: i % 7 }));
 

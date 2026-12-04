@@ -254,7 +254,7 @@ All of these use the existing tokens:
 
 ## Motion
 
-Motion tokens live in one place (`web/src/anim.ts`):
+Motion tokens live in one place (`web/src/ui/anim.ts`):
 
 - **Field spring:** stiffness 140, damping 22, integrated per cell from its presented value. A retarget mid-flight continues from where the cell is.
 - **Wave:** each cell starts after `rank × spread`. Rank is day order by default, and spread is 520ms. Hello uses 900ms, Languages 700ms and Persona 1100ms.
@@ -424,7 +424,7 @@ A way to watch the story as a game: before a scene reveals a fact, you guess it.
 - **Reveal:** the scene then plays as usual, with one result line under its caption, in `--th-text-body`: "You guessed 12,000 · 82 points" or "You picked Python · 0 points". On an exact or right answer the points are `--hl`. No confetti, no shake.
 - **Final:** the summary shows a score row above the share studio: "Guess score 412 / 600", with each round as a small square that is filled by its points (ink alpha = points / 100). The share text gets " · I scored 412/600 guessing my year" when played. The best score per login and year is kept in localStorage (try/catch; nothing breaks without it) and shown as "Best 455" when the new score is lower.
 - **Reduced motion:** the same rounds, with no slider spring or number roll.
-- **Code:** the scoring and the question set are pure functions in `web/src/guess-score.ts` (no DOM), tested in `tests/guess.test.ts`. The cards and the flow live in `web/src/guess.ts`, wired into the story player.
+- **Code:** the scoring and the question set are pure functions in `web/src/game/guess-score.ts` (no DOM), tested in `tests/guess.test.ts`. The cards and the flow live in `web/src/game/guess.ts`, wired into the story player.
 - **Data:** everything comes from the recap already loaded. Nothing new is sent to the server, and guesses are never sent anywhere.
 
 ## Search and sharing

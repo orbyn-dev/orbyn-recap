@@ -12,7 +12,7 @@ Run `npm ci`, `npm run typecheck` and `npm test` at the root for the API, and `c
 
 ## Designs
 
-Every scene keeps the house style in `web/src/style.css`: its tokens, two themes (Light and Dark) and its motion rules. All motion is our own; never copy animation code or assets from another project. Every scene must also work with reduced motion. If a change needs a new look, ask in the issue first.
+Every scene keeps the house style in `web/src/styles/`: its tokens, two themes (Light and Dark) and its motion rules. All motion is our own; never copy animation code or assets from another project. Every scene must also work with reduced motion. If a change needs a new look, ask in the issue first.
 
 ## Titles
 

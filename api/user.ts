@@ -1,3 +1,3 @@
-import { user } from "../lib/handlers.js";
+import { user } from "../lib/handlers/user.js";
 
 export default { fetch: user };

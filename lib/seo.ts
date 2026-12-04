@@ -1,6 +1,6 @@
 /**
  * What search engines and link previews read: the head tags and the first text of each page.
- * Pure: the page handler (handlers.ts) fetches the recap and the HTML template, this module writes them.
+ * Pure: the page handler (handlers/page.ts) fetches the recap and the HTML template, this module writes them.
  */
 
 import type { Recap } from "./recap.js";

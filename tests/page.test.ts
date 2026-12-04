@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { page, robots, sitemap } from "../lib/handlers.js";
+import { page } from "../lib/handlers/page.js";
+import { robots, sitemap } from "../lib/handlers/site.js";
 import { SITE_URL, headTags, personMeta } from "../lib/seo.js";
 import type { Recap } from "../lib/recap.js";
 import { type Fakes, TOKEN, YEAR, installFakes } from "./fakes.js";
@@ -89,7 +90,7 @@ describe("pages", () => {
     // A protected preview answers the template request with a login page: the bare template is used instead.
     const loginWall = (async () => new Response("<html><head><title>Login</title></head><body>Sign in</body></html>", { status: 200 })) as unknown as typeof fetch;
     vi.resetModules();
-    const fresh = await import("../lib/handlers.js");
+    const fresh = await import("../lib/handlers/page.js");
     const html = await (await fresh.page(new Request(`https://recap.test/octocat?year=${YEAR}`), loginWall)).text();
     expect(html).not.toContain("Sign in");
     expect(html).toContain("<!--seo-->");

@@ -1,0 +1,109 @@
+/* Page shell: landing, loading and the card page share the stage */
+.page { display: flex; flex-direction: column; height: 100%; max-width: var(--stage); margin: 0 auto; padding: 0 var(--gutter); }
+/* Nav bar: one floating pill, 56px tall, opaque, a 1px border, no shadow or blur. */
+.top { position: sticky; top: 12px; z-index: 3; display: flex; flex: none; align-self: center; width: min(var(--stage), calc(100vw - 32px)); margin: 12px 0 16px; }
+.nav {
+  display: flex; flex: 1; align-items: center; justify-content: space-between; gap: 12px; height: 56px; padding: 0 10px 0 8px;
+  position: relative; isolation: isolate; background-color: var(--th-bg-page); border: 1px solid var(--th-bd-default); border-radius: 999px;
+  transition: height 200ms ease-out;
+}
+.nav.is-tight { height: 48px; }
+/* The card token is translucent in Dark and Dim: it is laid over the page colour so the bar stays opaque. */
+.nav::before { content: ""; position: absolute; inset: -1px; z-index: -1; border-radius: inherit; background: var(--th-card-bg); pointer-events: none; }
+.mark-logo { display: inline-flex; flex: none; }
+.mark-logo svg { display: block; }
+.nav-home { display: inline-flex; align-items: center; gap: 10px; height: 40px; padding: 0 14px 0 10px; border-radius: 999px; color: var(--th-text-title); text-decoration: none; transition: background-color 150ms; }
+.nav-home:hover { background: var(--th-on-06); }
+.wordmark { font-weight: 500; font-size: 15px; letter-spacing: -0.01em; color: var(--th-text-title); }
+.nav-right { display: flex; align-items: center; gap: 4px; }
+.nav-gh { border-radius: 999px; }
+@media (prefers-reduced-motion: reduce) { .nav { transition: none; } }
+.foot-links { display: inline-flex; gap: 16px; }
+/* The first paint before the app starts: the same words a crawler reads, set quietly in the middle. */
+.pre { max-width: 40rem; margin: 28vh auto 0; padding: 0 16px; text-align: center; color: var(--th-text-body); }
+.pre h1 { margin: 0 0 16px; color: var(--th-text-heading); font-weight: 500; font-size: clamp(32px, 6vw, 56px); line-height: 1.05; letter-spacing: -0.03em; }
+.pre a { color: var(--th-text-body); }
+.foot {
+  display: flex; flex: none; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px;
+  padding: 12px 0 calc(12px + env(safe-area-inset-bottom));
+}
+.land {
+  display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: safe center;
+  gap: clamp(24px, 5vh, 56px); min-height: 0; text-align: center;
+}
+.landing-title { max-width: 16ch; text-wrap: balance; }
+@media (min-width: 641px) { .landing-title { font-size: clamp(56px, 7vw, 96px); } }
+
+.landing-slot { flex: none; width: 100%; aspect-ratio: 53 / 7; }
+/* While measuring, the hero calendar takes every pixel the words and the form leave; it then shrinks to its cells. */
+.landing-slot.slot-measure { flex: 1 1 0; align-self: stretch; min-height: 0; aspect-ratio: auto; }
+.land-actions { display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 600px; }
+.launcher { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; align-items: center; }
+
+.launcher:not(.is-compare):not(.compare-form) > .line-b { display: none; }
+@media (max-width: 640px) { .launcher > .check-line { grid-column: 1 / -1; } }
+
+/* The text sits 1px low in the input (Geist), so the select and Launch drop 1px to share its baseline. */
+.launcher .btn { height: var(--control-input); padding-top: 2px; }
+.form-msg { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 22px; margin: 0; color: var(--st-danger-fg); }
+.land-more { margin: 0; }
+.loading { display: flex; flex: 1; flex-direction: column; justify-content: center; gap: 24px; min-height: 0; text-align: center; }
+.loader-slot { height: 40px; }
+.card-main { display: flex; flex: 1; align-items: flex-start; justify-content: center; min-height: 0; overflow-y: auto; }
+
+/* The studio pages scroll the document, never a box inside it: body lets go of the window, the page grows with its content and the footer comes after it. */
+html.doc-scroll body { height: auto; min-height: 100%; overflow: visible; overscroll-behavior: auto; }
+html.doc-scroll #app { height: auto; min-height: 100dvh; }
+html.doc-scroll .page { height: auto; min-height: 100dvh; }
+html.doc-scroll .card-main { flex: 1 0 auto; overflow: visible; min-height: auto; }
+html.doc-scroll .story { height: auto; min-height: 100dvh; }
+html.doc-scroll .story-top { position: sticky; top: 0; z-index: 4; }
+html.doc-scroll .stage { flex: 1 0 auto; }
+html.doc-scroll .scene-summary { overflow: visible; }
+html.doc-scroll .studio { grid-template-rows: auto; flex: 1 0 auto; }
+html.doc-scroll .studio-panel { overflow: visible; min-height: auto; }
+
+@media (min-width: 641px) {
+  /* Launch and its quiet neighbour "Guess first" share the row. */
+  .launcher:not(.is-compare):not(.compare-form) { grid-template-columns: 1fr auto auto auto; }
+}
+/* The game has no comparison: the button goes while two names are asked for. */
+.launcher.is-compare > .btn-guess { display: none; }
+
+@media (max-width: 640px) {
+  .launcher { grid-template-columns: 1fr 1fr; }
+  /* Year, Launch and Guess first share one row under the name, so the calendar keeps its room. */
+  .launcher:not(.is-compare):not(.compare-form) { grid-template-columns: auto 1fr 1fr; }
+  .launcher .btn-guess { padding-inline: 8px; }
+  .launcher .input-wrap { grid-column: 1 / -1; }
+  .landing-slot { aspect-ratio: auto; }
+  .landing-title { font-size: clamp(40px, 12vw, 56px); }
+  /* The empty error line gives its row back to the calendar; it appears only after a launch. */
+  .land .form-msg:empty { min-height: 0; }
+  .land-actions { gap: 10px; }
+  /* GitHub is already in the nav bar: the footer keeps to one line. */
+  .foot .foot-gh { display: none; }
+  /* The caption line under the field costs a row: the gaps give it back. */
+  .land { gap: clamp(16px, 3vh, 28px); }
+}
+
+@media (max-height: 700px) {
+  .land { gap: 16px; }
+}
+
+/* The on-screen keyboard is up: the page fills only the visible part, and the landing keeps just the form. */
+html.kb-open #app { position: fixed; left: 0; right: 0; top: var(--vvt, 0); height: var(--vvh, 100dvh); }
+html.kb-open .land { justify-content: flex-start; padding-top: 8px; }
+html.kb-open .landing-title, html.kb-open .landing-slot, html.kb-open .foot, html.kb-open .land-more { display: none; }
+
+/* Short screens (a phone on its side): a tighter bar and headline, so the calendar keeps its room. */
+@media (max-height: 500px) {
+  .top { margin: 8px 0 8px; }
+  .nav { height: 44px; }
+  .nav.is-tight { height: 40px; }
+  .land { gap: 10px; }
+  .landing-title { font-size: clamp(30px, 10dvh, 56px); }
+  .foot { padding-top: 6px; padding-bottom: calc(6px + env(safe-area-inset-bottom)); }
+}
+
+.loader-who { display: flex; align-items: center; justify-content: center; gap: 12px; }

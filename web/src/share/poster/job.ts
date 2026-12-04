@@ -1,0 +1,25 @@
+// What a drawing is made from: the data, the avatar pictures, the template and the format.
+
+import type { Recap } from "../../data/api";
+import type { Pair } from "../../data/compare-data";
+import type { CompareTemplateId, Format, TemplateId } from "./spec";
+
+export interface SingleJob {
+  kind: "single";
+  r: Recap;
+  img: HTMLImageElement | null;
+  template: TemplateId;
+  format: Format;
+  /** On screen the field draws the calendar over the preview; the canvas leaves it out. */
+  fieldCalendar?: boolean;
+}
+
+export interface PairJob {
+  kind: "pair";
+  p: Pair;
+  imgs: [HTMLImageElement | null, HTMLImageElement | null];
+  template: CompareTemplateId;
+  format: Format;
+}
+
+export type Job = SingleJob | PairJob;

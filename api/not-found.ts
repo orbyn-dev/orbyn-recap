@@ -1,3 +1,3 @@
-import { apiNotFound } from "../lib/handlers.js";
+import { apiNotFound } from "../lib/handlers/not-found.js";
 
 export default { fetch: apiNotFound };
