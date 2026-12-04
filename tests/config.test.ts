@@ -5,22 +5,35 @@ const config = JSON.parse(readFileSync(new URL("../vercel.json", import.meta.url
   outputDirectory: string;
   buildCommand: string;
   rewrites: { source: string; destination: string }[];
+  cleanUrls: boolean;
 };
 
 describe("vercel.json", () => {
   it("builds the site and serves web/dist", () => {
     expect(config.outputDirectory).toBe("web/dist");
     expect(config.buildCommand).toContain("npm run build");
+    // /about is about.html: one address per page, no .html duplicates.
+    expect(config.cleanUrls).toBe(true);
   });
 
-  it("keeps the public URLs, then the JSON 404, then the single-page fallback", () => {
+  it("keeps robots and the sitemap, the public URLs, the JSON 404, then every page through the page function", () => {
     expect(config.rewrites).toEqual([
+      { source: "/robots.txt", destination: "/api/robots" },
+      { source: "/sitemap.xml", destination: "/api/sitemap" },
       { source: "/api/recap/:login", destination: "/api/recap" },
       { source: "/api/avatar/:login", destination: "/api/avatar" },
       { source: "/api/search", destination: "/api/search" },
       { source: "/api/user/:login", destination: "/api/user" },
       { source: "/api/:path*", destination: "/api/not-found" },
-      { source: "/(.*)", destination: "/index.html" },
+      { source: "/:path*", destination: "/api/page" },
     ]);
+  });
+});
+
+describe("site address", () => {
+  it("is written into the static pages from lib/seo.ts at build time", () => {
+    const vite = readFileSync(new URL("../web/vite.config.ts", import.meta.url), "utf8");
+    expect(vite).toContain('from "../lib/seo"');
+    for (const page of ["index.html", "about.html"]) expect(readFileSync(new URL(`../web/${page}`, import.meta.url), "utf8")).toContain("%SITE_URL%");
   });
 });

@@ -250,6 +250,11 @@ class Combo {
     this.list.id = this.id;
     host.append(this.list);
     for (const [k, v] of Object.entries({ role: "combobox", "aria-autocomplete": "list", "aria-expanded": "false", "aria-controls": this.id, "aria-haspopup": "listbox" })) input.setAttribute(k, v);
+    // A search field, not a sign-in one: phones and password managers stop offering saved passwords for it.
+    input.type = "search";
+    input.setAttribute("enterkeyhint", "go");
+    for (const k of ["data-1p-ignore", "data-lpignore", "data-bwignore"]) input.setAttribute(k, "true");
+    input.setAttribute("data-form-type", "other");
     input.addEventListener("input", () => this.typed());
     input.addEventListener("keydown", (e) => this.key(e));
     input.addEventListener("blur", () => this.close());

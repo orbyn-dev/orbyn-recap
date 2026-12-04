@@ -149,7 +149,7 @@ function choiceControl(round: Round, labelId: string): Control {
   const options = round.options ?? [];
   let picked = -1;
   let notify = () => {};
-  const group = h("div", { class: `guess-choices choices-${round.id}`, attrs: { role: "radiogroup", "aria-labelledby": labelId } });
+  const group = h("div", { class: `guess-choices choices-${round.id}`, attrs: { role: "radiogroup", "aria-labelledby": labelId, tabindex: "-1" } });
   const buttons = options.map((name, i) => {
     const b = h("button", { class: "guess-choice", attrs: { type: "button", role: "radio", "aria-checked": "false", tabindex: i === 0 ? "0" : "-1" } }, h("span", { text: name }));
     b.addEventListener("click", () => choose(i, false));
@@ -170,7 +170,9 @@ function choiceControl(round: Round, labelId: string): Control {
   group.addEventListener("keydown", (e) => {
     const at = buttons.indexOf(document.activeElement as HTMLButtonElement);
     const step = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
-    if (step) choose(((at < 0 ? picked : at) + step + buttons.length) % buttons.length, true);
+    // From the group itself with nothing picked, the first arrow lands on the first (or last) choice.
+    const from = at >= 0 ? at : picked >= 0 ? picked : step > 0 ? -1 : 0;
+    if (step) choose((from + step + buttons.length) % buttons.length, true);
     else if (e.key === " " && at >= 0) choose(at, false);
     else if (e.key === "Home") choose(0, true);
     else if (e.key === "End") choose(buttons.length - 1, true);
@@ -186,7 +188,8 @@ function choiceControl(round: Round, labelId: string): Control {
       const i = buttons.indexOf(target as HTMLButtonElement);
       if (i >= 0) choose(i, false);
     },
-    focus: () => (buttons[Math.max(0, picked)] ?? buttons[0])?.focus({ preventScroll: true }),
+    // Nothing picked yet: the group takes focus, so no single choice looks chosen before it is.
+    focus: () => (picked >= 0 ? buttons[picked]! : group).focus({ preventScroll: true }),
   };
 }
 

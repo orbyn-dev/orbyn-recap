@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en" data-theme="light" class="doc-scroll">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>About Orbyn Recap: a free GitHub year in review</title>
+    <meta name="description" content="How Orbyn Recap works: what your GitHub year in review shows, how to compare two people, the Guess your year game, and what happens to your data." />
+    <meta name="robots" content="index, follow" />
+    <link rel="canonical" href="%SITE_URL%/about" />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="Orbyn Recap" />
+    <meta property="og:title" content="About Orbyn Recap: a free GitHub year in review" />
+    <meta property="og:description" content="How Orbyn Recap works: what your GitHub year in review shows, how to compare two people, the Guess your year game, and what happens to your data." />
+    <meta property="og:url" content="%SITE_URL%/about" />
+    <meta property="og:image" content="%SITE_URL%/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Orbyn Recap: your GitHub year in review, one square for each day" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="About Orbyn Recap: a free GitHub year in review" />
+    <meta name="twitter:description" content="How Orbyn Recap works: what your GitHub year in review shows, how to compare two people, the Guess your year game, and what happens to your data." />
+    <meta name="twitter:image" content="%SITE_URL%/og.png" />
+    <meta name="theme-color" content="#f9f9f9" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" href="/brand/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <script>
+      try {
+        var t = localStorage.getItem("orbyn-recap-theme");
+        if (t !== "light" && t !== "dark" && t !== "dim") t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        document.documentElement.dataset.theme = t;
+      } catch (e) {
+        if (matchMedia("(prefers-color-scheme: dark)").matches) document.documentElement.dataset.theme = "dark";
+      }
+    </script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+          { "@type": "Question", "name": "What is Orbyn Recap?", "acceptedAnswer": { "@type": "Answer", "text": "Orbyn Recap is a free GitHub year in review. It turns a GitHub user's public activity for one year into a short animated story, with no sign-in." } },
+          { "@type": "Question", "name": "What does my GitHub year in review show?", "acceptedAnswer": { "@type": "Answer", "text": "Your total contributions on a calendar of every day, your busiest weekday and month, your longest streak, your top languages, your pull requests, reviews and issues, the repositories that got most of your commits, and one word for your year." } },
+          { "@type": "Question", "name": "How do I see my GitHub year in review?", "acceptedAnswer": { "@type": "Answer", "text": "Type your GitHub username on the Orbyn Recap home page, pick a year and press Launch. You can also open an address like /octocat directly." } },
+          { "@type": "Question", "name": "Can I compare two GitHub users?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. Choose Compare two people under the username field, or open /compare/first/second. Both years are drawn side by side on one scale." } },
+          { "@type": "Question", "name": "What is Guess your year?", "acceptedAnswer": { "@type": "Answer", "text": "A game version of the story. Before a scene shows a fact, such as your busiest month or your longest streak, you guess it and score up to 100 points a round." } },
+          { "@type": "Question", "name": "Which years can I see?", "acceptedAnswer": { "@type": "Answer", "text": "The form offers this year and the five before it. Any year from 2008 works by adding ?year= to the address, for example /octocat?year=2015." } },
+          { "@type": "Question", "name": "Is my data stored?", "acceptedAnswer": { "@type": "Answer", "text": "There is no database of people or recaps. Orbyn Recap reads public GitHub data when you ask for it, and the CDN keeps a copy for up to a day. Private repository names are never shown." } },
+          { "@type": "Question", "name": "Is Orbyn Recap free?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. There is no account, no sign-in and no payment." } }
+        ]
+      }
+    </script>
+  </head>
+  <body>
+    <div id="app" class="about-app">
+      <div class="page about-page">
+        <div id="nav-slot"></div>
+        <main class="about">
+          <h1>Orbyn Recap: a free GitHub year in review</h1>
+          <p class="about-lead">Orbyn Recap turns a GitHub user's public activity for one year into a short animated story. Every square is one day. There's no sign-in and it's free.</p>
+          <p><a class="btn btn-accent about-cta" href="/">See your year on GitHub</a></p>
+
+          <h2>What is Orbyn Recap?</h2>
+          <p>Orbyn Recap is a free GitHub year in review. It turns a GitHub user's public activity for one year into a short animated story, with no sign-in.</p>
+
+          <h2>What does my GitHub year in review show?</h2>
+          <p>Your total contributions on a calendar of every day, your busiest weekday and month, your longest streak, your top languages, your pull requests, reviews and issues, the repositories that got most of your commits, and one word for your year.</p>
+          <p>At the end you can save a poster of your year as an image in four formats (post, story, square and wide), copy a link to it, or post it to X, LinkedIn, Bluesky or Threads.</p>
+
+          <h2>How do I see my GitHub year in review?</h2>
+          <p>Type your GitHub username on the <a href="/">Orbyn Recap home page</a>, pick a year and press Launch. You can also open an address like <code>/octocat</code> directly.</p>
+
+          <h2>Can I compare two GitHub users?</h2>
+          <p>Yes. Choose Compare two people under the username field, or open <code>/compare/first/second</code>. Both years are drawn side by side on one scale.</p>
+
+          <h2>What is Guess your year?</h2>
+          <p>A game version of the story. Before a scene shows a fact, such as your busiest month or your longest streak, you guess it and score up to 100 points a round. Choose Guess first on the home page to play.</p>
+
+          <h2>Which years can I see?</h2>
+          <p>The form offers this year and the five before it. Any year from 2008 works by adding <code>?year=</code> to the address, for example <code>/octocat?year=2015</code>.</p>
+
+          <h2>Is my data stored?</h2>
+          <p>There is no database of people or recaps. Orbyn Recap reads public GitHub data when you ask for it, and the CDN keeps a copy for up to a day. Private repository names are never shown. Private work only counts if you've chosen to show private contributions on your GitHub profile, and then only as a number.</p>
+
+          <h2>Is Orbyn Recap free?</h2>
+          <p>Yes. There is no account, no sign-in and no payment.</p>
+
+          <h2>Who makes it?</h2>
+          <p>Orbyn Recap is made by Orbyn. The source is on <a href="https://github.com/orbyn-dev/orbyn-recap">GitHub</a> under the PolyForm Strict 1.0.0 licence. Questions: <a href="mailto:hello@orbyn.dev">hello@orbyn.dev</a>.</p>
+        </main>
+        <footer class="foot">
+          <span class="caption">Public GitHub data only. Nothing is stored.</span>
+          <span class="foot-links"><a class="link caption" href="/">Home</a><a class="link caption" href="https://github.com/orbyn-dev/orbyn-recap">GitHub</a></span>
+        </footer>
+      </div>
+    </div>
+    <script type="module" src="/src/about.ts"></script>
+  </body>
+</html>

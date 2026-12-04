@@ -426,3 +426,16 @@ A way to watch the story as a game: before a scene reveals a fact, you guess it.
 - **Reduced motion:** the same rounds, with no slider spring or number roll.
 - **Code:** the scoring and the question set are pure functions in `web/src/guess-score.ts` (no DOM), tested in `tests/guess.test.ts`. The cards and the flow live in `web/src/guess.ts`, wired into the story player.
 - **Data:** everything comes from the recap already loaded. Nothing new is sent to the server, and guesses are never sent anywhere.
+
+## Search and sharing
+
+The goal is to be found for "GitHub year in review" searches and quoted correctly by AI answers. Crawlers and people get the same pages.
+
+- **One address:** `SITE_URL` in `lib/seo.ts` is the site's only address. The page function uses it, and Vite writes it into the static pages as `%SITE_URL%`.
+- **Indexed:** the home page, `/about`, and each person's year `/{login}` (with `?year=` for a past year). The sitemap lists only `/` and `/about`. People's pages are found through links.
+- **Not indexed** (`noindex, follow`): comparisons, card pages (canonical to the person's page), unknown paths and people GitHub doesn't know. The last two answer 404 and still show the app. Preview deployments are `noindex, nofollow`, and their robots.txt disallows everything.
+- **Head tags:** every page has one title, a description, a canonical, Open Graph and Twitter tags, and `/og.png` (1200×630). The home page carries `WebApplication` JSON-LD (free, no ratings). `/about` carries `FAQPage` JSON-LD whose questions and answers are the page's own headings and paragraphs, word for word.
+- **First text:** `#app` holds a plain heading and paragraph in the HTML (for a person, the same facts the story shows), which the app replaces when it starts. Crawlers that run no script still read what the page is.
+- **Crawlers:** robots.txt allows all, AI answer crawlers included, and `/llms.txt` summarises the site.
+- **Tab title:** follows the page inside the app with the same wording the server writes.
+- **Phone keyboard:** while it is up, the page fits the visible part of the window. The landing keeps just the nav and the form, so the field and its suggestions are never under the keyboard. Username fields are search fields, so phones don't offer saved passwords.

@@ -114,6 +114,11 @@ button { cursor: pointer; }
 .nav-right { display: flex; align-items: center; gap: 4px; }
 .nav-gh { border-radius: 999px; }
 @media (prefers-reduced-motion: reduce) { .nav { transition: none; } }
+.foot-links { display: inline-flex; gap: 16px; }
+/* The first paint before the app starts: the same words a crawler reads, set quietly in the middle. */
+.pre { max-width: 40rem; margin: 28vh auto 0; padding: 0 16px; text-align: center; color: var(--th-text-body); }
+.pre h1 { margin: 0 0 16px; color: var(--th-text-heading); font-weight: 500; font-size: clamp(32px, 6vw, 56px); line-height: 1.05; letter-spacing: -0.03em; }
+.pre a { color: var(--th-text-body); }
 .foot {
   display: flex; flex: none; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px;
   padding: 12px 0 calc(12px + env(safe-area-inset-bottom));
@@ -138,7 +143,7 @@ button { cursor: pointer; }
 }
 /* One ring on focus: the border is for rest only. */
 .input-wrap:focus-within { border-color: transparent; background: var(--th-input-bg-focus); outline: 2px solid var(--th-text-title); outline-offset: 2px; }
-.input-wrap input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: none; color: var(--th-input-text); font-size: 16px; }
+.input-wrap input { flex: 1; min-width: 0; height: 100%; border: 0; border-radius: 0; outline: 0; background: none; -webkit-appearance: none; appearance: none; color: var(--th-input-text); font-size: 16px; }
 .input-wrap input::placeholder { color: var(--th-input-placeholder); }
 .at { color: var(--th-text-muted); }
 .input-wrap { position: relative; }
@@ -293,7 +298,7 @@ html.doc-scroll .studio-panel { overflow: visible; min-height: auto; }
   .land .form-msg:empty { min-height: 0; }
   .land-actions { gap: 10px; }
   /* GitHub is already in the nav bar: the footer keeps to one line. */
-  .foot .link { display: none; }
+  .foot .foot-gh { display: none; }
   /* The caption line under the field costs a row: the gaps give it back. */
   .land { gap: clamp(16px, 3vh, 28px); }
   .slot-fit.slot-annotated { margin: 52px 0 32px; }
@@ -301,6 +306,11 @@ html.doc-scroll .studio-panel { overflow: visible; min-height: auto; }
 @media (max-height: 700px) {
   .land { gap: 16px; }
 }
+/* The on-screen keyboard is up: the page fills only the visible part, and the landing keeps just the form. */
+html.kb-open #app { position: fixed; left: 0; right: 0; top: var(--vvt, 0); height: var(--vvh, 100dvh); }
+html.kb-open .land { justify-content: flex-start; padding-top: 8px; }
+html.kb-open .landing-title, html.kb-open .landing-slot, html.kb-open .foot, html.kb-open .land-more { display: none; }
+input[type="search"]::-webkit-search-cancel-button, input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; appearance: none; }
 /* Short screens (a phone on its side): a tighter bar and headline, so the calendar keeps its room. */
 @media (max-height: 500px) {
   .top { margin: 8px 0 8px; }
@@ -452,3 +462,16 @@ html.doc-scroll .studio-panel { overflow: visible; min-height: auto; }
 .guess-score-text { margin: 0; color: var(--th-text-heading); font-weight: 500; font-size: 16px; }
 .guess-squares { display: inline-flex; gap: 6px; }
 .guess-sq { width: 16px; height: 16px; border: 1px solid var(--th-on-20); border-radius: 4px; background: color-mix(in srgb, var(--cell-ink) calc(var(--p, 0) * 100%), transparent); }
+.guess-choices:focus { outline: none; }
+.guess-choices:focus-visible { outline: 2px solid var(--th-focus-ring, var(--th-text-title)); outline-offset: 6px; border-radius: var(--radius); }
+
+/* About: one readable column of questions and answers. The document scrolls (html.doc-scroll). */
+.about { position: relative; z-index: 1; max-width: 42rem; margin: 24px auto 64px; color: var(--th-text-body); font-size: 17px; line-height: 1.6; }
+.about h1 { margin: 24px 0 16px; color: var(--th-text-heading); font-weight: 500; font-size: clamp(34px, 6vw, 56px); line-height: 1.05; letter-spacing: -0.03em; text-wrap: balance; }
+.about h2 { margin: 40px 0 8px; color: var(--th-text-heading); font-weight: 500; font-size: 22px; line-height: 1.25; letter-spacing: -0.01em; }
+.about p { margin: 0 0 12px; }
+.about a:not(.btn) { color: var(--th-text-title); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--th-on-30); }
+.about code { font: 400 0.9em/1 var(--font-mono); padding: 2px 6px; border-radius: 6px; background: var(--th-on-06); }
+.about-lead { font-size: 19px; color: var(--th-text-body); }
+.about-cta { display: inline-flex; margin-top: 8px; text-decoration: none; }
+html.doc-scroll .about-page { height: auto; min-height: 100dvh; }

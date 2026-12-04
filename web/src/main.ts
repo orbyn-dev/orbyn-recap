@@ -23,6 +23,23 @@ const ambientField = startAmbient();
 if (new URLSearchParams(location.search).has("ambient-cost")) (window as unknown as { __ambient: unknown }).__ambient = ambientField;
 
 const app = document.getElementById("app")!;
+
+// Phones: while the on-screen keyboard is up, the page lives in the visible part of the window,
+// so the field being typed in (and its suggestions) are never under the keyboard.
+const vv = window.visualViewport;
+if (vv) {
+  const root = document.documentElement;
+  const sync = () => {
+    const open = vv.height < window.innerHeight - 120 && document.activeElement instanceof HTMLInputElement;
+    root.classList.toggle("kb-open", open);
+    root.style.setProperty("--vvh", `${Math.round(vv.height)}px`);
+    root.style.setProperty("--vvt", `${Math.round(vv.offsetTop)}px`);
+  };
+  vv.addEventListener("resize", sync);
+  vv.addEventListener("scroll", sync);
+  document.addEventListener("focusin", () => setTimeout(sync, 50));
+  document.addEventListener("focusout", () => setTimeout(sync, 50));
+}
 // One cell for each day of a leap year; a common year leaves one cell unused.
 const field = new Field(document.getElementById("field") as HTMLCanvasElement, 366);
 onTheme(() => field.readPalette());
@@ -129,7 +146,12 @@ function footer(): HTMLElement {
     "footer",
     { class: "foot" },
     h("span", { class: "caption", text: "Public GitHub data only. Nothing is stored." }),
-    h("a", { class: "link caption", attrs: { href: REPO_URL }, text: "GitHub" }),
+    h(
+      "span",
+      { class: "foot-links" },
+      h("a", { class: "link caption", attrs: { href: "/about" }, text: "About" }),
+      h("a", { class: "link caption foot-gh", attrs: { href: REPO_URL }, text: "GitHub" }),
+    ),
   );
 }
 
@@ -197,6 +219,8 @@ function home(prefill = "", error = "", pickedYear: number | null = null, missin
   teardown = mine;
   // The hero shows this year's calendar empty, every cell a ghost, with the idle shimmer. It is nobody's data.
   const targets = () => {
+    // Typing on a phone hides the calendar (see .kb-open): its cells give way instead of collapsing to a corner.
+    if (getComputedStyle(slot).display === "none") return [];
     const blank = blankYear(thisYear);
     // The calendar takes the room the words and the form leave (two half-years on phones), so the page never overflows.
     const hv = fitCalendar(slot, blank);
@@ -304,6 +328,7 @@ async function start(route: Route) {
     stopFollow();
     ambient.loading(false);
     ambient.years([recap]);
+    pageTitle(`${recap.name && recap.name !== recap.login ? `${recap.name} (@${recap.login})` : `@${recap.login}`}: ${recap.year} on GitHub`);
     document.title = `${recap.name ?? recap.login} · ${recap.year} · Orbyn Recap`;
     const leaveToHome = () => {
       history.pushState(null, "", "/");
@@ -337,10 +362,17 @@ const compareHost = {
   },
 };
 
+/** The tab's title as the app moves between pages; the same wording the server writes for a fresh load (lib/seo.ts). */
+const HOME_TITLE = "Orbyn Recap: your GitHub year in review, animated";
+const pageTitle = (text: string) => (document.title = `${text} · Orbyn Recap`);
+
 function go() {
   const r = parseRoute();
-  if (r === "home") home();
-  else if ("a" in r) {
+  if (r === "home") {
+    document.title = HOME_TITLE;
+    home();
+  } else if ("a" in r) {
+    pageTitle(r.b ? `@${r.a} and @${r.b}: ${r.year ?? thisYear} on GitHub, side by side` : `Compare @${r.a} on GitHub`);
     leave();
     teardown = showCompare(r, compareHost);
   } else void start(r);
