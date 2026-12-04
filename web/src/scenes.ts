@@ -6,6 +6,7 @@
 import { isSample, type Recap } from "./api";
 import { MONTHS, MONTHS_LONG, MOTION, WEEKDAYS, countUp, fmt, plural, reduced, h, odometer, prettyDate, rise, riseAll } from "./anim";
 import { DEFAULT_VIEW, type Field, type Target } from "./field";
+import { avatarEl, avatarNow, levelsFromImage } from "./avatar";
 import { attachDepthControls } from "./depth-controls";
 import * as langRows from "./lang-rows";
 import * as layout from "./layouts";
@@ -92,28 +93,54 @@ function leader(layer: HTMLElement, x: number, yFrom: number, yTo: number) {
 const empty = (r: Recap) => r.totals.contributions === 0;
 const AXIS_GAP = 8;
 
-function hello(r: Recap): Scene {
+/** How long the face holds before the days leave it for the month grids. */
+const FACE_HOLD_MS = 1400;
+const FACE_N = 19;
+
+function hello(r: Recap, field: Field): Scene {
   const e = eyebrow(isSample(r) ? `Sample data · ${r.year}` : `@${r.login} · ${r.year} on GitHub`);
   const title = h("h1", { class: "display", text: r.name ?? `@${r.login}` });
+  const pic = avatarEl(r, 88);
+  pic.classList.add("avatar-hello");
+  const who = h("div", { class: "hello-name" }, pic, title);
   const s = slot("Twelve month grids like a wall calendar, one square for each day, shaded by how busy it was", "slot-fill");
   const c = caption("Every square is one day of your year. The stronger the square, the busier the day.");
   const marks = marksLayer();
+  // The face first, drawn in the days, when the picture is ready and motion is allowed.
+  const img = avatarNow(r);
+  const face = !reduced() && img !== undefined ? levelsFromImage(img, r, FACE_N) : null;
+  let phase: "face" | "months" = face ? "face" : "months";
+  const el = section("hello", "Hello", e, who, s, c, marks);
+  const months = () => layout.monthGrids(r, boxOf(s)).targets;
+  if (face) pic.style.opacity = "0";
   return {
     id: "hello",
     label: "Hello",
-    duration: 5600,
-    spread: MOTION.spread.hello,
-    el: section("hello", "Hello", e, title, s, c, marks),
-    targets: () => layout.monthGrids(r, boxOf(s)).targets,
+    duration: face ? 5600 + FACE_HOLD_MS : 5600,
+    spread: phase === "face" ? 520 : MOTION.spread.hello,
+    el,
+    targets: () => (phase === "face" ? layout.portrait(face!, FACE_N, boxOf(s), r.calendar.length) : months()),
     place() {
       marks.replaceChildren();
+      if (phase === "face") return;
       for (const b of layout.monthGrids(r, boxOf(s)).blocks) mark(marks, MONTHS[b.month]!, b.x, b.y + 2, { anchor: "l" });
     },
     play() {
       rise(e, 0);
       rise(title, 90, MOTION.text.titleRise);
       rise(c, 200);
-      rise(marks, 300);
+      if (!face) return void rise(marks, 300);
+      marks.style.opacity = "0";
+      window.setTimeout(() => {
+        if (!el.isConnected || el.classList.contains("leaving")) return;
+        phase = "months";
+        field.to(months(), { spread: MOTION.spread.hello });
+        this.place?.();
+        pic.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 420, fill: "both" });
+        pic.style.opacity = "";
+        marks.style.opacity = "";
+        rise(marks, 200);
+      }, FACE_HOLD_MS);
     },
   };
 }
@@ -399,5 +426,5 @@ function persona(r: Recap): Scene {
 }
 
 export function sceneFactories(r: Recap, field: Field): (() => Scene)[] {
-  return [hello, total, (x: Recap) => depth(x, field), weekdays, months, streak, languages, together, repositories, persona].map((make) => () => make(r));
+  return [(x: Recap) => hello(x, field), total, (x: Recap) => depth(x, field), weekdays, months, streak, languages, together, repositories, persona].map((make) => () => make(r));
 }

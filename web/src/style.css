@@ -271,3 +271,6 @@ button { cursor: pointer; }
   .lang-end .tag { order: 2; }
 }
 .ping { position: absolute; border: 1px solid var(--hl); border-radius: 3px; opacity: 0; pointer-events: none; transform: translate(-50%, -50%); }
+.loader-who { display: flex; align-items: center; justify-content: center; gap: 12px; }
+.hello-name { display: flex; align-items: center; gap: clamp(16px, 2.4vw, 28px); min-width: 0; }
+@media (max-width: 640px) { .avatar-hello { --s: 64px !important; } }

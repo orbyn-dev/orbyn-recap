@@ -494,3 +494,23 @@ export function depthTargets(y: Year & { busiest_day?: Day | null }, box: Box, o
     };
   });
 }
+
+/**
+ * The person's face as a square grid of day cells, `n` across. `lv` is n×n ink levels; days
+ * beyond n×n wait as ghosts in a row below. Spare cells never hide, so the count stays whole.
+ */
+export function portrait(lv: number[], n: number, box: Box, cells: number): Target[] {
+  const pitch = Math.max(1, Math.min(box.w / n, box.h / (n + 1), MAX_PITCH));
+  const ox = box.x + (box.w - pitch * n) / 2 + pitch / 2;
+  const oy = box.y + (box.h - pitch * (n + 1)) / 2 + pitch / 2;
+  return Array.from({ length: cells }, (_, k): Target => {
+    const inGrid = k < n * n;
+    return {
+      x: ox + (inGrid ? k % n : k - n * n) * pitch,
+      y: oy + (inGrid ? Math.floor(k / n) : n) * pitch,
+      w: pitch * 0.8,
+      h: pitch * 0.8,
+      tone: inGrid ? levelTone(lv[k] ?? 0) : { ghost: true },
+    };
+  });
+}

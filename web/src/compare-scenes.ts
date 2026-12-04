@@ -72,8 +72,8 @@ function faceoff(p: Pair): CompareScene {
   const sets = h(
     "div",
     { class: "set-pair" },
-    h("div", { class: "set-col" }, h("div", { class: "cmp-row" }, tag("a", p.a)), sa),
-    h("div", { class: "set-col" }, h("div", { class: "cmp-row" }, tag("b", p.b)), sb),
+    h("div", { class: "set-col" }, h("div", { class: "cmp-row cmp-head" }, avatarEl(p.a, 64), tag("a", p.a)), sa),
+    h("div", { class: "set-col" }, h("div", { class: "cmp-row cmp-head" }, avatarEl(p.b, 64), tag("b", p.b)), sb),
   );
   const c = h("p", { class: "caption", text: "Every square is one day, shaded on one scale." });
   const marks = marksLayer();

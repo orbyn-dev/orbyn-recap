@@ -3,7 +3,8 @@ import "@fontsource/jetbrains-mono/400.css";
 import "./tokens.css";
 import "./style.css";
 
-import { ERROR_COPY, RecapError, isLogin, loadRecap, nameOf, serverYear, type Recap } from "./api";
+import { ERROR_COPY, RecapError, SAMPLE_LOGIN, isLogin, loadRecap, nameOf, serverYear, type Recap } from "./api";
+import { avatarEl, loadAvatar } from "./avatar";
 import { h, reduced, rise, riseAll } from "./anim";
 import { Field, type Target } from "./field";
 import { icon } from "./icons";
@@ -201,7 +202,8 @@ function loader(route: Route): { el: HTMLElement; slot: HTMLElement } {
   const who = route.login ? `@${route.login}` : "sample data";
   const slot = h("div", { class: "slot loader-slot", attrs: { "aria-hidden": "true" } });
   const text = h("p", { class: "lede loader-line", text: `Reading ${route.year ?? thisYear} for ${who}` });
-  const el = h("div", { class: "page" }, header(false), h("main", { class: "loading", attrs: { role: "status" } }, slot, text), footer());
+  const line = h("div", { class: "loader-who" }, avatarEl({ login: route.login ?? SAMPLE_LOGIN }, 40), text);
+  const el = h("div", { class: "page" }, header(false), h("main", { class: "loading", attrs: { role: "status" } }, slot, line), footer());
   return { el, slot };
 }
 
@@ -237,7 +239,8 @@ async function start(route: Route) {
   pending = ctl;
   const screen = loader(route);
   app.replaceChildren(screen.el);
-  rise(screen.el.querySelector(".loader-line")!, 0);
+  rise(screen.el.querySelector(".loader-who")!, 0);
+  if (route.login) void loadAvatar({ login: route.login }); // the face is drawn in days, so it should be ready first
   const targets = () => line(field.size, boxOf(screen.slot));
   field.to(targets(), { spread: 400 });
   field.shimmer(true);
@@ -247,6 +250,9 @@ async function start(route: Route) {
   try {
     // Hold the loader long enough that the row of days reads as a moment, not a flicker.
     const [recap] = await Promise.all([loadRecap(route.login, route.year, ctl.signal), new Promise((r) => setTimeout(r, MIN_LOADER_MS))]);
+    if (ctl.signal.aborted) return;
+    // Give the picture a moment more: the story opens with the face drawn in days.
+    await Promise.race([loadAvatar(recap), new Promise((r) => setTimeout(r, 1200))]);
     if (ctl.signal.aborted) return;
     stopFollow();
     document.title = `${recap.name ?? recap.login} · ${recap.year} · Orbyn Recap`;

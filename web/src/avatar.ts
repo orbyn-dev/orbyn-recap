@@ -56,11 +56,10 @@ export function avatarEl(who: Who, size: number): HTMLElement {
 
 /**
  * The face as a square grid of ink levels, 0 (ghost) to 4, from the picture's tones, or the
- * monogram's shape when there is none. The ink follows the theme: darker pixels are ink on
+ * monogram's shape when `img` is null. The ink follows the theme: darker pixels are ink on
  * the light theme, brighter ones on the dark themes, so the face reads as itself.
  */
-export async function faceLevels(who: Who, n = 19): Promise<number[]> {
-  const img = await loadAvatar(who, 256);
+export function levelsFromImage(img: HTMLImageElement | null, who: Who, n = 19): number[] {
   const c = document.createElement("canvas");
   c.width = c.height = n;
   const ctx = c.getContext("2d", { willReadFrequently: true });
@@ -81,16 +80,21 @@ export async function faceLevels(who: Who, n = 19): Promise<number[]> {
     order.forEach(([, i], k) => (out[i] = Math.min(4, Math.floor((k / order.length) * 5))));
     return out;
   }
-  ctx.clearRect(0, 0, n, n);
   ctx.fillStyle = "#000";
   ctx.textAlign = "center";
   ctx.textBaseline = "alphabetic";
   ctx.font = `600 ${Math.round(n * 1.05)}px ${getComputedStyle(document.body).fontFamily}`;
-  const m = ctx.measureText(monogramOf(who));
-  ctx.fillText(monogramOf(who), n / 2, n / 2 + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2);
+  const letter = monogramOf(who);
+  const m = ctx.measureText(letter);
+  ctx.fillText(letter, n / 2, n / 2 + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2);
   const px = ctx.getImageData(0, 0, n, n).data;
   return Array.from({ length: n * n }, (_, i) => {
     const a = px[i * 4 + 3]! / 255;
     return a < 0.15 ? 0 : Math.min(4, 1 + Math.floor(a * 4));
   });
+}
+
+/** The face for a person, waiting for the picture if it has not loaded. */
+export async function faceLevels(who: Who, n = 19): Promise<number[]> {
+  return levelsFromImage(await loadAvatar(who, 256), who, n);
 }
