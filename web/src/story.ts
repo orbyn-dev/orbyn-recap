@@ -6,6 +6,7 @@ import { ambient } from "./ambient";
 import { dwellFor, fadeOut, fitHeadline, h, reduced } from "./anim";
 import type { Field } from "./field";
 import { icon } from "./icons";
+import { markEl } from "./nav";
 import { themeButton } from "./theme";
 import { sceneFactories, type Scene } from "./scenes";
 import { summaryScene } from "./summary";
@@ -53,7 +54,9 @@ export function playScenes(root: HTMLElement, { field, labels, onExit, scenes }:
   const pauseBtn = h("button", { class: "icon-btn", attrs: { type: "button", "aria-label": "Pause" } });
   const closeBtn = h("button", { class: "icon-btn", attrs: { type: "button", "aria-label": "Close story" } });
   closeBtn.append(icon("close"));
-  const top = h("div", { class: "story-top" }, bar, h("div", { class: "story-bar" }, themeButton(), pauseBtn, closeBtn));
+  // The mark is a home link that leaves the story, the same as close.
+  const homeLink = h("a", { class: "icon-btn story-home", attrs: { href: "/", "aria-label": "Orbyn Recap home" } }, markEl());
+  const top = h("div", { class: "story-top" }, bar, h("div", { class: "story-bar" }, homeLink, h("span", { class: "story-tools" }, themeButton(), pauseBtn, closeBtn)));
   const story = h("div", { class: "story" }, top, stage);
   root.replaceChildren(story);
 
@@ -167,6 +170,11 @@ export function playScenes(root: HTMLElement, { field, labels, onExit, scenes }:
   });
   pauseBtn.addEventListener("click", () => setPaused(!paused));
   closeBtn.addEventListener("click", onExit);
+  homeLink.addEventListener("click", (e) => {
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    onExit();
+  });
 
   const onKey = (e: KeyboardEvent) => {
     // A control that takes keys itself keeps them: arrows in a field, Esc in a form, and so on.

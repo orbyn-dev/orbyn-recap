@@ -3,7 +3,7 @@ import "@fontsource/jetbrains-mono/400.css";
 import "./tokens.css";
 import "./style.css";
 
-import { ERROR_COPY, RecapError, SAMPLE_LOGIN, isLogin, loadRecap, nameOf, serverYear, type Recap } from "./api";
+import { ERROR_COPY, RecapError, SAMPLE_LOGIN, isLogin, isSample, loadRecap, nameOf, serverYear, type Recap } from "./api";
 import { avatarEl, loadAvatar } from "./avatar";
 import { MOTION, h, reduced, rise, riseAll } from "./anim";
 import { Field, type Target } from "./field";
@@ -13,7 +13,8 @@ import { compareControl, compareUrl, parseCompare, showCompare, type CompareRout
 import { playStory } from "./story";
 import { ambient, startAmbient } from "./ambient";
 import { finalView, type FinalView } from "./summary";
-import { initTheme, onTheme, themeButton } from "./theme";
+import { initTheme, onTheme } from "./theme";
+import { REPO_URL, onNavigate, siteNav, type NavPage } from "./nav";
 
 initTheme();
 const ambientField = startAmbient();
@@ -100,9 +101,9 @@ function follow(slotEl: Element, targets: () => Target[]): () => void {
   return () => watch.disconnect();
 }
 
-/** The wordmark, and the theme switch on the pages that have one. */
-function header(withSwitch: boolean): HTMLElement {
-  return h("header", { class: "top" }, h("span", { class: "wordmark", text: "Orbyn Recap" }), ...(withSwitch ? [themeButton()] : []));
+/** The nav bar every page but the running story carries. */
+function header(current?: NavPage): HTMLElement {
+  return siteNav(current);
 }
 
 function footer(): HTMLElement {
@@ -110,7 +111,7 @@ function footer(): HTMLElement {
     "footer",
     { class: "foot" },
     h("span", { class: "caption", text: "Public GitHub data only. Nothing is stored." }),
-    h("a", { class: "link caption", attrs: { href: "https://github.com/orbyn-dev" }, text: "GitHub" }),
+    h("a", { class: "link caption", attrs: { href: REPO_URL }, text: "GitHub" }),
   );
 }
 
@@ -118,6 +119,8 @@ function home(prefill = "", error = "", kind = "", pickedYear: number | null = n
   leave();
   const years = () => Array.from({ length: 6 }, (_, i) => thisYear - i);
 
+  // The nav bar's Compare link opens this page with the second name ready and the first one focused.
+  const asCompare = new URLSearchParams(location.search).has("compare");
   const title = h("h1", { class: "display landing-title", text: "Your year on GitHub, one day at a time." });
   const slot = h("div", { class: "slot slot-calendar landing-slot", attrs: { role: "img", "aria-label": "A sample year of contributions, one square for each day" } });
   const input = h("input", {
@@ -164,8 +167,12 @@ function home(prefill = "", error = "", kind = "", pickedYear: number | null = n
   const compare = compareControl(form, input, launch);
   more.append(h("span", { class: "dot-sep", attrs: { "aria-hidden": "true" }, text: "·" }), compare.button);
 
-  app.replaceChildren(h("div", { class: "page" }, header(true), h("main", { class: "land" }, title, slot, h("div", { class: "land-actions" }, form, msg, watchSample, more)), footer()));
+  app.replaceChildren(h("div", { class: "page" }, header(asCompare ? "compare" : undefined), h("main", { class: "land" }, title, slot, h("div", { class: "land-actions" }, form, msg, watchSample, more)), footer()));
 
+  if (asCompare) {
+    compare.button.click();
+    input.focus({ preventScroll: true });
+  }
   riseAll([title, form, msg, more], 0, 80);
   const openSample = () => {
     history.pushState(null, "", "/sample");
@@ -219,7 +226,7 @@ function loader(route: Route): { el: HTMLElement; slot: HTMLElement } {
   const slot = h("div", { class: "slot loader-slot", attrs: { "aria-hidden": "true" } });
   const text = h("p", { class: "lede loader-line", text: `Reading ${route.year ?? thisYear} for ${who}` });
   const line = h("div", { class: "loader-who" }, avatarEl({ login: route.login ?? SAMPLE_LOGIN }, 40), text);
-  const el = h("div", { class: "page" }, header(false), h("main", { class: "loading", attrs: { role: "status" } }, slot, line), footer());
+  const el = h("div", { class: "page" }, header(), h("main", { class: "loading", attrs: { role: "status" } }, slot, line), footer());
   return { el, slot };
 }
 
@@ -246,7 +253,7 @@ function card(recap: Recap, route: Route, onExit: () => void): () => void {
       onChoice: (template, format) => history.replaceState(null, "", urlFor({ ...route, template, format: format.id })),
     },
   );
-  app.replaceChildren(h("div", { class: "page" }, header(true), h("main", { class: "card-main" }, view.el), footer()));
+  app.replaceChildren(h("div", { class: "page" }, header(isSample(recap) ? "sample" : undefined), h("main", { class: "card-main" }, view.el), footer()));
   field.shimmer(false);
   view.play();
   field.to(view.targets(), { spread: 520 });
@@ -322,5 +329,6 @@ function go() {
   } else void start(r);
 }
 
+onNavigate((url) => compareHost.go(url));
 window.addEventListener("popstate", go);
 go();

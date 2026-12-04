@@ -48,6 +48,10 @@ export const MOTION = {
   scanBand: [0.16, 0.28, 0.42, 0.56, 0.42, 0.28, 0.16],
   scanFadeMs: 330,
   errorFadeMs: 150,
+  /** The nav bar fades in over 330ms and tightens to 48px over 200ms past 80px of scroll. */
+  navFadeMs: 330,
+  navTightenMs: 200,
+  navTightenAt: 80,
   /** No transition takes longer than the longest start delay plus the spring settling, about 1.1s. */
   maxSpread: 600,
 } as const;

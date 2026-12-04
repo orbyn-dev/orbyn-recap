@@ -10,6 +10,7 @@ export const ICONS = {
   sun: wrap('<circle cx="8" cy="8" r="2.8"/><path d="M8 1.8v1.5M8 12.7v1.5M1.8 8h1.5M12.7 8h1.5M3.6 3.6l1 1M11.4 11.4l1 1M3.6 12.4l1-1M11.4 4.6l1-1"/>'),
   moon: wrap('<path d="M13.2 9.6A5.6 5.6 0 0 1 6.4 2.8a5.6 5.6 0 1 0 6.8 6.8Z"/>'),
   half: wrap('<circle cx="8" cy="8" r="5.6"/><path d="M8 2.4a5.6 5.6 0 0 1 0 11.2Z" fill="currentColor"/>'),
+  menu: wrap('<path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11"/>'),
   alert: wrap('<circle cx="8" cy="8" r="6"/><path d="M8 4.8v3.6M8 11h.01"/>'),
 } as const;
 
