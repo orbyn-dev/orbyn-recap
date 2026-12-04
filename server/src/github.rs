@@ -3,11 +3,12 @@
 use serde::Deserialize;
 use serde_json::json;
 
-const ENDPOINT: &str = "https://api.github.com/graphql";
+/// The public GraphQL endpoint, used unless `GITHUB_API_URL` says otherwise.
+pub const DEFAULT_ENDPOINT: &str = "https://api.github.com/graphql";
 /// Star history pages read at most (100 stars each).
 const MAX_STAR_PAGES: usize = 10;
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub enum FetchError {
     NotFound,
     RateLimited,
@@ -28,6 +29,7 @@ impl std::fmt::Display for FetchError {
 pub struct GitHub {
     http: reqwest::Client,
     token: String,
+    endpoint: String,
 }
 
 #[derive(Debug, Deserialize)]
@@ -200,13 +202,17 @@ struct PageInfo {
 }
 
 impl GitHub {
-    pub fn new(token: String) -> Self {
+    pub fn new(token: String, endpoint: String) -> Self {
         let http = reqwest::Client::builder()
             .user_agent("orbyn-recap")
             .timeout(std::time::Duration::from_secs(20))
             .build()
             .expect("HTTP client builds with static settings");
-        Self { http, token }
+        Self {
+            http,
+            token,
+            endpoint,
+        }
     }
 
     async fn query<T: serde::de::DeserializeOwned>(
@@ -216,7 +222,7 @@ impl GitHub {
     ) -> Result<T, FetchError> {
         let response = self
             .http
-            .post(ENDPOINT)
+            .post(&self.endpoint)
             .bearer_auth(&self.token)
             .json(&json!({ "query": query, "variables": variables }))
             .send()

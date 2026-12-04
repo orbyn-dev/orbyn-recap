@@ -1,0 +1,11 @@
+.git
+.github
+.env
+.env.*
+.DS_Store
+docs
+scripts
+server/target
+server/tests
+web/node_modules
+web/dist
