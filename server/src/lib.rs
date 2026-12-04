@@ -1,10 +1,13 @@
 //! Orbyn Recap server: the HTTP app, split from `main.rs` so tests can run the
 //! real router against a fake GitHub.
 
+mod avatar;
+mod flight;
 mod github;
 mod limit;
 mod recap;
 
+use avatar::Avatars;
 use axum::{
     Json, Router,
     extract::{ConnectInfo, Path, Query, Request, State},
@@ -13,6 +16,7 @@ use axum::{
     response::{IntoResponse, Response},
     routing::get,
 };
+use flight::Flights;
 use github::{FetchError, GitHub};
 use limit::RateLimiter;
 use recap::Recap;
@@ -24,7 +28,6 @@ use std::{
     sync::{Arc, Mutex},
     time::{Duration, Instant},
 };
-use tokio::sync::watch;
 use tower_http::{
     compression::CompressionLayer,
     services::{ServeDir, ServeFile},
@@ -44,6 +47,10 @@ pub struct Config {
     /// Without a token only the sample recap works.
     pub github_token: Option<String>,
     pub github_api_url: String,
+    /// Where profile pictures come from: `{url}/{login}.png?size={px}`.
+    pub avatar_base_url: String,
+    /// Total size of cached profile pictures.
+    pub avatar_cache_bytes: usize,
     pub static_dir: String,
     /// How long a recap is served without asking GitHub again.
     pub cache_ttl: Duration,
@@ -60,6 +67,8 @@ impl Default for Config {
         Self {
             github_token: None,
             github_api_url: github::DEFAULT_ENDPOINT.into(),
+            avatar_base_url: avatar::DEFAULT_BASE.into(),
+            avatar_cache_bytes: avatar::DEFAULT_CACHE_BYTES,
             static_dir: "../web/dist".into(),
             cache_ttl: Duration::from_secs(15 * 60),
             rate_limit_burst: 20,
@@ -80,6 +89,11 @@ impl Config {
                 .ok()
                 .filter(|u| !u.trim().is_empty())
                 .unwrap_or(d.github_api_url),
+            avatar_base_url: std::env::var("AVATAR_BASE_URL")
+                .ok()
+                .filter(|u| !u.trim().is_empty())
+                .unwrap_or(d.avatar_base_url),
+            avatar_cache_bytes: d.avatar_cache_bytes,
             static_dir: std::env::var("STATIC_DIR").unwrap_or(d.static_dir),
             cache_ttl: Duration::from_secs(env_number("CACHE_TTL_SECS", d.cache_ttl.as_secs())),
             rate_limit_burst: env_number("RATE_LIMIT_BURST", d.rate_limit_burst),
@@ -103,15 +117,18 @@ fn env_number<T: std::str::FromStr>(name: &str, default: T) -> T {
 type Key = (String, i32);
 type Cache = Mutex<HashMap<Key, (Instant, Arc<Recap>)>>;
 type Outcome = Result<Arc<Recap>, FetchError>;
-/// Listens for the result of a fetch that is already running.
-type Flight = watch::Receiver<Option<Outcome>>;
 
 struct AppState {
     github: Option<GitHub>,
     cache: Cache,
-    inflight: Mutex<HashMap<Key, Flight>>,
-    limiter: RateLimiter,
+    flights: Arc<Flights<Key, Outcome>>,
+    avatars: Arc<Avatars>,
     cache_ttl: Duration,
+}
+
+/// One rate-limit bucket set, shared by the routes it guards.
+struct Gate {
+    limiter: RateLimiter,
     trust_proxy: bool,
 }
 
@@ -189,8 +206,8 @@ async fn cache_control(mut res: Response) -> Response {
     res
 }
 
-async fn rate_limit(State(state): State<Arc<AppState>>, req: Request, next: Next) -> Response {
-    match state.limiter.check(client_ip(&req, state.trust_proxy)) {
+async fn rate_limit(State(gate): State<Arc<Gate>>, req: Request, next: Next) -> Response {
+    match gate.limiter.check(client_ip(&req, gate.trust_proxy)) {
         Ok(()) => next.run(req).await,
         Err(wait) => {
             let mut res = error(
@@ -262,58 +279,17 @@ async fn recap_handler(
 }
 
 /// Fetches a recap, sharing one upstream fetch between all requests for the
-/// same key. The fetch runs in its own task, so a client that disconnects
-/// neither cancels it for the others nor loses the cached result.
+/// same key.
 async fn fetch_shared(state: &Arc<AppState>, key: Key, login: String) -> Outcome {
-    // A fetch task that dies (a panic) closes its channel without a result.
-    // Its entry is already gone, so one more attempt starts a fresh fetch.
-    for _ in 0..2 {
-        let mut flight = {
-            let mut inflight = state.inflight.lock().expect("inflight lock");
-            match inflight.get(&key) {
-                Some(running) => running.clone(),
-                None => {
-                    let (tx, rx) = watch::channel(None);
-                    inflight.insert(key.clone(), rx.clone());
-                    let state = state.clone();
-                    let (key, login) = (key.clone(), login.clone());
-                    tokio::spawn(async move {
-                        // Drops before `tx` on a panic, so waiters never see a stale entry.
-                        let guard = InflightEntry {
-                            state: &state,
-                            key: &key,
-                        };
-                        let outcome = fetch_and_cache(&state, &key, &login).await;
-                        drop(guard);
-                        tx.send_replace(Some(outcome));
-                    });
-                    rx
-                }
-            }
-        };
-        if let Ok(done) = flight.wait_for(Option::is_some).await {
-            return done.clone().expect("waited for a result");
-        }
-    }
-    Err(FetchError::Upstream("fetch task ended early".into()))
-}
-
-/// Removes a key's in-flight entry however the fetch task exits.
-struct InflightEntry<'a> {
-    state: &'a AppState,
-    key: &'a Key,
-}
-
-impl Drop for InflightEntry<'_> {
-    fn drop(&mut self) {
-        // Not `expect`: a poisoned lock must not turn an unwind into an abort.
-        let mut inflight = self
-            .state
-            .inflight
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner());
-        inflight.remove(self.key);
-    }
+    let (s, k) = (state.clone(), key.clone());
+    state
+        .flights
+        .run(key, move || {
+            let (s, k, login) = (s.clone(), k.clone(), login.clone());
+            async move { fetch_and_cache(&s, &k, &login).await }
+        })
+        .await
+        .unwrap_or_else(|| Err(FetchError::Upstream("fetch task ended early".into())))
 }
 
 async fn fetch_and_cache(state: &AppState, key: &Key, login: &str) -> Outcome {
@@ -337,6 +313,28 @@ async fn fetch_and_cache(state: &AppState, key: &Key, login: &str) -> Outcome {
     }
     cache.insert(key.clone(), (Instant::now(), recap.clone()));
     Ok(recap)
+}
+
+#[derive(Deserialize)]
+struct AvatarQuery {
+    s: Option<String>,
+}
+
+async fn avatar_handler(
+    State(state): State<Arc<AppState>>,
+    Path(login): Path<String>,
+    Query(q): Query<AvatarQuery>,
+) -> Response {
+    if !valid_login(&login) {
+        return error(
+            StatusCode::BAD_REQUEST,
+            "That isn't a valid GitHub username.",
+        );
+    }
+    state
+        .avatars
+        .serve(&login, Avatars::size(q.s.as_deref()))
+        .await
 }
 
 fn fetch_error(e: FetchError) -> Response {
@@ -378,20 +376,41 @@ pub fn app(config: Config) -> Router {
             .github_token
             .map(|token| GitHub::new(token, config.github_api_url)),
         cache: Mutex::new(HashMap::new()),
-        inflight: Mutex::new(HashMap::new()),
-        limiter: RateLimiter::new(config.rate_limit_burst, config.rate_limit_per_minute),
+        flights: Flights::new(),
+        avatars: Arc::new(Avatars::new(
+            &config.avatar_base_url,
+            config.avatar_cache_bytes,
+        )),
         cache_ttl: config.cache_ttl,
-        trust_proxy: config.trust_proxy,
     });
+    let gate = |burst: u32, per_minute: u32| {
+        middleware::from_fn_with_state(
+            Arc::new(Gate {
+                limiter: RateLimiter::new(burst, per_minute),
+                trust_proxy: config.trust_proxy,
+            }),
+            rate_limit,
+        )
+    };
 
     let recap_route = Router::new()
         .route("/api/recap/{login}", get(recap_handler))
-        .route_layer(middleware::from_fn_with_state(state.clone(), rate_limit));
+        .route_layer(gate(config.rate_limit_burst, config.rate_limit_per_minute));
+    // A story shows a few pictures and the browser keeps each for a day, so
+    // pictures get their own bucket set, twice as generous: they never spend the
+    // recap allowance.
+    let avatar_route = Router::new()
+        .route("/api/avatar/{login}", get(avatar_handler))
+        .route_layer(gate(
+            config.rate_limit_burst.saturating_mul(2),
+            config.rate_limit_per_minute.saturating_mul(2),
+        ));
 
     let api = Router::new()
         .route("/api/health", get(health))
         .route("/api/demo", get(demo_handler))
         .merge(recap_route)
+        .merge(avatar_route)
         .layer(middleware::map_response(cache_control));
 
     api.fallback_service(ServeDir::new(&config.static_dir).fallback(ServeFile::new(index)))
@@ -402,31 +421,7 @@ pub fn app(config: Config) -> Router {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
-
-    fn bare_state() -> Arc<AppState> {
-        Arc::new(AppState {
-            github: None,
-            cache: Mutex::new(HashMap::new()),
-            inflight: Mutex::new(HashMap::new()),
-            limiter: RateLimiter::new(0, 0),
-            cache_ttl: Duration::ZERO,
-            trust_proxy: false,
-        })
-    }
-
-    /// With no GitHub client the fetch task panics, as a poisoned lock would make it.
-    /// The key must not stay stuck, and callers get an error rather than a hang.
-    #[tokio::test]
-    async fn a_panicking_fetch_leaves_no_inflight_entry() {
-        let state = bare_state();
-        let key = ("octocat".to_string(), 2024);
-        for _ in 0..2 {
-            let out = fetch_shared(&state, key.clone(), "octocat".into()).await;
-            assert!(matches!(out, Err(FetchError::Upstream(_))));
-            assert!(state.inflight.lock().unwrap().is_empty());
-        }
-    }
+    use super::valid_login;
 
     #[test]
     fn logins() {

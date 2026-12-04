@@ -11,6 +11,16 @@
 7. Caching headers: successful answers carry `public, max-age=300`, stale answers `public, max-age=30`, every error `no-store`, so a CDN never keeps a 404 or an outage.
 8. Everything else is the built site, with `index.html` as the fallback so `/{login}` works.
 
+## Profile pictures
+
+`GET /api/avatar/{login}?s=<px>` serves a GitHub avatar from our own origin, so the canvas can read its pixels and the viewer's IP never reaches GitHub.
+
+- The login follows the same rules as a recap. `s` is clamped to 32 to 512 and defaults to 256.
+- The server fetches `{AVATAR_BASE_URL}/{login}.png?size={s}` (github.com by default: the documented avatar URL, 404 for an unknown login, redirecting to the CDN). It follows at most 2 redirects, gives up after 10 seconds and accepts only `image/png`, `image/jpeg`, `image/webp` and `image/gif` up to 1 MB. The client has no credentials, so the GitHub token never reaches it.
+- Success carries the image's content type, `Cache-Control: public, max-age=86400` and `X-Content-Type-Options: nosniff`. No image: 404. Any upstream failure, including a wrong type, an oversize image or too many redirects: 502. Both are `no-store`.
+- Images are cached in memory for 24 hours per login and size, capped at 32 MB in total, oldest out first. Concurrent requests for one key share one upstream fetch, the same mechanism as recaps (`flight.rs`). Failures are not cached.
+- Pictures have their own rate-limit buckets, twice the recap allowance, so loading a story's pictures never spends the recap budget.
+
 ## Rules
 
 - The token stays on the server; it is never logged or returned.

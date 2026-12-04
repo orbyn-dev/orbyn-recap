@@ -36,6 +36,7 @@ For front-end work, run the server as above and `npm run dev` in `web/`, then op
 | --- | --- | --- |
 | `GITHUB_TOKEN` | none | Token for the GitHub GraphQL API. In production, use one with public access only. |
 | `GITHUB_API_URL` | `https://api.github.com/graphql` | GraphQL endpoint. Point it at a fake for tests. |
+| `AVATAR_BASE_URL` | `https://github.com` | Where profile pictures come from: `{url}/{login}.png?size={px}`. Point it at a fake for tests. |
 | `PORT` | `8787` | Port to listen on |
 | `BIND_ALL` | unset | `1` listens on every interface instead of 127.0.0.1 |
 | `STATIC_DIR` | `../web/dist` | Built front end to serve |
