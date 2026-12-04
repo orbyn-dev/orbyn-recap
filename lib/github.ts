@@ -129,6 +129,70 @@ async function query<T>(token: string, q: string, variables: Record<string, unkn
   return envelope.data;
 }
 
+const OWNER_QUERY = `
+query($login: String!) {
+  repositoryOwner(login: $login) {
+    __typename login
+    ... on User { name createdAt }
+  }
+}`;
+
+/** What a login names on GitHub: a person, an organization, or nothing. */
+export type Owner =
+  | { kind: "user"; login: string; name: string | null; createdYear: number }
+  | { kind: "organization" }
+  | { kind: "none" };
+
+interface OwnerData {
+  repositoryOwner: { __typename: string; login: string; name?: string | null; createdAt?: string } | null;
+}
+
+/** One cheap lookup that tells a person from an organization and from a name nobody has. */
+export async function lookupOwner(token: string, login: string): Promise<Owner> {
+  let data: OwnerData;
+  try {
+    data = await query<OwnerData>(token, OWNER_QUERY, { login });
+  } catch (e) {
+    // GraphQL reports an unknown owner as NOT_FOUND on some paths.
+    if (e instanceof FetchError && e.kind === "not_found") return { kind: "none" };
+    throw e;
+  }
+  const owner = data.repositoryOwner;
+  if (!owner) return { kind: "none" };
+  if (owner.__typename !== "User") return { kind: "organization" };
+  const createdYear = Number((owner.createdAt ?? "").slice(0, 4));
+  if (!Number.isInteger(createdYear)) throw new FetchError("upstream", "bad response");
+  return { kind: "user", login: owner.login, name: owner.name ?? null, createdYear };
+}
+
+const SEARCH_QUERY = `
+query($q: String!) {
+  search(query: $q, type: USER, first: 8) {
+    nodes { __typename ... on User { login name } }
+  }
+}`;
+
+export interface Person {
+  login: string;
+  name: string | null;
+}
+
+const MAX_PEOPLE = 6;
+
+/** People matching a search, newest GitHub ranking kept. Organizations are dropped; at most 6 come back. */
+export async function searchPeople(token: string, q: string): Promise<Person[]> {
+  const data = await query<{ search: { nodes: ({ __typename: string; login?: string; name?: string | null } | null)[] } }>(
+    token,
+    SEARCH_QUERY,
+    { q },
+  );
+  const people: Person[] = [];
+  for (const node of data.search.nodes) {
+    if (node?.__typename === "User" && node.login) people.push({ login: node.login, name: node.name ?? null });
+  }
+  return people.slice(0, MAX_PEOPLE);
+}
+
 export async function userYear(token: string, login: string, year: number): Promise<RawUser> {
   const data = await query<{ user: RawUser | null }>(token, RECAP_QUERY, {
     login,

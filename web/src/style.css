@@ -155,6 +155,35 @@ button { cursor: pointer; }
 .input-wrap input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: none; color: var(--th-input-text); font-size: 16px; }
 .input-wrap input::placeholder { color: var(--th-input-placeholder); }
 .at { color: var(--th-text-muted); }
+.input-wrap { position: relative; }
+/* The check line: one fixed-height row under its field, so nothing moves while it changes. It sits in the form's grid. */
+.check-line { display: flex; align-items: center; gap: 8px; height: 24px; margin: 0; padding: 0 4px; min-width: 0; overflow: hidden; color: var(--th-text-body); font-size: 14px; line-height: 20px; text-align: left; white-space: nowrap; }
+.check-line > * { flex: none; }
+.check-line .check-text, .check-line .check-name { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.check-line .check-name { color: var(--th-text-heading); }
+.check-line .check-login { color: var(--th-text-muted); font-size: 13px; }
+.check-line.is-muted { color: var(--th-text-muted); }
+.check-line.is-bad { color: var(--st-danger-fg); }
+.panel-ask { flex-wrap: wrap; }
+.panel-ask .check-line { flex: 1 1 100%; }
+.launcher:not(.is-compare):not(.compare-form) > .line-b { display: none; }
+@media (max-width: 640px) { .launcher > .check-line { grid-column: 1 / -1; } }
+/* The people list: opaque over the page like the nav pill, because the card token is translucent in Dark and Dim. */
+.combo-list {
+  position: absolute; top: calc(100% + 6px); left: 0; right: 0; z-index: 6; display: flex; flex-direction: column; margin: 0; padding: 4px; list-style: none;
+  isolation: isolate; background-color: var(--th-bg-page); border: 1px solid var(--th-bd-default); border-radius: 12px; text-align: left;
+}
+.combo-list::before { content: ""; position: absolute; inset: -1px; z-index: -1; border-radius: inherit; background: var(--th-card-bg); pointer-events: none; }
+.combo-list[hidden] { display: none; }
+/* The form is lifted while its list is open: a rising form is its own layer, and the rows under it must not paint over the list. */
+form:has(.combo-list:not([hidden])) { position: relative; z-index: 6; }
+.combo-row, .combo-empty { display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 10px; border-radius: 8px; color: var(--th-text-muted); font-size: 15px; cursor: pointer; }
+.combo-empty { cursor: default; }
+.combo-row.is-active { background: var(--th-on-06); }
+.combo-row .avatar { flex: none; }
+.combo-name { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.combo-login { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--th-text-muted); font-size: 13px; }
+.combo-row .hit { color: var(--th-text-title); }
 /* The year select: our own 16px chevron in currentColor, the native arrow off. 14px from the edge to the text, 12px from the chevron to the other edge. */
 .select { position: relative; display: flex; min-width: 0; height: var(--control-input); color: var(--th-text-muted); }
 .select .icon { position: absolute; top: 50%; right: 12px; transform: translateY(-50%); pointer-events: none; }
@@ -260,6 +289,8 @@ html.doc-scroll .studio-panel { overflow: visible; min-height: auto; }
   .persona-field { justify-self: stretch; width: 100%; }
   .slot-fit { margin-top: 8px; }
   .landing-slot { aspect-ratio: auto; }
+  /* The caption line under the field costs a row: the gaps give it back. */
+  .land { gap: clamp(16px, 3vh, 28px); }
   .slot-fit.slot-annotated { margin: 52px 0 32px; }
 }
 @media (max-height: 700px) {

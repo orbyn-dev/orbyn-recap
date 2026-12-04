@@ -1,4 +1,4 @@
-import { type ApiError, invalidLogin, invalidYear } from "./errors.js";
+import { type ApiError, invalidLogin, invalidQuery, invalidYear } from "./errors.js";
 
 export const FIRST_YEAR = 2008;
 export const MIN_SIZE = 32;
@@ -8,6 +8,12 @@ export const DEFAULT_SIZE = 256;
 /** GitHub logins: 1 to 39 letters, digits or single hyphens, no leading or trailing hyphen. */
 export function validLogin(login: string): boolean {
   return /^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$/.test(login);
+}
+
+/** The search text: trimmed, 2 to 64 characters. */
+export function parseSearch(raw: string | null): string | ApiError {
+  const q = (raw ?? "").trim();
+  return q.length >= 2 && q.length <= 64 ? q : invalidQuery();
 }
 
 export function parseLogin(raw: string): string | ApiError {

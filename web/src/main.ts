@@ -3,13 +3,14 @@ import "@fontsource/jetbrains-mono/400.css";
 import "./tokens.css";
 import "./style.css";
 
-import { ERROR_COPY, RecapError, isLogin, loadRecap, nameOf, serverYear, type Recap } from "./api";
+import { ERROR_COPY, RecapError, isLogin, loadRecap, serverYear, type Recap } from "./api";
 import { avatarEl, loadAvatar } from "./avatar";
 import { MOTION, h, reduced, rise, riseAll } from "./anim";
 import { Field, type Target } from "./field";
 import { icon } from "./icons";
 import { blankYear, boxOf, calendar, line } from "./layouts";
 import { compareControl, compareUrl, parseCompare, showCompare, type CompareRoute } from "./compare";
+import { PeopleField } from "./people";
 import { playStory } from "./story";
 import { fitCalendarWidth } from "./scenes";
 import { ambient, startAmbient } from "./ambient";
@@ -90,6 +91,8 @@ function follow(slotEl: Element, targets: () => Target[]): () => void {
     last = key;
   });
   watch.observe(slotEl);
+  // The slot also moves when what is around it changes height (a caption, a second field): watch its siblings too.
+  for (const sib of Array.from(slotEl.parentElement?.children ?? [])) if (sib !== slotEl) watch.observe(sib);
   return () => watch.disconnect();
 }
 
@@ -107,7 +110,7 @@ function footer(): HTMLElement {
   );
 }
 
-function home(prefill = "", error = "", pickedYear: number | null = null) {
+function home(prefill = "", error = "", pickedYear: number | null = null, missing = false) {
   leave();
   const years = () => Array.from({ length: 6 }, (_, i) => thisYear - i);
 
@@ -137,21 +140,23 @@ function home(prefill = "", error = "", pickedYear: number | null = null) {
     year.value = String(pickedYear);
   }
   const launch = h("button", { class: "btn btn-accent", text: "Launch", attrs: { type: "submit" } });
-  // Launch waits for a name: disabled while the field is empty, updated live.
-  const syncLaunch = () => {
-    launch.disabled = nameOf(input) === "";
-  };
-  input.addEventListener("input", syncLaunch);
-  syncLaunch();
-  const form = h("form", { class: "launcher", attrs: { novalidate: "" } }, h("label", { class: "input-wrap" }, h("span", { class: "at mono", text: "@" }), input), h("span", { class: "select" }, year, icon("chevron")), launch);
+  // Launch waits until the name is a real person: checked while typing, found by search, or both.
+  let refresh = () => {};
+  const wrap = h("label", { class: "input-wrap" }, h("span", { class: "at mono", text: "@" }), input);
+  const first = new PeopleField(input, wrap, () => refresh());
+  const form = h("form", { class: "launcher", attrs: { novalidate: "" } }, wrap, h("span", { class: "select" }, year, icon("chevron")), launch);
   const msg = h("p", { class: "form-msg", attrs: { role: "alert" } });
   const showError = (text: string) => {
     msg.replaceChildren(...(text ? [icon("alert"), h("span", { text })] : []));
     // The error fades in over 150ms, linear: no shake, no movement, no colour pulse.
     if (text) msg.animate([{ opacity: 0 }, { opacity: 1 }], { duration: MOTION.errorFadeMs, easing: "linear" });
   };
-  showError(error);
-  const compare = compareControl(form, input, launch);
+  // A name the route found missing keeps its message under the field instead of repeating it.
+  if (missing && prefill) first.missing(error);
+  else showError(error);
+  const compare = compareControl(form, first, launch, { select: year, latest: () => thisYear });
+  refresh = compare.refresh;
+  refresh();
   const more = h("p", { class: "land-more caption" }, compare.button);
 
   app.replaceChildren(h("div", { class: "page" }, header(asCompare ? "compare" : undefined), h("main", { class: "land" }, title, slot, h("div", { class: "land-actions" }, form, msg, more)), footer()));
@@ -176,18 +181,22 @@ function home(prefill = "", error = "", pickedYear: number | null = null) {
   void serverYear().then((y) => {
     if (y === thisYear) return;
     thisYear = y;
-    if (year.isConnected) fillYears();
+    if (year.isConnected) {
+      fillYears();
+      refresh();
+    }
   });
   if (!prefill && !reduced()) input.focus({ preventScroll: true });
 
   form.addEventListener("submit", (e) => {
     e.preventDefault();
-    const login = nameOf(input);
+    const login = first.login();
     if (!isLogin(login)) {
       showError(ERROR_COPY.invalid);
       input.focus();
       return;
     }
+    if (launch.disabled) return;
     const picked = Number(year.value);
     const route = { login, year: picked === thisYear ? null : picked };
     const other = compare.second();
@@ -281,7 +290,8 @@ async function start(route: Route) {
     ambient.loading(false);
     if ((e as Error).name === "AbortError") return;
     history.replaceState(null, "", "/");
-    home(route.login, e instanceof RecapError ? e.message : ERROR_COPY.network, route.year);
+    const gone = e instanceof RecapError && (e.kind === "not-found" || e.kind === "organization");
+    home(route.login, e instanceof RecapError ? e.message : ERROR_COPY.network, route.year, gone);
   }
 }
 

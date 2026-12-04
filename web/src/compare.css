@@ -21,6 +21,13 @@
 /* Two names, a year and a button need room: below 900px the names take row one. */
 @media (max-width: 900px) {
   .launcher.is-compare, .compare-form { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  /* The captions sit right under their fields, ahead of the year and the button. */
+  .launcher.is-compare > .input-wrap:not(.input-second), .compare-form > .input-wrap:not(.input-second) { order: 1; }
+  .launcher.is-compare > .input-second, .compare-form > .input-second { order: 2; }
+  .launcher.is-compare > .line-a, .compare-form > .line-a { order: 3; }
+  .launcher.is-compare > .line-b, .compare-form > .line-b { order: 4; }
+  .launcher.is-compare > .select, .compare-form > .year, .compare-form > .select { order: 5; }
+  .launcher.is-compare > .btn, .compare-form > .btn { order: 6; }
 }
 
 /* Loader: two rows, A over B */
@@ -79,7 +86,20 @@
 }
 @media (max-width: 640px) {
   .launcher.is-compare, .compare-form { grid-template-columns: 1fr 1fr; }
-  .launcher.is-compare .input-wrap, .compare-form .input-wrap { grid-column: auto; }
+  .launcher.is-compare .input-wrap, .compare-form .input-wrap, .launcher.is-compare > .check-line, .compare-form > .check-line { grid-column: 1 / -1; }
+  .launcher.is-compare, .compare-form { row-gap: 2px; }
+  /* Two names stacked with their captions need the room back from the gaps. */
+  .land:has(.is-compare, .compare-form) { gap: 10px; }
+  .land:has(.is-compare, .compare-form) .land-actions { gap: 2px; }
+  .launcher.is-compare > .check-line, .compare-form > .check-line { height: 20px; }
+  .launcher.is-compare > .select, .compare-form > .year { margin-top: 6px; }
+  .launcher.is-compare > .btn, .compare-form > .btn { margin-top: 6px; }
+  .launcher.is-compare > .line-a { order: 2; }
+  .launcher.is-compare > .input-second { order: 3; }
+  .launcher.is-compare > .line-b { order: 4; }
+  .compare-form > .line-a { order: 2; }
+  .compare-form > .input-second { order: 3; }
+  .compare-form > .line-b { order: 4; }
   .score-row { padding: 4px 0; }
   .row-bar { height: 12px; }
 }

@@ -5,6 +5,8 @@ export const CACHE = {
   recap: "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400",
   avatar: "public, max-age=86400, s-maxage=86400",
   health: "public, max-age=300",
+  search: "public, max-age=300, s-maxage=3600",
+  user: "public, max-age=3600, s-maxage=86400",
   none: "no-store",
 } as const;
 

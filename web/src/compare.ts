@@ -2,7 +2,8 @@
 // player. It owns its own canvas and field (two years of cells) so the story's field is untouched.
 
 import "./compare.css";
-import { ERROR_COPY, RecapError, isLogin, loadRecap, nameOf, type Recap } from "./api";
+import { ERROR_COPY, RecapError, isLogin, loadRecap, type Recap } from "./api";
+import { PeopleField, peopleGroup } from "./people";
 import { h, reduced, rise, riseAll } from "./anim";
 import { Field } from "./field";
 import { icon } from "./icons";
@@ -79,19 +80,21 @@ function failureText(failed: { login: string; error: unknown }[]): string {
     const text = error instanceof RecapError ? error.message : ERROR_COPY.network;
     return { login, kind, text };
   });
-  if (parts.length > 1 && parts.every((x) => x.kind === parts[0]!.kind && x.kind !== "not-found")) {
+  if (parts.length > 1 && parts.every((x) => x.kind === parts[0]!.kind && x.kind !== "not-found" && x.kind !== "organization")) {
     return `${parts.map((x) => `@${x.login}`).join(" and ")}: ${parts[0]!.text}`;
   }
-  return parts.map((x) => (x.kind === "not-found" ? `We couldn't find @${x.login} on GitHub.` : `@${x.login}: ${x.text}`)).join(" ");
+  return parts.map((x) => (x.kind === "not-found" ? `We couldn't find @${x.login} on GitHub.` : x.kind === "organization" ? `@${x.login} is an organization. Use a person's username.` : `@${x.login}: ${x.text}`)).join(" ");
 }
 
 // ---- Entry control on the landing page: "Compare two people" adds a second field ----
 
 export function compareControl(
   form: HTMLFormElement,
-  first: HTMLInputElement,
+  firstField: PeopleField,
   launch: HTMLButtonElement,
-): { button: HTMLButtonElement; second(): string | null } {
+  year?: { select: HTMLSelectElement; latest: () => number },
+): { button: HTMLButtonElement; second(): string | null; refresh(): void } {
+  const first = firstField.input;
   const input = h("input", {
     attrs: {
       name: "login2",
@@ -107,19 +110,26 @@ export function compareControl(
   const button = h("button", { class: "link link-btn", text: "Compare two people", attrs: { type: "button", "aria-expanded": "false" } });
   const dotA = h("i", { class: "who-dot is-a", attrs: { "aria-hidden": "true" } });
   let on = false;
-  // Launch, or Compare once the second field is there, waits for every name it needs.
-  const sync = () => {
-    launch.disabled = !nameOf(first) || (on && !nameOf(input));
+  let refresh = () => {};
+  const second = new PeopleField(input, wrap, () => refresh());
+  // One caption line for each name, in the form's own grid under its field.
+  firstField.line.classList.add("line-a");
+  second.line.classList.add("line-b");
+  form.append(firstField.line, second.line);
+  const say = (text: string) => {
+    const msg = form.parentElement?.querySelector<HTMLElement>(".form-msg");
+    msg?.replaceChildren(...(text ? [icon("alert"), h("span", { text })] : []));
   };
-  first.addEventListener("input", sync);
-  input.addEventListener("input", sync);
+  // Launch, or Compare once the second field is there, waits for every name it needs.
+  const group = peopleGroup({ fields: () => (on ? [firstField, second] : [firstField]), button: launch, form, say, year });
+  refresh = group.refresh;
   button.addEventListener("click", () => {
     on = !on;
     form.classList.toggle("is-compare", on);
     button.setAttribute("aria-expanded", String(on));
     button.textContent = on ? "Just one person" : "Compare two people";
     launch.textContent = on ? "Compare" : "Launch";
-    sync();
+    refresh();
     if (on) {
       const firstWrap = first.closest(".input-wrap");
       firstWrap?.insertAdjacentElement("afterend", wrap);
@@ -130,7 +140,7 @@ export function compareControl(
       dotA.remove();
     }
   });
-  return { button, second: () => (on ? nameOf(input) : null) };
+  return { button, second: () => (on ? second.login() : null), refresh: () => group.refresh() };
 }
 
 // ---- The route ----
@@ -244,7 +254,7 @@ function form(host: Host, s: FormState): () => void {
       },
     });
     input.value = value;
-    return { input, wrap: h("label", { class: "input-wrap" }, h("i", { class: `who-dot is-${who}`, attrs: { "aria-hidden": "true" } }), h("span", { class: "at mono", text: "@" }), input) };
+    return { input, wrap: h("label", { class: who === "b" ? "input-wrap input-second" : "input-wrap" }, h("i", { class: `who-dot is-${who}`, attrs: { "aria-hidden": "true" } }), h("span", { class: "at mono", text: "@" }), input) };
   };
   const fa = field("a", s.a, "First GitHub username");
   const fb = field("b", s.b, "Second GitHub username");
@@ -256,13 +266,15 @@ function form(host: Host, s: FormState): () => void {
   const msg = h("p", { class: "form-msg", attrs: { role: "alert" } });
   const say = (text: string) => msg.replaceChildren(...(text ? [icon("alert"), h("span", { text })] : []));
   say(s.error);
-  // Compare waits for both names.
-  const sync = () => {
-    go.disabled = !nameOf(fa.input) || !nameOf(fb.input);
-  };
-  fa.input.addEventListener("input", sync);
-  fb.input.addEventListener("input", sync);
-  sync();
+  // Compare waits until both names are found and are two different people.
+  let refresh = () => {};
+  const pa = new PeopleField(fa.input, fa.wrap, () => refresh());
+  const pb = new PeopleField(fb.input, fb.wrap, () => refresh());
+  refresh = peopleGroup({ fields: () => [pa, pb], button: go, form: f, say, year: { select: year, latest: () => host.thisYear() } }).refresh;
+  refresh();
+  pa.line.classList.add("line-a");
+  pb.line.classList.add("line-b");
+  f.append(pa.line, pb.line);
   const back = h("a", { class: "link", attrs: { href: "/" }, text: "Back to one person" });
   const more = h("p", { class: "land-more caption" }, back, ".");
   host.app.replaceChildren(h("div", { class: "page" }, host.header("compare"), h("main", { class: "land" }, title, f, msg, more), host.footer()));
@@ -271,8 +283,8 @@ function form(host: Host, s: FormState): () => void {
 
   f.addEventListener("submit", (e) => {
     e.preventDefault();
-    const la = nameOf(fa.input);
-    const lb = nameOf(fb.input);
+    const la = pa.login();
+    const lb = pb.login();
     const bad = [la, lb].filter((x) => !isLogin(x));
     if (bad.length) {
       say(bad.map((x) => (x ? invalidText(x) : ERROR_COPY.invalid)).join(" "));
@@ -283,6 +295,7 @@ function form(host: Host, s: FormState): () => void {
       say("Pick two different people.");
       return;
     }
+    if (go.disabled) return;
     const picked = Number(year.value);
     host.go(compareUrl(la, lb, picked === host.thisYear() ? null : picked));
   });

@@ -61,7 +61,14 @@ describe("recap", () => {
     const res = await recap("ghost");
     expect(res.status).toBe(404);
     expect(res.headers.get("cache-control")).toBe("no-store");
-    expect((await body(res)).error).toBe("We couldn't find that GitHub user.");
+    expect(await body(res)).toEqual({ error: "We couldn't find that GitHub user.", code: "user_not_found" });
+  });
+
+  it("answers 404 is_organization for an organization, never cached", async () => {
+    const res = await recap("acme");
+    expect(res.status).toBe(404);
+    expect(res.headers.get("cache-control")).toBe("no-store");
+    expect(await body(res)).toEqual({ error: "That's an organization. Use a person's username.", code: "is_organization" });
   });
 
   it("rejects an invalid login with code invalid_login, without asking GitHub", async () => {

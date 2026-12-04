@@ -17,6 +17,8 @@ describe("vercel.json", () => {
     expect(config.rewrites).toEqual([
       { source: "/api/recap/:login", destination: "/api/recap" },
       { source: "/api/avatar/:login", destination: "/api/avatar" },
+      { source: "/api/search", destination: "/api/search" },
+      { source: "/api/user/:login", destination: "/api/user" },
       { source: "/api/:path*", destination: "/api/not-found" },
       { source: "/(.*)", destination: "/index.html" },
     ]);
