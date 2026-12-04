@@ -9,13 +9,23 @@ import { createServer as createVite } from "vite";
 import avatar from "../api/avatar.js";
 import health from "../api/health.js";
 import notFound from "../api/not-found.js";
+import page from "../api/page.js";
+import robots from "../api/robots.js";
+import sitemap from "../api/sitemap.js";
 import recap from "../api/recap.js";
 import search from "../api/search.js";
 import user from "../api/user.js";
 
 type Fn = { fetch: (request: Request) => Response | Promise<Response> };
 
+const LOGIN = "[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}";
+const PAGE = new RegExp(`^/(?:compare/${LOGIN}/${LOGIN}|${LOGIN}(?:/card)?)/?$`);
+
 function route(pathname: string): Fn | null {
+  if (pathname === "/robots.txt") return robots;
+  if (pathname === "/sitemap.xml") return sitemap;
+  // A person's or a pair's page, as the page function serves it in production (Vite serves everything else).
+  if (PAGE.test(pathname) && pathname !== "/about") return page;
   if (pathname === "/api/health") return health;
   if (/^\/api\/recap\/[^/]+\/?$/.test(pathname)) return recap;
   if (pathname === "/api/search") return search;

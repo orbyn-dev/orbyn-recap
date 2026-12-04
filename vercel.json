@@ -4,11 +4,43 @@
   "buildCommand": "cd web && npm ci && npm run build",
   "outputDirectory": "web/dist",
   "rewrites": [
-    { "source": "/api/recap/:login", "destination": "/api/recap" },
-    { "source": "/api/avatar/:login", "destination": "/api/avatar" },
-    { "source": "/api/search", "destination": "/api/search" },
-    { "source": "/api/user/:login", "destination": "/api/user" },
-    { "source": "/api/:path*", "destination": "/api/not-found" },
-    { "source": "/(.*)", "destination": "/index.html" }
-  ]
+    {
+      "source": "/robots.txt",
+      "destination": "/api/robots"
+    },
+    {
+      "source": "/sitemap.xml",
+      "destination": "/api/sitemap"
+    },
+    {
+      "source": "/api/recap/:login",
+      "destination": "/api/recap"
+    },
+    {
+      "source": "/api/avatar/:login",
+      "destination": "/api/avatar"
+    },
+    {
+      "source": "/api/search",
+      "destination": "/api/search"
+    },
+    {
+      "source": "/api/user/:login",
+      "destination": "/api/user"
+    },
+    {
+      "source": "/api/:path*",
+      "destination": "/api/not-found"
+    },
+    {
+      "source": "/:path*",
+      "destination": "/api/page"
+    }
+  ],
+  "cleanUrls": true,
+  "functions": {
+    "api/page.ts": {
+      "includeFiles": "web/dist/index.html"
+    }
+  }
 }

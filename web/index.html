@@ -3,12 +3,44 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>Orbyn Recap</title>
-    <meta name="description" content="Your year on GitHub, one day at a time." />
+    <!--seo-->
+    <title>Orbyn Recap: your GitHub year in review, animated</title>
+    <meta name="description" content="See any GitHub user's year as an animated story: contributions, streaks, busiest days, languages and top repositories. Free, no sign-in, public data only." />
+    <meta name="robots" content="index, follow" />
+    <link rel="canonical" href="%SITE_URL%/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Orbyn Recap" />
+    <meta property="og:title" content="Orbyn Recap: your GitHub year in review, animated" />
+    <meta property="og:description" content="See any GitHub user's year as an animated story: contributions, streaks, busiest days, languages and top repositories. Free, no sign-in, public data only." />
+    <meta property="og:url" content="%SITE_URL%/" />
+    <meta property="og:image" content="%SITE_URL%/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Orbyn Recap: your GitHub year in review, one square for each day" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Orbyn Recap: your GitHub year in review, animated" />
+    <meta name="twitter:description" content="See any GitHub user's year as an animated story: contributions, streaks, busiest days, languages and top repositories. Free, no sign-in, public data only." />
+    <meta name="twitter:image" content="%SITE_URL%/og.png" />
+    <!--/seo-->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "Orbyn Recap",
+        "url": "%SITE_URL%/",
+        "description": "An animated year in review for any GitHub user: contributions, streaks, busiest days, languages and top repositories, from public GitHub data.",
+        "applicationCategory": "DeveloperApplication",
+        "operatingSystem": "Web",
+        "isAccessibleForFree": true,
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+        "publisher": { "@type": "Organization", "name": "Orbyn", "url": "https://github.com/orbyn-dev" }
+      }
+    </script>
     <meta name="theme-color" content="#f9f9f9" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
     <link rel="icon" href="/brand/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
     <script>
       // Set the theme before first paint so the page never flashes the wrong one.
       try {
@@ -21,7 +53,7 @@
     </script>
   </head>
   <body>
-    <main id="app"></main>
+    <main id="app"><!--pre--><div class="pre"><h1>Your year on GitHub, one day at a time.</h1><p>Orbyn Recap turns a GitHub user's public activity for a year into a short animated story: total contributions on a calendar of every day, busiest weekday and month, longest streak, top languages, pull requests and reviews, and top repositories. Type a username to start. It's free, with no sign-in.</p><p><a href="/about">How Orbyn Recap works</a></p></div><!--/pre--></main>
     <canvas id="field" aria-hidden="true"></canvas>
     <script type="module" src="/src/main.ts"></script>
   </body>
