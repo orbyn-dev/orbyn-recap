@@ -24,15 +24,20 @@ export const AMBIENT_EVENTS = {
 const WAVE_EVERY_MS = 9000;
 const LOADER_EVERY_MS = 2400;
 const WAVE_CROSS_MS = 2400;
-const RISE_MS = 300;
-const HOLD_MS = 600;
-const FALL_MS = 1600;
-const WAVE_LIFE_MS = WAVE_CROSS_MS + RISE_MS + HOLD_MS + FALL_MS;
+/** The wave is a diagonal band this wide (as a share of the diagonal), never the whole screen at once. */
+const BAND = 0.3;
+/** Across the band, a cell rises, holds and falls in the 300 : 600 : 1600 proportions of the spec. */
+const RISE_SHARE = 300 / 2500;
+const HOLD_SHARE = 600 / 2500;
+/** The band's leading edge runs from 0 to 1 + BAND in WAVE_CROSS_MS, so its tail has left by the end. */
+const WAVE_LIFE_MS = WAVE_CROSS_MS;
+/** Clear space kept around anything that carries text or takes a click. */
+const CLEAR_PAD = 12;
 /** Per theme: the resting alpha of every cell and the wave's peak. Light ink on a near-black page reads weaker, so Dark and Dim are stronger. */
 const ALPHA = {
   light: { rest: 0.05, peak: 0.12 },
-  dark: { rest: 0.09, peak: 0.24 },
-  dim: { rest: 0.08, peak: 0.22 },
+  dark: { rest: 0.09, peak: 0.16 },
+  dim: { rest: 0.08, peak: 0.15 },
 } as const;
 /** The pointer lifts cells to this share of the wave's peak. */
 const LIFT_SHARE = 0.8;
@@ -42,8 +47,8 @@ const RING_PEAK = 0.08;
 const LIFT_RADIUS = 96;
 const LIFT_FALL_MS = 600;
 const FRAME_BUDGET_MS = 2;
-/** What counts as content: squares under these draw at half alpha, so text keeps its contrast. */
-const QUIET = ".headline, .display, .lede, .eyebrow, .caption, .stats, .lang-rows, .score, .studio-frame, .studio-panel, .land-actions, .landing-title, .loader-who, .story-bar";
+/** What counts as content or a control: no square is drawn under these boxes or within CLEAR_PAD of them. */
+const QUIET = ".slot, .tpl-grid, button, a, input, select, label, .btn, .chip, .tpl, .post-grid, .studio-bar, .land-actions, .headline, .display, .lede, .eyebrow, .caption, .stats, .lang-rows, .score, .studio-frame, .studio-panel, .landing-title, .loader-who, .story-bar, .persona-words, .persona-field, .figure, .stat, .tag, .marks > *";
 
 const tell = <T>(name: string, detail: T) => document.dispatchEvent(new CustomEvent(name, { detail }));
 /** What the pages call: no page needs to know the ambient field exists. */
@@ -141,9 +146,14 @@ export function startAmbient(): Ambient {
       const x = c * pitch + size / 2;
       for (let r = 0; r < rows; r++) {
         const y = r * pitch + size / 2;
-        if (boxes.some((b) => x >= b.left && x <= b.right && y >= b.top && y <= b.bottom)) quiet[c * rows + r] = 1;
+        if (boxes.some((b) => x >= b.left - CLEAR_PAD && x <= b.right + CLEAR_PAD && y >= b.top - CLEAR_PAD && y <= b.bottom + CLEAR_PAD)) quiet[c * rows + r] = 1;
       }
     }
+  };
+
+  /** Marks a 3x3 block of cells around (c, r). */
+  const block = (busy: Uint8Array, c: number, r: number) => {
+    for (let dc = -1; dc <= 1; dc++) for (let dr = -1; dr <= 1; dr++) if (c + dc >= 0 && c + dc < cols && r + dr >= 0 && r + dr < rows) busy[(c + dc) * rows + (r + dr)] = 1;
   };
 
   const litOf = (level: Uint8Array, busy: Uint8Array): Int32Array => {
@@ -161,9 +171,9 @@ export function startAmbient(): Ambient {
         const seed = Math.sin((c % 53) * 12.9898 + (r % 7) * 78.233) * 43758.5453;
         const v = seed - Math.floor(seed);
         level[c * rows + r] = (r % 7 === 0 || r % 7 === 6 ? v > 0.7 : v > 0.35) ? 1 + Math.floor(v * 4) : 0;
-        if (c % 53 === 20 && r % 7 === 3) busy[c * rows + r] = 1;
       }
     }
+    block(busy, Math.floor(cols * 0.4), Math.floor(rows / 2));
     return { level, busy, lit: litOf(level, busy) };
   };
 
@@ -180,9 +190,20 @@ export function startAmbient(): Ambient {
         const day = (c % weeks) * 7 + (r % 7) - first;
         if (day < 0 || day >= y.calendar.length) continue;
         level[c * rows + r] = lv[day] ?? 0;
-        if (day === best) busy[c * rows + r] = 1;
       }
     }
+    // One 3x3 block where the band crosses the busiest day's column, near the middle of the screen.
+    const at = first + best;
+    const wk = Math.floor(at / 7);
+    const dow = at % 7;
+    let bc = -1;
+    for (let c = Math.floor(cols * 0.25); c < cols && bc < 0; c++) if (c % weeks === wk) bc = c;
+    if (bc < 0) for (let c = 0; c < cols && bc < 0; c++) if (c % weeks === wk) bc = c;
+    let br = -1;
+    for (let k = 0; k < rows && br < 0; k++) {
+      for (const r of [Math.floor(rows / 2) + k, Math.floor(rows / 2) - k]) if (r >= 0 && r < rows && r % 7 === dow && br < 0) br = r;
+    }
+    if (bc >= 0 && br >= 0) block(busy, bc, br);
     return { level, busy, lit: litOf(level, busy) };
   };
 
@@ -223,7 +244,8 @@ export function startAmbient(): Ambient {
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     for (let c = 0; c < cols; c++) {
       for (let r = 0; r < rows; r++) {
-        g.globalAlpha = quiet[c * rows + r] ? ghost * 0.5 : ghost;
+        if (quiet[c * rows + r]) continue;
+        g.globalAlpha = ghost;
         g.drawImage(sprites.ink, c * pitch, r * pitch, size, size);
       }
     }
@@ -231,10 +253,10 @@ export function startAmbient(): Ambient {
 
   const dot = (i: number, a: number, useHl: boolean) => {
     if (!sprites) return;
-    const q = quiet[i] ? 0.5 : 1;
+    if (quiet[i] === 1) return; // nothing is drawn under text, controls, the poster or the panel
     // Squares barely above the still grid's own alpha would not show; leave them out.
-    if (a * q <= ghost * q * 1.15) return;
-    ctx.globalAlpha = a * q;
+    if (a <= ghost * 1.15) return;
+    ctx.globalAlpha = a;
     ctx.drawImage(useHl ? sprites.hl : sprites.ink, Math.floor(i / rows) * pitch, (i % rows) * pitch, size, size);
   };
 
@@ -249,13 +271,14 @@ export function startAmbient(): Ambient {
     for (const w of waves) {
       const src = sources[w.source % sources.length];
       if (!src) continue;
-      const base = now - w.start;
+      // The band's leading edge, as a position along the diagonal; the band trails BAND behind it.
+      const front = ((now - w.start) / WAVE_CROSS_MS) * (1 + BAND);
       for (const i of src.lit) {
         const c = (i / rows) | 0;
         const r = i - c * rows;
-        const t = base - ((c / cols + r / rows) / 2) * WAVE_CROSS_MS;
-        if (t < 0 || t > RISE_MS + HOLD_MS + FALL_MS) continue;
-        const e = t < RISE_MS ? t / RISE_MS : t < RISE_MS + HOLD_MS ? 1 : 1 - (t - RISE_MS - HOLD_MS) / FALL_MS;
+        const age = (front - (c / cols + r / rows) / 2) / BAND;
+        if (age < 0 || age > 1) continue;
+        const e = age < RISE_SHARE ? age / RISE_SHARE : age < RISE_SHARE + HOLD_SHARE ? 1 : 1 - (age - RISE_SHARE - HOLD_SHARE) / (1 - RISE_SHARE - HOLD_SHARE);
         if (src.busy[i] === 1) dot(i, e * HL_PEAK, true);
         else dot(i, e * peak * (src.level[i]! / 4), false);
       }
@@ -336,6 +359,19 @@ export function startAmbient(): Ambient {
   };
 
   // ---- Wiring ----
+  // The clear boxes follow the layout: re-measured when the page scrolls or its content changes.
+  let remeasureTimer = 0;
+  const remeasure = () => {
+    cancelAnimationFrame(remeasureTimer);
+    remeasureTimer = requestAnimationFrame(() => {
+      measureQuiet();
+      drawStill();
+      paint(performance.now());
+    });
+  };
+  window.addEventListener("scroll", remeasure, { capture: true, passive: true });
+  const app = document.getElementById("app");
+  if (app) new MutationObserver(() => window.setTimeout(remeasure, 150)).observe(app, { childList: true });
   window.addEventListener("resize", () => {
     resize();
   });

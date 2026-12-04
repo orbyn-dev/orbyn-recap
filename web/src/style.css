@@ -84,7 +84,7 @@ button { cursor: pointer; }
 .btn-accent:hover { opacity: 0.88; }
 .btn-accent:active { opacity: 0.72; }
 .btn:disabled, .btn:disabled:hover, .btn:disabled:active { opacity: 1; cursor: default; background: var(--th-input-bg); color: var(--th-text-hint); border-color: transparent; }
-.btn-ghost { background: none; border-color: var(--th-btn-ghost-bd); color: var(--th-btn-ghost-text); }
+.btn-ghost { background: var(--th-bg-page); border-color: var(--th-btn-ghost-bd); color: var(--th-btn-ghost-text); }
 .btn-ghost:hover { border-color: var(--th-btn-ghost-bd-hover); color: var(--th-btn-ghost-text-hover); background: var(--th-btn-ghost-bg-hover); }
 .icon-btn {
   display: inline-grid; place-items: center; width: var(--control-icon); height: var(--control-icon);
@@ -269,7 +269,7 @@ button { cursor: pointer; }
 .tpl[aria-pressed="true"] .tpl-art { outline: 2px solid var(--th-text-title); outline-offset: 3px; }
 .tpl-name { font-size: 12px; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.chip { height: 32px; padding: 0 14px; border: 1px solid var(--th-btn-ghost-bd); border-radius: 999px; background: none; font-size: 13px; color: var(--th-text-body); }
+.chip { height: 32px; padding: 0 14px; border: 1px solid var(--th-btn-ghost-bd); border-radius: 999px; background: var(--th-bg-page); font-size: 13px; color: var(--th-text-body); }
 .chip:hover { border-color: var(--th-btn-ghost-bd-hover); }
 .chip[aria-pressed="true"] { border-color: transparent; background: var(--th-text-title); color: var(--th-bg-page); }
 .acts { display: flex; flex-direction: column; gap: 8px; }
