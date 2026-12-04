@@ -99,7 +99,7 @@ One centred stage, max 1120px wide, side gutters clamp(16px, 5vw, 64px). The pro
 - No empty band taller than 64px may sit inside the block.
 - The block never starts higher than 24px below the chrome.
 
-Only the 2D contribution calendars get a clear area: the landing calendar, the loader row, the Hello month grids, Total, Streak and the poster calendar. Behind each of them, the ambient grid isn't drawn inside the calendar's box (its cells plus its month or date labels), inflated by one ambient pitch. Every other field (language rows, weekday and month bars, unit grids, repository runs, the persona grid and every 3D view) gets no clear area: the ambient grid continues behind it at rest alpha, like it does behind text.
+Only the 2D contribution calendars, and fields built the same way as dense grids of day cells, get a clear area. That means the landing calendar, the loader row, the Hello month grids, Total, Streak, the poster calendar, the Persona grid (every day sorted busiest first) and the Hello portrait, plus their compare equivalents. Behind each of them, the ambient grid isn't drawn inside the calendar's box (its cells plus its month or date labels), inflated by one ambient pitch. Every other field (language rows, weekday and month bars, unit grids, repository runs and every 3D view) gets no clear area: the ambient grid continues behind it at rest alpha, like it does behind text.
 
 Type sizes:
 
