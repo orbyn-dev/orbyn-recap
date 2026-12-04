@@ -3,7 +3,7 @@ import "@fontsource/jetbrains-mono/400.css";
 import "./tokens.css";
 import "./style.css";
 
-import { ERROR_COPY, RecapError, isLogin, loadRecap, serverYear, type Recap } from "./api";
+import { ERROR_COPY, RecapError, isLogin, loadRecap, nameOf, serverYear, type Recap } from "./api";
 import { h, reduced, rise, riseAll } from "./anim";
 import { Field, type Target } from "./field";
 import { icon } from "./icons";
@@ -35,7 +35,13 @@ let thisYear = new Date().getFullYear();
 let sampleYear: Promise<Year> | null = null;
 
 function parseRoute(): Route | CompareRoute | "home" {
-  const parts = decodeURIComponent(location.pathname.replace(/^\/+|\/+$/g, "")).split("/");
+  let path: string;
+  try {
+    path = decodeURIComponent(location.pathname.replace(/^\/+|\/+$/g, ""));
+  } catch {
+    return "home"; // a malformed % escape is not a page
+  }
+  const parts = path.split("/");
   const year = Number(new URLSearchParams(location.search).get("year")) || null;
   const [first = "", second] = parts;
   if (!first) return "home";
@@ -93,7 +99,7 @@ function footer(): HTMLElement {
   );
 }
 
-function home(prefill = "", error = "", kind = "") {
+function home(prefill = "", error = "", kind = "", pickedYear: number | null = null) {
   leave();
   const years = () => Array.from({ length: 6 }, (_, i) => thisYear - i);
 
@@ -115,10 +121,15 @@ function home(prefill = "", error = "", kind = "") {
   const year = h("select", { class: "year", attrs: { name: "year", "aria-label": "Year" } });
   const fillYears = () => year.replaceChildren(...years().map((y) => h("option", { text: String(y), attrs: { value: String(y) } })));
   fillYears();
+  if (pickedYear) {
+    // A failed launch keeps the year that was asked for, even one the list does not offer.
+    if (![...year.options].some((o) => o.value === String(pickedYear))) year.append(h("option", { text: String(pickedYear), attrs: { value: String(pickedYear) } }));
+    year.value = String(pickedYear);
+  }
   const launch = h("button", { class: "btn btn-accent", text: "Launch", attrs: { type: "submit" } });
   // Launch waits for a name: disabled while the field is empty, updated live.
   const syncLaunch = () => {
-    launch.disabled = input.value.trim().replace(/^@/, "") === "";
+    launch.disabled = nameOf(input) === "";
   };
   input.addEventListener("input", syncLaunch);
   syncLaunch();
@@ -163,7 +174,7 @@ function home(prefill = "", error = "", kind = "") {
 
   form.addEventListener("submit", (e) => {
     e.preventDefault();
-    const login = input.value.trim().replace(/^@/, "");
+    const login = nameOf(input);
     if (!isLogin(login)) {
       showError(ERROR_COPY.invalid);
       input.focus();
@@ -250,7 +261,7 @@ async function start(route: Route) {
   } catch (e) {
     if ((e as Error).name === "AbortError") return;
     history.replaceState(null, "", "/");
-    home(route.login ?? "", e instanceof RecapError ? e.message : ERROR_COPY.network, e instanceof RecapError ? e.kind : "");
+    home(route.login ?? "", e instanceof RecapError ? e.message : ERROR_COPY.network, e instanceof RecapError ? e.kind : "", route.year);
   }
 }
 
@@ -263,7 +274,10 @@ const compareHost = {
     history.pushState(null, "", url);
     go();
   },
-  clearField: () => field.to([], { spread: 0 }),
+  clearField: () => {
+    field.shimmer(false);
+    field.to([], { spread: 0 });
+  },
 };
 
 function go() {

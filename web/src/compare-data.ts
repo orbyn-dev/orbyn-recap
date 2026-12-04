@@ -2,6 +2,7 @@
 // Person A is always ink and person B is always the highlight; this file never names a colour.
 
 import type { Recap } from "./api";
+import { fmt, plural } from "./anim";
 import { levels } from "./layouts";
 
 export interface Pair {
@@ -11,8 +12,7 @@ export interface Pair {
 
 export type Person = "a" | "b";
 
-export const fmt = (n: number) => n.toLocaleString("en-US");
-export const plural = (n: number, one: string, many = `${one}s`) => `${fmt(n)} ${n === 1 ? one : many}`;
+export { fmt, plural };
 export const handle = (r: Recap) => `@${r.login}`;
 export const display = (r: Recap) => r.name ?? `@${r.login}`;
 export const person = (p: Pair, who: Person): Recap => (who === "a" ? p.a : p.b);

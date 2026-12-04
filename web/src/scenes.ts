@@ -4,8 +4,9 @@
 // cells; `play` starts the text.
 
 import { isSample, type Recap } from "./api";
-import { MONTHS, MONTHS_LONG, MOTION, WEEKDAYS, countUp, h, odometer, prettyDate, rise, riseAll } from "./anim";
+import { MONTHS, MONTHS_LONG, MOTION, WEEKDAYS, countUp, fmt, plural, h, odometer, prettyDate, rise, riseAll } from "./anim";
 import { DEFAULT_VIEW, type Field, type Target } from "./field";
+import { attachDepthControls } from "./depth-controls";
 import * as layout from "./layouts";
 import { boxOf, calendarGeom } from "./layouts";
 
@@ -29,8 +30,7 @@ export interface Scene {
   interacted?: boolean;
 }
 
-export const fmt = (n: number) => n.toLocaleString("en-US");
-export const plural = (n: number, one: string, many = `${one}s`) => `${fmt(n)} ${n === 1 ? one : many}`;
+export { fmt, plural };
 const shareLabel = (pct: number) => (pct > 0 && pct < 1 ? "<1%" : `${Math.round(pct)}%`);
 
 function section(id: string, label: string, ...children: Node[]): HTMLElement {
@@ -139,64 +139,15 @@ function depth(r: Recap, field: Field): Scene {
     },
   };
 
-  const touched = () => {
-    scene.interacted = true;
-  };
-  const show = (x: number, y: number) => {
-    const i = field.pick(x, y);
-    const day = i === null ? undefined : r.calendar[i];
-    const at = i === null ? null : field.anchor(i);
-    if (!day || !at) {
-      tip.classList.remove("on");
-      return;
-    }
-    tip.textContent = `${WEEKDAYS[day.weekday]!.slice(0, 3)}, ${prettyDate(day.date)} · ${fmt(day.count)}`;
-    tip.style.left = `${at.x}px`;
-    tip.style.top = `${at.y - 10}px`;
-    tip.classList.add("on");
-  };
-
-  let drag: { x: number; y: number; moved: boolean } | null = null;
-  s.addEventListener("pointerdown", (e) => {
-    drag = { x: e.clientX, y: e.clientY, moved: false };
-    s.setPointerCapture(e.pointerId);
-    touched();
-  });
-  s.addEventListener("pointermove", (e) => {
-    if (!drag) return show(e.clientX, e.clientY);
-    const dx = e.clientX - drag.x;
-    const dy = e.clientY - drag.y;
-    if (Math.abs(dx) + Math.abs(dy) > 4) drag.moved = true;
-    if (!drag.moved) return;
-    tip.classList.remove("on");
-    const v = field.getView();
-    field.setView({ yaw: v.yaw + dx * 0.35, pitch: v.pitch + dy * 0.25 });
-    drag.x = e.clientX;
-    drag.y = e.clientY;
-  });
-  const release = (e: PointerEvent) => {
-    if (!drag) return;
-    const tapped = !drag.moved;
-    drag = null;
-    if (tapped) show(e.clientX, e.clientY);
-    else field.snapYaw();
-  };
-  s.addEventListener("pointerup", release);
-  s.addEventListener("pointercancel", release);
-  s.addEventListener("pointerleave", () => {
-    if (!drag) tip.classList.remove("on");
-  });
-  s.addEventListener("keydown", (e) => {
-    const v = field.getView();
-    const step = 10;
-    const next =
-      e.key === "ArrowLeft" ? { yaw: v.yaw - step } : e.key === "ArrowRight" ? { yaw: v.yaw + step } : e.key === "ArrowUp" ? { pitch: v.pitch + step } : e.key === "ArrowDown" ? { pitch: v.pitch - step } : null;
-    if (!next) return;
-    e.preventDefault();
-    e.stopPropagation(); // arrows turn the view while it has focus; they do not change scene
-    touched();
-    tip.classList.remove("on");
-    field.setView(next);
+  attachDepthControls({
+    target: s,
+    field,
+    scene,
+    tip,
+    text: (i) => {
+      const day = r.calendar[i];
+      return day ? `${WEEKDAYS[day.weekday]!.slice(0, 3)}, ${prettyDate(day.date)} · ${fmt(day.count)}` : null;
+    },
   });
   return scene;
 }

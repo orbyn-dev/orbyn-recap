@@ -54,6 +54,9 @@ const LOGIN = /^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$/;
 /** GitHub's username rules: letters, numbers and single hyphens, at most 39 characters. */
 export const isLogin = (s: string) => LOGIN.test(s);
 
+/** The name typed in a username field: trimmed, without a leading @. The one reading every form uses. */
+export const nameOf = (input: HTMLInputElement): string => input.value.trim().replace(/^@/, "");
+
 /** The handle of the built-in sample. It is not a real account and never links to GitHub. */
 export const SAMPLE_LOGIN = "sample-person-example";
 export const isSample = (r: { login: string }) => r.login === SAMPLE_LOGIN;
@@ -87,7 +90,9 @@ export async function loadRecap(login: string | null, year: number | null, signa
   const body = await res.json().catch(() => null);
   if (!res.ok) {
     const kind = KIND_BY_STATUS[res.status] ?? "other";
-    throw new RecapError(kind, kind === "other" ? (body?.error ?? "Something went wrong. Try again.") : ERROR_COPY[kind]);
+    // A 400 can be a bad name or a year the server does not offer: its own words say which.
+    const own = kind === "other" || kind === "invalid";
+    throw new RecapError(kind, own ? (body?.error ?? (kind === "invalid" ? ERROR_COPY.invalid : "Something went wrong. Try again.")) : ERROR_COPY[kind]);
   }
   return body as Recap;
 }

@@ -2,7 +2,7 @@
 // player. It owns its own canvas and field (two years of cells) so the story's field is untouched.
 
 import "./compare.css";
-import { ERROR_COPY, RecapError, isLogin, loadRecap, type Recap } from "./api";
+import { ERROR_COPY, RecapError, isLogin, loadRecap, nameOf, type Recap } from "./api";
 import { h, reduced, rise, riseAll } from "./anim";
 import { Field } from "./field";
 import { icon } from "./icons";
@@ -65,6 +65,7 @@ function ensureField(): Field {
 
 function releaseField() {
   retarget = null;
+  field?.shimmer(false);
   field?.to([], { spread: 0 });
   if (canvas) canvas.hidden = true;
 }
@@ -107,7 +108,7 @@ export function compareControl(
   let on = false;
   // Launch, or Compare once the second field is there, waits for every name it needs.
   const sync = () => {
-    launch.disabled = !first.value.trim() || (on && !input.value.trim());
+    launch.disabled = !nameOf(first) || (on && !nameOf(input));
   };
   first.addEventListener("input", sync);
   input.addEventListener("input", sync);
@@ -128,7 +129,7 @@ export function compareControl(
       dotA.remove();
     }
   });
-  return { button, second: () => (on ? input.value.trim().replace(/^@/, "") : null) };
+  return { button, second: () => (on ? nameOf(input) : null) };
 }
 
 // ---- The route ----
@@ -181,7 +182,10 @@ export function showCompare(route: CompareRoute, host: Host): () => void {
       loadRecap(lb, route.year, ctl.signal),
       new Promise((r) => setTimeout(r, MIN_LOADER_MS)),
     ]);
-    if (stopped) return;
+    if (stopped) {
+      f.shimmer(false);
+      return;
+    }
     watch.disconnect();
     const [ra, rb] = done;
     const failed = [
@@ -250,7 +254,7 @@ function form(host: Host, s: FormState): () => void {
   say(s.error);
   // Compare waits for both names.
   const sync = () => {
-    go.disabled = !fa.input.value.trim() || !fb.input.value.trim();
+    go.disabled = !nameOf(fa.input) || !nameOf(fb.input);
   };
   fa.input.addEventListener("input", sync);
   fb.input.addEventListener("input", sync);
@@ -263,8 +267,8 @@ function form(host: Host, s: FormState): () => void {
 
   f.addEventListener("submit", (e) => {
     e.preventDefault();
-    const la = fa.input.value.trim().replace(/^@/, "");
-    const lb = fb.input.value.trim().replace(/^@/, "");
+    const la = nameOf(fa.input);
+    const lb = nameOf(fb.input);
     const bad = [la, lb].filter((x) => !isLogin(x));
     if (bad.length) {
       say(bad.map((x) => (x ? invalidText(x) : ERROR_COPY.invalid)).join(" "));

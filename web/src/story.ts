@@ -152,10 +152,11 @@ export function playScenes(root: HTMLElement, { field, labels, onExit, scenes }:
   closeBtn.addEventListener("click", onExit);
 
   const onKey = (e: KeyboardEvent) => {
-    const inControl = (e.target as HTMLElement).closest("button, a, input, select");
+    // A control that takes keys itself keeps them: arrows in a field, Esc in a form, and so on.
+    if ((e.target as HTMLElement).closest("input, select, textarea, [role=radiogroup], button, [data-interactive]")) return;
     if (e.key === "ArrowRight") next();
     else if (e.key === "ArrowLeft") prev();
-    else if (e.key === " " && !inControl) {
+    else if (e.key === " ") {
       e.preventDefault();
       setPaused(!paused);
     } else if (e.key === "Escape") onExit();

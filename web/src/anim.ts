@@ -159,3 +159,6 @@ export function prettyDate(iso: string): string {
   const [, m, d] = iso.split("-").map(Number);
   return `${MONTHS[(m ?? 1) - 1]} ${d}`;
 }
+
+export const fmt = (n: number) => n.toLocaleString("en-US");
+export const plural = (n: number, one: string, many = `${one}s`) => `${fmt(n)} ${n === 1 ? one : many}`;

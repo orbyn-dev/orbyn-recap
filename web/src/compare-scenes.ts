@@ -4,6 +4,7 @@
 
 import type { Recap } from "./api";
 import { MOTION, WEEKDAYS, MONTHS, prettyDate, h, odometer, rise, riseAll } from "./anim";
+import { attachDepthControls } from "./depth-controls";
 import { DEFAULT_VIEW, type Field, type Target } from "./field";
 import { argmax, boxOf } from "./layouts";
 import { mark, marksLayer, slot, type Scene } from "./scenes";
@@ -156,66 +157,16 @@ function depth(p: Pair, field: Field): CompareScene {
     },
   };
 
-  const touched = () => {
-    scene.interacted = true;
-  };
-  const show = (x: number, y: number) => {
-    const i = field.pick(x, y);
-    const who: Person = i !== null && i >= SLOTS ? "b" : "a";
-    const r = who === "a" ? p.a : p.b;
-    const day = i === null ? undefined : r.calendar[i % SLOTS];
-    const at = i === null ? null : field.anchor(i);
-    if (!day || !at) {
-      tip.classList.remove("on");
-      return;
-    }
-    tip.textContent = `${handle(r)} · ${WEEKDAYS[day.weekday]!.slice(0, 3)}, ${prettyDate(day.date)} · ${fmt(day.count)}`;
-    tip.style.left = `${at.x}px`;
-    tip.style.top = `${at.y - 10}px`;
-    tip.classList.add("on");
-  };
-
-  let drag: { x: number; y: number; moved: boolean } | null = null;
-  pairEl.addEventListener("pointerdown", (e) => {
-    drag = { x: e.clientX, y: e.clientY, moved: false };
-    pairEl.setPointerCapture(e.pointerId);
-    touched();
-  });
-  pairEl.addEventListener("pointermove", (e) => {
-    if (!drag) return show(e.clientX, e.clientY);
-    const dx = e.clientX - drag.x;
-    const dy = e.clientY - drag.y;
-    if (Math.abs(dx) + Math.abs(dy) > 4) drag.moved = true;
-    if (!drag.moved) return;
-    tip.classList.remove("on");
-    const v = field.getView();
-    field.setView({ yaw: v.yaw + dx * 0.35, pitch: v.pitch + dy * 0.25 });
-    drag.x = e.clientX;
-    drag.y = e.clientY;
-  });
-  const release = (e: PointerEvent) => {
-    if (!drag) return;
-    const tapped = !drag.moved;
-    drag = null;
-    if (tapped) show(e.clientX, e.clientY);
-    else field.snapYaw();
-  };
-  pairEl.addEventListener("pointerup", release);
-  pairEl.addEventListener("pointercancel", release);
-  pairEl.addEventListener("pointerleave", () => {
-    if (!drag) tip.classList.remove("on");
-  });
-  pairEl.addEventListener("keydown", (e) => {
-    const v = field.getView();
-    const step = 10;
-    const next =
-      e.key === "ArrowLeft" ? { yaw: v.yaw - step } : e.key === "ArrowRight" ? { yaw: v.yaw + step } : e.key === "ArrowUp" ? { pitch: v.pitch + step } : e.key === "ArrowDown" ? { pitch: v.pitch - step } : null;
-    if (!next) return;
-    e.preventDefault();
-    e.stopPropagation(); // arrows turn the view while it has focus; they do not change scene
-    touched();
-    tip.classList.remove("on");
-    field.setView(next);
+  attachDepthControls({
+    target: pairEl,
+    field,
+    scene,
+    tip,
+    text: (i) => {
+      const r = i >= SLOTS ? p.b : p.a;
+      const day = r.calendar[i % SLOTS];
+      return day ? `${handle(r)} · ${WEEKDAYS[day.weekday]!.slice(0, 3)}, ${prettyDate(day.date)} · ${fmt(day.count)}` : null;
+    },
   });
   return scene;
 }
