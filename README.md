@@ -28,7 +28,7 @@ cd web && npm ci && npm run build
 cd server && GITHUB_TOKEN=<token> cargo run
 ```
 
-Open http://127.0.0.1:8787. Without a token the server cannot read GitHub, and every story shows an error.
+Open http://127.0.0.1:8787. Without a token, the site shows the no-token error.
 
 For front-end work, run the server as above and `npm run dev` in `web/`, then open http://localhost:5390.
 

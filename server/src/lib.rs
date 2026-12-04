@@ -44,7 +44,7 @@ const FIRST_YEAR: i32 = 2008;
 /// No `Debug` on purpose: it holds the GitHub token.
 #[derive(Clone)]
 pub struct Config {
-    /// Without a token only the sample recap works.
+    /// Without a token every recap request answers 503.
     pub github_token: Option<String>,
     pub github_api_url: String,
     /// Where profile pictures come from: `{url}/{login}.png?size={px}`.
@@ -293,7 +293,7 @@ async fn recap_handler(
     if state.github.is_none() {
         return error(
             StatusCode::SERVICE_UNAVAILABLE,
-            "This server has no GitHub token. Try the sample instead.",
+            "This server has no GitHub token.",
         );
     }
 
@@ -399,13 +399,6 @@ fn fetch_error(e: FetchError) -> Response {
     }
 }
 
-async fn demo_handler(Query(q): Query<YearQuery>) -> Response {
-    match resolve_year(&q) {
-        Ok(year) => Json(recap::demo(year)).into_response(),
-        Err(r) => r,
-    }
-}
-
 async fn health(State(state): State<Arc<AppState>>) -> impl IntoResponse {
     Json(json!({ "ok": true, "github": state.github.is_some(), "year": current_year() }))
 }
@@ -451,7 +444,6 @@ pub fn app(config: Config) -> Router {
 
     let api = Router::new()
         .route("/api/health", get(health))
-        .route("/api/demo", get(demo_handler))
         .merge(recap_route)
         .merge(avatar_route)
         .layer(middleware::map_response(cache_control));

@@ -336,103 +336,6 @@ fn persona(
     )
 }
 
-/// A deterministic sample, so the site can be shown without a GitHub token.
-pub fn demo(year: i32) -> Recap {
-    let mut seed: u64 = 0x9e37_79b9_7f4a_7c15;
-    let mut rand = move || {
-        seed ^= seed << 13;
-        seed ^= seed >> 7;
-        seed ^= seed << 17;
-        seed
-    };
-    let leap = (year % 4 == 0 && year % 100 != 0) || year % 400 == 0;
-    let month_len = [
-        31,
-        if leap { 29 } else { 28 },
-        31,
-        30,
-        31,
-        30,
-        31,
-        31,
-        30,
-        31,
-        30,
-        31,
-    ];
-    // Zeller-style weekday for Jan 1 (0 = Sunday).
-    let y = year - 1;
-    let mut weekday = ((1 + 5 * (y % 4) + 4 * (y % 100) + 6 * (y % 400)) % 7) as u8;
-    let mut calendar = Vec::new();
-    for (m, len) in month_len.iter().enumerate() {
-        for d in 1..=*len {
-            let weekend = weekday == 0 || weekday == 6;
-            let r = rand() % 100;
-            let count = if r < if weekend { 55 } else { 18 } {
-                0
-            } else {
-                rand() % if weekend { 6 } else { 14 } + 1
-            };
-            calendar.push(Day {
-                date: format!("{year}-{:02}-{d:02}", m + 1),
-                count,
-                weekday,
-            });
-            weekday = (weekday + 1) % 7;
-        }
-    }
-    let total: u64 = calendar.iter().map(|d| d.count).sum();
-    let totals = Totals {
-        contributions: total,
-        commits: total * 7 / 10,
-        pull_requests: total / 12,
-        issues: total / 30,
-        reviews: total / 9,
-        private_contributions: 0,
-        repositories: 14,
-        stars_given: 48,
-        followers: 312,
-    };
-    let lang = |name: &str, color: &str, share| Language {
-        name: name.into(),
-        color: color.into(),
-        share,
-    };
-    let languages = vec![
-        lang("Rust", "#dea584", 38.4),
-        lang("TypeScript", "#3178c6", 27.1),
-        lang("Python", "#3572A5", 12.6),
-        lang("CSS", "#663399", 9.8),
-        lang("Shell", "#89e051", 7.2),
-        lang("Go", "#00ADD8", 4.9),
-    ];
-    let repo = |name: &str, commits, stars, language: &str, color: &str| Repo {
-        name: name.into(),
-        commits,
-        stars,
-        language: Some(language.into()),
-        color: color.into(),
-        private: false,
-    };
-    let top_repos = vec![
-        repo("orbit-labs/engine", 412, 2840, "Rust", "#dea584"),
-        repo("orbit-labs/web", 288, 920, "TypeScript", "#3178c6"),
-        repo("you/dotfiles", 131, 44, "Shell", "#89e051"),
-        repo("orbit-labs/notebooks", 97, 310, "Python", "#3572A5"),
-        repo("you/site", 64, 12, "CSS", "#663399"),
-    ];
-    from_parts(
-        "sample-person-example".into(),
-        Some("Sample Developer".into()),
-        String::new(),
-        year,
-        totals,
-        calendar,
-        languages,
-        top_repos,
-    )
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -459,15 +362,6 @@ mod tests {
         assert_eq!(s.days, 3);
         assert_eq!(s.start.as_deref(), Some("2026-01-04"));
         assert_eq!(s.end.as_deref(), Some("2026-01-06"));
-    }
-
-    #[test]
-    fn demo_is_a_full_year_with_a_persona() {
-        let r = demo(2024);
-        assert_eq!(r.calendar.len(), 366);
-        assert_eq!(r.calendar[0].weekday, 1, "1 Jan 2024 was a Monday");
-        assert_eq!(r.months.iter().sum::<u64>(), r.totals.contributions);
-        assert!(r.busiest_day.is_some());
     }
 
     #[test]
