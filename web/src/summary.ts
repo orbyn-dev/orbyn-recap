@@ -1,7 +1,7 @@
 // The last scene: a poster of the year. The field draws the calendar into the
 // poster's slot; "Save image" draws the same poster as a 1080×1350 PNG.
 
-import { ERROR_COPY, isLogin, type Recap } from "./api";
+import { ERROR_COPY, isLogin, isSample, type Recap } from "./api";
 import { MONTHS, WEEKDAYS, h, rise, riseAll } from "./anim";
 import { cssRgb } from "./field";
 import * as layout from "./layouts";
@@ -50,7 +50,7 @@ export function finalView(r: Recap, actions: FinalActions, opts: { theme?: boole
     seg.style.background = l.color; // a language colour from GitHub is data, not theme
     langBar.append(seg);
   }
-  const head = h("header", { class: "poster-head" }, h("span", { class: "wordmark", text: "Orbyn Recap" }), h("span", { class: "mono", text: String(r.year) }));
+  const head = h("header", { class: "poster-head" }, h("span", { class: "wordmark", text: "Orbyn Recap" }), h("span", { class: "mono", text: isSample(r) ? `Sample data · ${r.year}` : String(r.year) }));
   const name = h("h2", { class: "display", text: r.name ?? `@${r.login}` });
   const persona = h("p", { class: "poster-persona", text: r.persona.title });
   const poster = h("article", { class: "poster" }, head, name, persona, grid, s, langBar);
@@ -69,6 +69,10 @@ export function finalView(r: Recap, actions: FinalActions, opts: { theme?: boole
   const second = h("input", { attrs: { name: "other", placeholder: "username", autocomplete: "off", autocapitalize: "off", spellcheck: "false", "aria-label": "Second GitHub username", maxlength: "40" } });
   const go = h("button", { class: "btn btn-primary", text: "Compare", attrs: { type: "submit" } });
   const ask = h("form", { class: "ask", attrs: { hidden: "", novalidate: "" } }, h("label", { class: "input-wrap" }, h("span", { class: "at mono", text: "@" }), second), go);
+  go.disabled = true;
+  second.addEventListener("input", () => {
+    go.disabled = second.value.trim().replace(/^@/, "") === "";
+  });
   compare.addEventListener("click", () => {
     ask.hidden = !ask.hidden;
     if (!ask.hidden) second.focus();
@@ -214,7 +218,7 @@ async function renderPoster(r: Recap): Promise<Blob> {
   }
   ctx.fillStyle = muted;
   ctx.font = `400 26px ${mono}`;
-  ctx.fillText(`@${r.login}`, M, H - 70);
+  ctx.fillText(isSample(r) ? "Sample data" : `@${r.login}`, M, H - 70);
 
   return new Promise((resolve, reject) => c.toBlob((b) => (b ? resolve(b) : reject(new Error("PNG encoding failed"))), "image/png"));
 }

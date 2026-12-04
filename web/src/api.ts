@@ -54,6 +54,10 @@ const LOGIN = /^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$/;
 /** GitHub's username rules: letters, numbers and single hyphens, at most 39 characters. */
 export const isLogin = (s: string) => LOGIN.test(s);
 
+/** The handle of the built-in sample. It is not a real account and never links to GitHub. */
+export const SAMPLE_LOGIN = "sample-person-example";
+export const isSample = (r: { login: string }) => r.login === SAMPLE_LOGIN;
+
 export class RecapError extends Error {
   constructor(
     readonly kind: ErrorKind,

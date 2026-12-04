@@ -411,7 +411,7 @@ pub fn demo(year: i32) -> Recap {
         repo("you/site", 64, 12, "CSS", "#663399"),
     ];
     from_parts(
-        "sample".into(),
+        "sample-person-example".into(),
         Some("Sample Developer".into()),
         String::new(),
         year,

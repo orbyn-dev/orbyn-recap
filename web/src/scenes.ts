@@ -3,7 +3,7 @@
 // says where every day goes; `place` puts labels at the real coordinates of the
 // cells; `play` starts the text.
 
-import type { Recap } from "./api";
+import { isSample, type Recap } from "./api";
 import { MONTHS, MONTHS_LONG, MOTION, WEEKDAYS, countUp, h, odometer, prettyDate, rise, riseAll } from "./anim";
 import { DEFAULT_VIEW, type Field, type Target } from "./field";
 import * as layout from "./layouts";
@@ -71,7 +71,7 @@ const empty = (r: Recap) => r.totals.contributions === 0;
 const AXIS_GAP = 8;
 
 function hello(r: Recap): Scene {
-  const e = eyebrow(`@${r.login} · ${r.year} on GitHub`);
+  const e = eyebrow(isSample(r) ? `Sample data · ${r.year}` : `@${r.login} · ${r.year} on GitHub`);
   const title = h("h1", { class: "display", text: r.name ?? `@${r.login}` });
   const s = slot("Twelve month grids like a wall calendar, one square for each day, shaded by how busy it was", "slot-fill");
   const c = caption("Every square is one day of your year.");
