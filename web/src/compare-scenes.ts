@@ -5,9 +5,11 @@
 import type { Recap } from "./api";
 import { MOTION, WEEKDAYS, MONTHS, prettyDate, h, odometer, rise, riseAll } from "./anim";
 import { attachDepthControls } from "./depth-controls";
+import { avatarEl } from "./avatar";
+import * as langRows from "./lang-rows";
 import { DEFAULT_VIEW, type Field, type Target } from "./field";
 import { argmax, boxOf } from "./layouts";
-import { mark, marksLayer, slot, type Scene } from "./scenes";
+import { mark, marksLayer, shuffledRank, slot, type Scene } from "./scenes";
 import {
   display,
   fmt,
@@ -15,13 +17,12 @@ import {
   languageHeadline,
   leader,
   scorecard,
-  sharedLanguages,
   sharedLevels,
   type Pair,
   type Person,
   type ScoreRow,
 } from "./compare-data";
-import { SLOTS, calendars, columns, monthGridPair, pairedWeekdays, scoreBars, scoreEnds, waffles } from "./compare-layouts";
+import { SLOTS, calendars, columns, monthGridPair, pair, pairedWeekdays, scoreBars, scoreEnds } from "./compare-layouts";
 import { renderComparePoster } from "./compare-poster";
 
 /** What the player needs beyond a story scene. */
@@ -205,29 +206,27 @@ function rhythm(p: Pair): CompareScene {
 }
 
 function languages(p: Pair): CompareScene {
-  const shared = new Set(sharedLanguages(p));
+  const rows = langRows.pairRows(p.a, p.b);
   const e = eyebrow("Languages");
   const head = headline(languageHeadline(p));
-  const sa = slot(`${handle(p.a)}'s days regrouped by language`, "slot-waffle");
-  const sb = slot(`${handle(p.b)}'s days regrouped by language`, "slot-waffle");
-  const cols = h(
-    "div",
-    { class: "wf-pair" },
-    h("div", { class: "wf-col" }, h("div", { class: "cmp-row" }, tag("a", p.a)), sa),
-    h("div", { class: "wf-col" }, h("div", { class: "cmp-row" }, tag("b", p.b)), sb),
-  );
-  const c = h("p", { class: "caption", text: shared.size ? "Shared languages are in full colour. The rest are lighter." : "Each person's languages are lighter where the other does not use them." });
+  const va = langRows.rowsEl(rows.a, { compare: true });
+  const vb = langRows.rowsEl(rows.b, { compare: true });
+  const col = (who: Person, r: Recap, view: langRows.RowsView) => h("div", { class: "wf-col" }, h("div", { class: "cmp-row cmp-head" }, avatarEl(r, 28), tag(who, r)), view.el);
+  const cols = h("div", { class: "wf-pair" }, col("a", p.a, va), col("b", p.b, vb));
+  // One scale for both people, so a longer run means a bigger share.
+  const max = Math.max(1, ...rows.a.map((r) => r.share), ...rows.b.map((r) => r.share));
   return {
     id: "languages",
     label: "Languages",
     duration: 6200,
     spread: MOTION.spread.languages,
-    el: section("languages", "Languages", e, head, cols, c),
-    rank: dayRank,
-    targets: () => waffles(p, boxOf(sa), boxOf(sb), shared),
+    el: section("languages", "Languages", e, head, cols),
+    rank: shuffledRank(SLOTS, p.a.year),
+    targets: () => pair(langRows.langRuns(rows.a, va.tracks.map(boxOf), SLOTS, { max, compare: true }), langRows.langRuns(rows.b, vb.tracks.map(boxOf), SLOTS, { max, compare: true })),
     play() {
-      riseAll([e, head, c], 0);
-      rise(cols, 0, 0);
+      riseAll([e, head], 0);
+      riseAll([...va.el.children], 140, 70);
+      riseAll([...vb.el.children], 140, 70);
     },
   };
 }

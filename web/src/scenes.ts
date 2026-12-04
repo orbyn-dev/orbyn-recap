@@ -4,9 +4,10 @@
 // cells; `play` starts the text.
 
 import { isSample, type Recap } from "./api";
-import { MONTHS, MONTHS_LONG, MOTION, WEEKDAYS, countUp, fmt, plural, h, odometer, prettyDate, rise, riseAll } from "./anim";
+import { MONTHS, MONTHS_LONG, MOTION, WEEKDAYS, countUp, fmt, plural, reduced, h, odometer, prettyDate, rise, riseAll } from "./anim";
 import { DEFAULT_VIEW, type Field, type Target } from "./field";
 import { attachDepthControls } from "./depth-controls";
+import * as langRows from "./lang-rows";
 import * as layout from "./layouts";
 import { boxOf, calendarGeom } from "./layouts";
 
@@ -31,7 +32,26 @@ export interface Scene {
 }
 
 export { fmt, plural };
-const shareLabel = (pct: number) => (pct > 0 && pct < 1 ? "<1%" : `${Math.round(pct)}%`);
+
+/** A repeatable shuffle of 0..n-1 as ranks 0..1, so the same year always regroups the same way. */
+export function shuffledRank(n: number, seed: number): (i: number) => number {
+  let s = seed >>> 0 || 1;
+  const rnd = () => {
+    s = (s + 0x6d2b79f5) >>> 0;
+    let t = s;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const order = Array.from({ length: n }, (_, i) => i);
+  for (let i = n - 1; i > 0; i--) {
+    const j = Math.floor(rnd() * (i + 1));
+    [order[i], order[j]] = [order[j]!, order[i]!];
+  }
+  const pos = new Array<number>(n);
+  order.forEach((cell, k) => (pos[cell] = k));
+  return (i) => (pos[i] ?? 0) / Math.max(1, n - 1);
+}
 
 function section(id: string, label: string, ...children: Node[]): HTMLElement {
   return h("section", { class: `scene scene-${id}`, attrs: { "aria-label": label } }, ...children);
@@ -76,7 +96,7 @@ function hello(r: Recap): Scene {
   const e = eyebrow(isSample(r) ? `Sample data · ${r.year}` : `@${r.login} · ${r.year} on GitHub`);
   const title = h("h1", { class: "display", text: r.name ?? `@${r.login}` });
   const s = slot("Twelve month grids like a wall calendar, one square for each day, shaded by how busy it was", "slot-fill");
-  const c = caption("Every square is one day of your year.");
+  const c = caption("Every square is one day of your year. The stronger the square, the busier the day.");
   const marks = marksLayer();
   return {
     id: "hello",
@@ -106,7 +126,7 @@ function total(r: Recap): Scene {
     id: "total",
     label: "Total",
     duration: 6200,
-    spread: MOTION.spread.default,
+    spread: MOTION.maxSpread, // the cells light in day order and finish with the odometer
     el: section("total", "Total", fig, s, c),
     targets: () => layout.calendar(r, boxOf(s)),
     play() {
@@ -122,7 +142,7 @@ function depth(r: Recap, field: Field): Scene {
   const s = slot("The year as columns, one for each day, taller on busier days. Drag or use the arrow keys to turn it.", "slot-fill slot-depth");
   s.tabIndex = 0;
   s.dataset.interactive = "1";
-  const c = caption("Drag to turn it. Touch a column for its day.");
+  const c = caption(r.busiest_day && r.busiest_day.count > 0 ? `Drag to turn it. The lit column is your busiest day, ${prettyDate(r.busiest_day.date)} · ${fmt(r.busiest_day.count)}.` : "Drag to turn it. Touch a column for its day.");
   const tip = h("p", { class: "tip", attrs: { role: "status" } });
   const el = section("depth", "Your year in depth", head, s, c, tip);
   const scene: Scene = {
@@ -191,6 +211,7 @@ function streak(r: Recap): Scene {
   const e = eyebrow("Longest streak");
   const fig = h("p", { class: "figure" });
   const s = slot("The calendar with the longest streak and the busiest day lit", "slot-calendar slot-annotated");
+  let pinged = false;
   const c = caption(days > 0 ? (days === 1 ? "day in a row" : "days in a row") : "No streak this year.");
   const marks = marksLayer();
   return {
@@ -225,6 +246,16 @@ function streak(r: Recap): Scene {
         const labelY = g.bounds.y - 46;
         mark(marks, `${prettyDate(busy.date)} · ${fmt(busy.count)}`, x, labelY, { cls: "hl" });
         leader(marks, p.x, labelY + 24, p.y - reach);
+        if (!pinged && !reduced()) {
+          // One ping from the busiest day once the cells have landed, then it stays still.
+          pinged = true;
+          const ring = h("i", { class: "ping" });
+          ring.style.left = `${p.x}px`;
+          ring.style.top = `${p.y}px`;
+          ring.style.width = ring.style.height = `${g.size * 1.7}px`;
+          marks.append(ring);
+          ring.animate([{ opacity: 0.9, transform: "translate(-50%, -50%) scale(1)" }, { opacity: 0, transform: "translate(-50%, -50%) scale(3)" }], { delay: 1100, duration: 700, easing: "cubic-bezier(.16,1,.3,1)", fill: "both" });
+        }
       }
     },
     play() {
@@ -240,35 +271,19 @@ function languages(r: Recap): Scene {
   const top = r.languages[0];
   const e = eyebrow("Languages");
   const head = headline(top ? `Mostly ${top.name}.` : "No language data this year.");
-  const s = slot("Days regrouped into blocks, one block of colour for each language", "slot-waffle");
-  const space = h("div", { class: "labels-space" });
-  const marks = marksLayer();
+  const rows = langRows.rowsOf(r);
+  const view = langRows.rowsEl(rows);
   return {
     id: "languages",
     label: "Languages",
     duration: 6200,
     spread: MOTION.spread.languages,
-    el: section("languages", "Languages", e, head, s, space, marks),
-    targets: () => layout.waffle(r, boxOf(s)),
-    place() {
-      marks.replaceChildren();
-      const spots = layout.waffleLabels(r, boxOf(s));
-      // Names sit under their block; a name that would touch its neighbour drops a row.
-      const rowEnd: number[] = [];
-      r.languages.forEach((lang, i) => {
-        const spot = spots[i]!;
-        const text = `${lang.name} ${shareLabel(lang.share)}`;
-        const half = text.length * 4.6;
-        let row = rowEnd.findIndex((end) => spot.x - half >= end + 10);
-        if (row < 0) row = rowEnd.length < 3 ? rowEnd.length : 0;
-        rowEnd[row] = spot.x + half;
-        const el = mark(marks, text, spot.x, spot.bottom + 14 + row * 24, { cls: "strong dotted" });
-        el.style.setProperty("--dot", lang.color); // a language colour from GitHub is data, not theme
-      });
-    },
+    rank: shuffledRank(r.calendar.length, r.year), // cells leave in a shuffle, so the regrouping reads as sorting
+    el: section("languages", "Languages", e, head, view.el),
+    targets: () => langRows.langRuns(rows, view.tracks.map(boxOf), r.calendar.length),
     play() {
       riseAll([e, head], 0);
-      rise(marks, 300);
+      riseAll([...view.el.children], 140, 70);
     },
   };
 }
@@ -352,14 +367,29 @@ function persona(r: Recap): Scene {
   const c = caption(`Your ${r.calendar.length} days, busiest first.`);
   const words = h("div", { class: "persona-words" }, e, title, line);
   const field = h("div", { class: "persona-field" }, s, c);
+  const marks = marksLayer();
+  // The grid fills busiest first: a cell's rank is its place in the sorted order.
+  const order = r.calendar.map((_, i) => i).sort((a, b) => r.calendar[b]!.count - r.calendar[a]!.count || a - b);
+  const place = new Array<number>(order.length);
+  order.forEach((day, k) => (place[day] = k));
   return {
     id: "persona",
     label: "Persona",
     duration: 7000,
     spread: MOTION.spread.persona,
-    el: section("persona", "Persona", words, field),
+    el: section("persona", "Persona", words, field, marks),
+    rank: (i) => (place[i] ?? 0) / Math.max(1, order.length - 1),
     targets: () => layout.sorted(r, boxOf(s)),
+    place() {
+      marks.replaceChildren();
+      const busy = r.busiest_day;
+      const first = order[0];
+      if (!busy || busy.count === 0 || first === undefined) return;
+      const t = layout.sorted(r, boxOf(s))[first]!;
+      mark(marks, `${prettyDate(busy.date)} · ${fmt(busy.count)}`, t.x - t.w / 2, t.y - t.h / 2 - 12, { anchor: "l", cls: "hl" });
+    },
     play() {
+      rise(marks, 520);
       rise(e, 200);
       rise(title, 300, MOTION.text.titleRise);
       rise(line, 420);
