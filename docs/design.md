@@ -125,7 +125,7 @@ Default view: yaw -30°, pitch 45°, with the slot fitting the whole year.
 
 ## Final pages
 
-- **Summary:** the last story scene. It holds the poster plus Save image, Copy link, Compare with someone, Watch again and Try another name. The theme switch is in its header.
+- **Summary:** the last story scene: the share studio (see Final page: layout).
 - **Card page:** `/{login}/card?year=` shows the poster on its own, without the story, so a shared link opens straight on it. It has the same actions, and "Watch the story" replaces Watch again. The poster PNG and the card use the same layout.
 
 ## Comparison
@@ -177,16 +177,56 @@ Hello opens with the person's face drawn in day-cells. Sample the avatar to a 19
 
 One 36px icon button cycles Light → Dark → Dim. Its icon shows the current theme (sun, moon or half-disc), with `aria-label="Theme: Dark"`. It sits at the right of the landing header, and in the story and compare chrome as the first of the right-hand icons, before pause and close. Final pages and the card page use the same button in the same place. There is no segmented switch anywhere.
 
-## Poster templates
+## Final page: layout
 
-The final page has a segmented control above the poster, "Calendar · Depth · Sorted · Portrait", and a format toggle, "Post · Story". The choice drives both the on-screen poster and Save image, and the card page reads `?t=<template>&f=<format>`.
+The final slide is a share studio, not a poster with buttons hanging under it.
 
-- **Calendar:** today's poster, plus the avatar.
-- **Depth:** the 3D year at the default view, as a still, with the name, the persona and three stats.
-- **Sorted:** the busiest-first grid, the persona as the headline, and the busiest day called out.
-- **Portrait:** the avatar made of day-cells, large, with the name and contributions.
+- **Desktop (≥ 960px):** two columns on the stage. On the left is the poster preview, at the exact aspect of the chosen format, scaled to fit the height. On the right is a 320px panel, top to bottom:
+  1. "Template": a grid of six template thumbnails, 3 by 2, each drawn live from the person's data, with the selected one ringed in `--th-text-title`.
+  2. "Format": chips for Post, Story, Square and Wide.
+  3. "Share": the primary button **Share…**, then Save image, Copy image and Copy link as secondary buttons.
+  4. "Post to": icon-and-label buttons for X, LinkedIn, Bluesky and Threads.
+  5. At the bottom, quiet text links: Compare with someone · Watch again · Try another name.
+- **Phone:** the poster on top at full width, then the template thumbnails as a horizontal scroller, then the format chips, then the post-to row. A sticky bottom bar holds **Share…** and Save image, and the text links sit at the end of the page.
+- **Alignment:** nothing floats. Every control lines up with the panel's left edge, and the panel's top lines up with the poster's top.
 
-Post is 1080×1350; Story is 1080×1920 with the same content restacked. Every template uses the current theme's tokens.
+## Templates and formats
+
+Six templates. Each one uses the current theme's tokens and includes the avatar:
+
+- **Calendar:** name, persona, six stats, the year calendar and the language bar.
+- **Depth:** the 3D year as a still at the default view, plus the name, the persona and three stats.
+- **Sorted:** the busiest-first grid, with the persona as the headline and the busiest day called out.
+- **Portrait:** the avatar made of day-cells, large, plus the name and contributions.
+- **Languages:** the language waffle, with the top language as the headline and the shares labelled.
+- **Rhythm:** weekday and month bars side by side, with the busiest day and month as the headline.
+
+Formats:
+
+| Format | Size | For |
+| --- | --- | --- |
+| Post | 1080×1350 | Instagram and LinkedIn feeds |
+| Story | 1080×1920 | Instagram, TikTok and Facebook stories |
+| Square | 1080×1080 | X and general use |
+| Wide | 1200×630 | link-style posts on X, LinkedIn and Bluesky |
+
+Each template lays itself out for all four formats, restacking rather than scaling. The choice drives the preview, every share action and the card page (`?t=<template>&f=<format>`), and it is remembered for the session.
+
+## Sharing
+
+- **Share…:** uses the Web Share API with the PNG file, the text and the card URL where `navigator.canShare({ files })` is true. Elsewhere it is hidden, and Save image becomes the primary button.
+- **Save image:** downloads `orbyn-recap-<login>-<year>-<template>-<format>.png`.
+- **Copy image:** writes the PNG with `navigator.clipboard.write`. It is hidden where that isn't supported.
+- **Copy link:** copies the card URL with the template and format in it.
+- **Post to:** each opens the network's own compose page in a new tab, prefilled with the text and the card URL. Nothing is posted for the person; they post it themselves.
+  - X: `https://x.com/intent/post?text=&url=`
+  - LinkedIn: `https://www.linkedin.com/sharing/share-offsite/?url=`
+  - Bluesky: `https://bsky.app/intent/compose?text=`
+  - Threads: `https://www.threads.net/intent/post?text=`
+- **Text:** "My 2026 on GitHub: 19,974 contributions, a 46-day streak, mostly TypeScript." It is built from the data in plain words, with no hashtags or emoji.
+- **Feedback:** every action confirms inline in `--th-text-muted` beside the button ("Copied", "Saved"). No toasts.
+- **Compare:** the compare final page uses the same studio with the compare poster in each format. Its templates are Scorecard and Side by side.
+- **Planned:** link previews with the image (server-rendered Open Graph images). Not built yet, and never claimed as available.
 
 ## More motion
 
@@ -197,7 +237,7 @@ All of these use the existing tokens:
 - **Languages:** cells leave in a seeded shuffle rather than day order, so the regrouping reads as sorting.
 - **Persona:** the sorted grid fills busiest first.
 - **Summary:** the poster's calendar cells fly in from the field's last positions; the field hands them over.
-- **Template switch:** cells cross-fade between templates in 300ms, with no layout jump.
+- **Template and format switch:** the preview cross-fades in 300ms, and the frame animates to the new aspect with the field spring, with no layout jump.
 - **Reduced motion:** none of the above; cells snap into place.
 
 ## Motion
