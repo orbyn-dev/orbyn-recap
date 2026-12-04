@@ -28,6 +28,15 @@ Checked against the swap test: rename the product and the main visual still only
 - **Controls:** house buttons. Primary: `--th-btn-bg` and `--th-btn-text`, 40px tall, radius 12px. Launch is the one accent button, filled `--hl`. Ghost buttons use `--th-btn-ghost-*`. Inputs are 44px tall, `--th-input-*`, radius 12px. Icon buttons are 36px. Focus is a 2px ring offset 2px.
 - **Banned:** spectrum and audio-visualizer forms (waveforms, thin vertical lines per day, radial bars, rings of ticks), gradients on text or surfaces, `backdrop-filter`, glows and coloured shadows, starfields and particles, orbit art, uppercase tracked labels, emoji, exclamation marks.
 
+## Control rulings
+
+- **Launch** is 44px tall when it sits beside the 44px input. Other buttons stay 40px.
+- **Launch is disabled while the username is empty:** `disabled` attribute, `--th-text-hint` text, no hover state. The same applies to Compare while either name is empty.
+- **Accent fill:** hover is opacity 0.88 and pressed is 0.72. No colour shift.
+- **Focus ring:** 2px in the title ink colour (`--th-text-title`), offset 2px, on every control.
+- **No-token error:** shows its message and a ghost button, "Watch the sample".
+- **Sample:** labelled "Sample data" wherever it shows (landing link, story, summary, poster), with the handle `sample-person-example`. It is not a real account, and links never point to it on GitHub.
+
 ## Layout
 
 One centred column, max 960px wide, 16px side gutters on phones. Each scene is a full-viewport stack: eyebrow, then headline or figure, then the field slot, then a caption. The field slot is a plain element; the canvas reads its rectangle. Nothing scrolls inside a scene. At 375px wide, every scene fits 375×740 with no overlap.
