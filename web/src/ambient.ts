@@ -48,7 +48,7 @@ const LIFT_RADIUS = 96;
 const LIFT_FALL_MS = 600;
 const FRAME_BUDGET_MS = 2;
 /** What counts as content or a control: no square is drawn under these boxes or within CLEAR_PAD of them. */
-const QUIET = ".slot, .tpl-grid, button, a, input, select, label, .btn, .chip, .tpl, .post-grid, .studio-bar, .land-actions, .headline, .display, .lede, .eyebrow, .caption, .stats, .lang-rows, .score, .studio-frame, .studio-panel, .landing-title, .loader-who, .story-bar, .persona-words, .persona-field, .figure, .stat, .tag, .marks > *";
+const QUIET = ".nav, .slot, .tpl-grid, button, a, input, select, label, .btn, .chip, .tpl, .post-grid, .studio-bar, .land-actions, .headline, .display, .lede, .eyebrow, .caption, .stats, .lang-rows, .score, .studio-frame, .studio-panel, .landing-title, .loader-who, .story-bar, .persona-words, .persona-field, .figure, .stat, .tag, .marks > *";
 
 const tell = <T>(name: string, detail: T) => document.dispatchEvent(new CustomEvent(name, { detail }));
 /** What the pages call: no page needs to know the ambient field exists. */
@@ -244,7 +244,6 @@ export function startAmbient(): Ambient {
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     for (let c = 0; c < cols; c++) {
       for (let r = 0; r < rows; r++) {
-        if (quiet[c * rows + r]) continue;
         g.globalAlpha = ghost;
         g.drawImage(sprites.ink, c * pitch, r * pitch, size, size);
       }
@@ -253,7 +252,7 @@ export function startAmbient(): Ambient {
 
   const dot = (i: number, a: number, useHl: boolean) => {
     if (!sprites) return;
-    if (quiet[i] === 1) return; // nothing is drawn under text, controls, the poster or the panel
+    if (quiet[i] === 1) return; // under content the grid stays at rest: waves, the flash and the lift skip it
     // Squares barely above the still grid's own alpha would not show; leave them out.
     if (a <= ghost * 1.15) return;
     ctx.globalAlpha = a;
