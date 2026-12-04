@@ -38,11 +38,12 @@ export interface Recap {
   persona: { id: string; title: string; line: string };
 }
 
-export type ErrorKind = "not-found" | "rate-limited" | "no-token" | "invalid" | "network" | "other";
+export type ErrorKind = "not-found" | "organization" | "rate-limited" | "no-token" | "invalid" | "network" | "other";
 
 /** What the person sees for each failure. The server's own wording is only a fallback. */
 export const ERROR_COPY: Record<Exclude<ErrorKind, "other">, string> = {
   "not-found": "We couldn't find that GitHub user.",
+  organization: "That's an organization. Use a person's username.",
   "rate-limited": "GitHub is asking us to slow down. Try again in a few minutes.",
   "no-token": "This server can't reach GitHub right now. Try again later.",
   invalid: "Use a GitHub username: letters, numbers and single hyphens.",
@@ -85,7 +86,7 @@ export async function loadRecap(login: string, year: number | null, signal?: Abo
   }
   const body = await res.json().catch(() => null);
   if (!res.ok) {
-    const kind = KIND_BY_STATUS[res.status] ?? "other";
+    const kind: ErrorKind = body?.code === "is_organization" ? "organization" : (KIND_BY_STATUS[res.status] ?? "other");
     // A 400 can be a bad name or a year the server does not offer: its own words say which.
     const own = kind === "other" || kind === "invalid";
     throw new RecapError(kind, own ? (body?.error ?? (kind === "invalid" ? ERROR_COPY.invalid : "Something went wrong. Try again.")) : ERROR_COPY[kind]);

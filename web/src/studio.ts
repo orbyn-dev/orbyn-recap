@@ -2,7 +2,8 @@
 // thumbnails, the formats, and every way to take it away. The preview, the thumbnails and the
 // exported PNG all come from one drawing (poster/render.ts), so what you see is what you save.
 
-import { ERROR_COPY, isLogin, nameOf } from "./api";
+import { ERROR_COPY, isLogin } from "./api";
+import { PeopleField, peopleGroup } from "./people";
 import { MOTION, h, reduced, rise, riseAll, spring } from "./anim";
 import type { Target } from "./field";
 import type { Job } from "./poster/job";
@@ -285,11 +286,16 @@ export function studio(spec: StudioSpec): Studio {
     const input = h("input", { attrs: { name: "other", placeholder: "username", autocomplete: "off", autocapitalize: "off", spellcheck: "false", "aria-label": "Second GitHub username", maxlength: "40" } });
     const go = h("button", { class: "btn btn-accent", text: "Compare", attrs: { type: "submit" } });
     go.disabled = true;
-    input.addEventListener("input", () => (go.disabled = nameOf(input) === ""));
-    ask = h("form", { class: "panel-ask", attrs: { hidden: "", novalidate: "" } }, h("label", { class: "input-wrap" }, h("span", { class: "at mono", text: "@" }), input), go);
+    const wrap = h("label", { class: "input-wrap" }, h("span", { class: "at mono", text: "@" }), input);
+    let refresh = () => {};
+    const other = new PeopleField(input, wrap, () => refresh());
+    ask = h("form", { class: "panel-ask", attrs: { hidden: "", novalidate: "" } }, wrap, go, other.line);
+    refresh = peopleGroup({ fields: () => [other], button: go, form: ask, say: (t) => (status.textContent = t) }).refresh;
+    refresh();
     ask.addEventListener("submit", (e) => {
       e.preventDefault();
-      const login = nameOf(input);
+      if (go.disabled) return;
+      const login = other.login();
       if (!isLogin(login)) {
         status.textContent = ERROR_COPY.invalid;
         return;
