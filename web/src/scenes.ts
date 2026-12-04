@@ -25,6 +25,8 @@ export interface Scene {
   el: HTMLElement;
   /** Where each day goes, from the slots' current rectangles. */
   targets(): Target[];
+  /** Where the cells go first when the scene follows the 3D year: the columns lower to a flat grid before the regroup. */
+  lower?(): Target[];
   /** Puts labels at cell coordinates; called after every layout change. */
   place?(): void;
   play(): void;
@@ -219,6 +221,7 @@ function bars(r: Recap, id: string, label: string, eyebrowText: string, statemen
     spread: MOTION.spread.default,
     el: section(id, label, e, head, s, space, marks),
     targets: () => stackOf(r, boxOf(s)).targets,
+    lower: () => layout.calendar(r, boxOf(s)),
     place() {
       const b = boxOf(s);
       const { columns } = stackOf(r, b);

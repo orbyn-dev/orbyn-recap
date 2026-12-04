@@ -1,7 +1,7 @@
 // The six single-person templates. Each is a list of blocks for a format's shape; the same
 // plan paints the live preview, the thumbnails and the exported PNG.
 
-import { drawAvatar, calendarArt, calendarHeight, depthArt, languagesArt, portraitArt, rhythmArt, sortedArt, text, wrap, rgba, type G, type Pal } from "./draw";
+import { MIN_TEXT, drawAvatar, calendarArt, calendarHeight, depthArt, languagesArt, portraitArt, rhythmArt, sortedArt, text, wrap, rgba, type G, type Pal } from "./draw";
 import { langBarBlock } from "./langbar";
 import { busiestLine, footLine, rhythmLines, statsOf, topLanguageLine, yearLine } from "./data";
 import { flow, paintPlaced, type Block, type Placed } from "./flow";
@@ -21,9 +21,9 @@ interface Sizes {
 }
 
 const SIZES = {
-  tall: { M: 80, avatar: 120, name: 84, line: 38, stat: 60, label: 26, hero: 104, cols: 3, wordmark: 34 },
-  square: { M: 72, avatar: 100, name: 68, line: 32, stat: 50, label: 24, hero: 84, cols: 3, wordmark: 30 },
-  wide: { M: 52, avatar: 76, name: 50, line: 26, stat: 42, label: 20, hero: 56, cols: 2, wordmark: 26 },
+  tall: { M: 80, avatar: 120, name: 84, line: 38, stat: 60, label: 32, hero: 104, cols: 3, wordmark: 40 },
+  square: { M: 72, avatar: 100, name: 68, line: 34, stat: 50, label: 32, hero: 84, cols: 3, wordmark: 36 },
+  wide: { M: 52, avatar: 76, name: 50, line: 32, stat: 42, label: 32, hero: 56, cols: 2, wordmark: 32 },
 } satisfies Record<string, Sizes>;
 
 export interface Plan {
@@ -36,10 +36,17 @@ export interface Plan {
 const head = (job: SingleJob, z: Sizes): Block => ({
   h: z.wordmark * 1.3,
   draw: (g, pal, at) => {
-    text(g, pal, "Orbyn Recap", at.x, at.y + z.wordmark, z.wordmark);
-    text(g, pal, yearLine(job.r), at.x + at.w, at.y + z.wordmark, z.wordmark * 0.82, { align: "right", mono: true, weight: 400, color: pal.muted });
+    const w = text(g, pal, "Orbyn Recap", at.x, at.y + z.wordmark, z.wordmark);
+    // The year line only sits beside the wordmark when both fit at full size; otherwise the foot carries it.
+    if (headFits(g, pal, job, z, w, at.w)) text(g, pal, yearLine(job.r), at.x + at.w, at.y + z.wordmark, z.wordmark, { align: "right", mono: true, weight: 400, color: pal.muted });
   },
 });
+
+/** Whether the wordmark and the year line fit on one row at their full size. */
+function headFits(g: G, pal: Pal, job: SingleJob, z: Sizes, wordW: number, width: number): boolean {
+  g.font = `400 ${Math.max(MIN_TEXT, z.wordmark)}px ${pal.mono}`;
+  return wordW + g.measureText(yearLine(job.r)).width + 32 <= width;
+}
 
 /** The avatar beside the name, and one line under it. */
 const identity = (job: SingleJob, z: Sizes, line: string | null): Block => ({
@@ -90,7 +97,11 @@ const note = (s: string | null, z: Sizes, hl = false): Block => ({
 
 const foot = (job: SingleJob, z: Sizes): Block => ({
   h: z.label * 1.4,
-  draw: (g, pal, at) => text(g, pal, footLine(job.r), at.x, at.y + z.label, z.label, { mono: true, weight: 400, color: pal.muted }),
+  draw: (g, pal, at) => {
+    g.font = `500 ${Math.max(MIN_TEXT, z.wordmark)}px ${pal.sans}`;
+    const fits = headFits(g, pal, job, z, g.measureText("Orbyn Recap").width, at.w);
+    text(g, pal, fits ? footLine(job.r) : yearLine(job.r), at.x, at.y + z.label, z.label, { mono: true, weight: 400, color: pal.muted, max: at.w });
+  },
 });
 
 const art = (draw: (g: G, pal: Pal, at: Rect) => void, flex = 1, min = 200): Block => ({ h: min, flex, draw });
@@ -107,14 +118,14 @@ export function planSingle(job: SingleJob): Plan {
   let body: Block[];
   switch (job.template) {
     case "calendar":
-      lead = [identity(job, z, r.persona.title), statsBlock(stats, z, z.cols)];
+      lead = [identity(job, z, r.persona.title), statsBlock(wide ? stats.slice(0, 4) : stats, z, z.cols)];
       body = [
         { h: calendarHeight(r, wide ? f.w - colW - z.M * 2 - 56 : colW), tag: "calendar", draw: (g, pal, at) => !job.fieldCalendar && calendarArt(g, pal, r, at) },
-        langBarBlock(r, z.label, wide ? 2 : z.cols),
+        langBarBlock(r, z.label, wide ? 1 : z.cols, wide ? 3 : 4),
       ];
       break;
     case "depth":
-      lead = [identity(job, z, r.persona.title), statsBlock(stats.slice(0, 3), z, wide ? 3 : z.cols)];
+      lead = [identity(job, z, r.persona.title), statsBlock(wide ? stats.slice(0, 2) : stats.slice(0, 3), z, wide ? 2 : z.cols)];
       body = [art((g, pal, at) => depthArt(g, pal, r, at), 1, 260)];
       break;
     case "sorted":

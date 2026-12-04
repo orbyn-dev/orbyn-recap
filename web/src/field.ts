@@ -388,7 +388,9 @@ export class Field {
     ctx.clearRect(0, 0, this.w, this.h);
     const [sx0, sx1] = this.shimmerX;
     const phase = ((now - this.shimmerStart) / MOTION.shimmerMs) % 1;
-    const band = -0.2 + phase * 1.4;
+    // A band of flat alpha steps, 7 columns wide, moves one column at a time across the year's 53 columns.
+    const COLS = 53;
+    const centre = Math.floor(phase * (COLS + MOTION.scanBand.length)) - (MOTION.scanBand.length >> 1);
 
     for (const c of this.order) {
       if (now < c.start) {
@@ -433,9 +435,9 @@ export class Field {
       const { x, y, w, h, a, rad, rot, d } = c.v;
       let alpha = Math.max(0, Math.min(1, a)) * c.toneA;
       if (this.shimmerOn && w > 0.2) {
-        const nx = (x - sx0) / Math.max(1, sx1 - sx0);
-        const lift = Math.max(0, 1 - Math.abs(nx - band) / 0.14);
-        alpha = Math.min(1, alpha + lift * lift * (1 - alpha) * 0.9);
+        const col = Math.round(((x - sx0) / Math.max(1, sx1 - sx0)) * (COLS - 1));
+        const step = MOTION.scanBand[col - centre + (MOTION.scanBand.length >> 1)];
+        if (step !== undefined) alpha = Math.max(alpha, step);
       }
       if (d > 0.002 && c.depth) {
         c.hit = this.drawColumn(c, alpha);

@@ -9,6 +9,16 @@ export function fitHeadline(el: HTMLElement): void {
   if (line > 0 && el.offsetHeight / line > 2.4) el.classList.add("headline-sm");
 }
 
+/** How long a scene holds: the same for every scene, longer on a phone when its text wraps to two lines or more. */
+export function dwellFor(el: HTMLElement): number {
+  if (!window.matchMedia("(max-width: 640px)").matches) return MOTION.dwellMs;
+  for (const t of el.querySelectorAll<HTMLElement>(".headline, .display, .lede, .caption")) {
+    const line = parseFloat(getComputedStyle(t).lineHeight);
+    if (line > 0 && t.offsetHeight / line >= 1.8) return MOTION.dwellLongMs;
+  }
+  return MOTION.dwellMs;
+}
+
 export const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 export const MOTION = {
@@ -31,6 +41,13 @@ export const MOTION = {
   /** Idle shimmer period, landing page and loader only. */
   shimmerMs: 4200,
   reducedFadeMs: 150,
+  /** Story dwell: each scene fills its segment linearly over 6000ms, 8000ms when its text runs to two lines or more on a phone. */
+  dwellMs: 6000,
+  dwellLongMs: 8000,
+  /** The scan band: 7 columns of flat alpha steps, and the loader reveal and wrap. */
+  scanBand: [0.16, 0.28, 0.42, 0.56, 0.42, 0.28, 0.16],
+  scanFadeMs: 330,
+  errorFadeMs: 150,
   /** No transition takes longer than the longest start delay plus the spring settling, about 1.1s. */
   maxSpread: 600,
 } as const;

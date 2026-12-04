@@ -71,17 +71,21 @@ export interface TextOpts {
 }
 
 /** Draws one line on its baseline. Returns the width drawn. */
+/** No poster text is smaller than this at the 1080px export; a layout restacks instead of shrinking it. */
+export const MIN_TEXT = 32;
+
 export function text(g: G, pal: Pal, s: string, x: number, y: number, size: number, o: TextOpts = {}): number {
   const font = (px: number) => `${o.weight ?? 500} ${px}px ${o.mono ? pal.mono : pal.sans}`;
   g.textBaseline = "alphabetic";
   g.textAlign = o.align ?? "left";
   g.fillStyle = o.color ?? pal.heading;
+  size = Math.max(size, MIN_TEXT);
   let px = size;
   g.font = font(px);
   g.letterSpacing = `${(o.track ?? 0) * (px / size)}px`;
   let out = s;
   if (o.max) {
-    while (g.measureText(out).width > o.max && px > size * 0.6) {
+    while (g.measureText(out).width > o.max && px > Math.max(size * 0.6, MIN_TEXT)) {
       px -= 1;
       g.font = font(px);
       g.letterSpacing = `${(o.track ?? 0) * (px / size)}px`;
@@ -97,6 +101,7 @@ export function text(g: G, pal: Pal, s: string, x: number, y: number, size: numb
 
 /** Wraps text to a width, at most `lines` lines. Returns the number of lines drawn. */
 export function wrap(g: G, pal: Pal, s: string, x: number, y: number, width: number, size: number, lineH: number, lines: number, o: TextOpts = {}): number {
+  size = Math.max(size, MIN_TEXT);
   g.font = `${o.weight ?? 500} ${size}px ${o.mono ? pal.mono : pal.sans}`;
   const words = s.split(/\s+/);
   const rows: string[] = [];
@@ -145,7 +150,7 @@ export function drawAvatar(g: G, pal: Pal, who: Who, img: HTMLImageElement | nul
   g.fillRect(cx - d / 2, cy - d / 2, d, d);
   g.restore();
   const letter = monogramOf(who);
-  g.font = `500 ${d * 0.46}px ${pal.sans}`;
+  g.font = `500 ${Math.max(MIN_TEXT, d * 0.46)}px ${pal.sans}`;
   g.textAlign = "center";
   g.textBaseline = "alphabetic";
   g.fillStyle = pal.heading;
@@ -227,8 +232,8 @@ export function languagesArt(g: G, pal: Pal, r: Recap, rect: Rect, rows: LangRow
   const rh = Math.min(rect.h / rows.length, 120);
   const top = rect.y + (rect.h - rh * rows.length) / 2;
   const size = Math.min(rh * 0.34, 30);
-  const nameW = Math.min(rect.w * 0.34, 300);
-  const shareW = size * 3.2;
+  const nameW = Math.min(rect.w * 0.4, 330);
+  const shareW = MIN_TEXT * 2.6;
   const tracks = rows.map((_, i) => ({ x: rect.x + nameW, y: top + i * rh + rh / 2 - size, w: rect.w - nameW - shareW, h: size * 2 }));
   g.save();
   // Cells use at most the poster's own cell size.
@@ -241,8 +246,8 @@ export function languagesArt(g: G, pal: Pal, r: Recap, rect: Rect, rows: LangRow
     g.beginPath();
     g.roundRect(rect.x, cy - sw / 2, sw, sw, sw * 0.24);
     g.fill();
-    text(g, pal, row.name, rect.x + sw + size * 0.5, cy + size * 0.34, size * 0.95, { max: nameW - sw - size * 0.8, color: pal.heading });
-    text(g, pal, `${row.share > 0 && row.share < 1 ? "<1" : Math.round(row.share)}%`, rect.x + rect.w, cy + size * 0.3, size * 0.9, { align: "right", mono: true, color: pal.muted, weight: 400 });
+    text(g, pal, row.name, rect.x + sw + size * 0.5, cy + MIN_TEXT * 0.34, MIN_TEXT, { max: nameW - sw - size * 0.8, color: pal.heading });
+    text(g, pal, `${row.share > 0 && row.share < 1 ? "<1" : Math.round(row.share)}%`, rect.x + rect.w, cy + MIN_TEXT * 0.34, MIN_TEXT, { align: "right", mono: true, color: pal.muted, weight: 400 });
   });
 }
 
@@ -250,7 +255,7 @@ export function languagesArt(g: G, pal: Pal, r: Recap, rect: Rect, rows: LangRow
 export function rhythmArt(g: G, pal: Pal, r: Recap, rect: Rect): void {
   const stacked = rect.w < rect.h * 0.9;
   const gap = Math.min(rect.w, rect.h) * 0.08;
-  const label = Math.max(18, Math.min(rect.w, rect.h) * 0.055);
+  const label = Math.max(MIN_TEXT, Math.min(rect.w, rect.h) * 0.055);
   const a: Rect = stacked ? { x: rect.x, y: rect.y, w: rect.w, h: (rect.h - gap) / 2 } : { x: rect.x, y: rect.y, w: (rect.w - gap) * 0.37, h: rect.h };
   const b: Rect = stacked ? { x: rect.x, y: a.y + a.h + gap, w: rect.w, h: a.h } : { x: a.x + a.w + gap, y: rect.y, w: rect.w - a.w - gap, h: rect.h };
   const one = (stack: layout.Stack, names: string[]) => {

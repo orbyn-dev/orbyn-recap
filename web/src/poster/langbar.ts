@@ -6,12 +6,12 @@ import { text, type G, type Pal } from "./draw";
 import type { Block } from "./flow";
 import type { Rect } from "./spec";
 
-export function langBarBlock(r: Recap, size: number, cols: number): Block {
-  // Top four, then "Other" for everything else.
+export function langBarBlock(r: Recap, size: number, cols: number, top = 4): Block {
+  // The top few, then "Other" for everything else.
   const all = rowsOf(r);
-  const rows = [...all.slice(0, 4), ...(all.length > 4 ? [{ name: "Other", color: null, share: all.slice(4).reduce((a, x) => a + x.share, 0), state: "other" as const }] : [])];
+  const rows = [...all.slice(0, top), ...(all.length > top ? [{ name: "Other", color: null, share: all.slice(top).reduce((a, x) => a + x.share, 0), state: "other" as const }] : [])];
   const barH = size * 0.6;
-  const line = size * 2;
+  const line = size * 1.7;
   return {
     h: rows.length ? barH + size * 0.9 + Math.ceil(rows.length / cols) * line : 0,
     draw(g: G, pal: Pal, at: Rect) {

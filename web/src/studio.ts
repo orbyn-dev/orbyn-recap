@@ -7,6 +7,7 @@ import { MOTION, h, reduced, rise, riseAll, spring } from "./anim";
 import type { Target } from "./field";
 import type { Job } from "./poster/job";
 import { ensureFonts, paintInto, renderBlob } from "./poster/render";
+import { LOGOS } from "./poster/logos";
 import { NETWORKS, canCopyImage, canShareFiles, download } from "./poster/share";
 import { FORMATS, formatOf, type Format, type Rect, type TemplateInfo } from "./poster/spec";
 import { onTheme } from "./theme";
@@ -55,16 +56,9 @@ const recall = (key: string): { t?: string; f?: string } => {
   }
 };
 
-const NETWORK_ICON: Record<string, string> = {
-  x: '<path d="M3 3l10 10M13 3L3 13"/>',
-  linkedin: '<rect x="2.5" y="6.2" width="2.2" height="7.3" fill="currentColor" stroke="none"/><circle cx="3.6" cy="3.6" r="1.4" fill="currentColor" stroke="none"/><path d="M7 13.5V6.2h2.1v1c.5-.8 1.3-1.2 2.3-1.2 1.8 0 2.6 1.1 2.6 3.1v4.4h-2.2V9.5c0-.9-.3-1.4-1.1-1.4-.9 0-1.5.6-1.5 1.7v3.7z" fill="currentColor" stroke="none"/>',
-  bluesky: '<path d="M8 7.4C7 5.4 4.9 3.2 3.2 2.8c-1 .4-.4 3 .1 4 .5 1 1.6 1.3 2.9 1-1.8.5-2.3 1.5-1.3 2.6 1.9 2 2.8-.6 3.1-1.6.3 1 1.2 3.6 3.1 1.6 1-1.1.5-2.1-1.3-2.6 1.3.3 2.4 0 2.9-1 .5-1 1.1-3.6.1-4C11.1 3.2 9 5.4 8 7.4z" fill="currentColor" stroke="none"/>',
-  threads: '<path d="M11 7.8c-.3-2.1-1.5-3.1-3.2-3.1-1.9 0-3.2 1.5-3.2 3.6 0 2.3 1.3 3.6 3.3 3.6 1.7 0 2.9-.8 2.9-2.1 0-1.8-2-2.1-3.3-1.9"/><path d="M11 7.8c1.6.4 2.2 1.4 2.2 2.6"/>',
-};
-
 const networkIcon = (id: string): HTMLElement => {
   const el = h("span", { class: "icon" });
-  el.innerHTML = `<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${NETWORK_ICON[id] ?? ""}</svg>`;
+  el.innerHTML = `<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="${LOGOS[id] ?? ""}"/></svg>`;
   return el;
 };
 
@@ -148,11 +142,13 @@ export function studio(spec: StudioSpec): Studio {
   const tiles: HTMLButtonElement[] = [];
   const grid = h("div", { class: "tpl-grid", attrs: { role: "group", "aria-label": "Template" } });
   const drawTiles = () => {
+    grid.style.setProperty("--ar", String(format.w / format.h));
     spec.templates.forEach((t, i) => {
       const tile = tiles[i]!;
       const c = tile.querySelector("canvas")!;
-      const w = Math.min(100, (100 * format.w) / format.h);
-      paintInto(c, job(t.id, format), w);
+      paintInto(c, job(t.id, format), 140);
+      c.style.width = "100%";
+      c.style.height = "100%";
     });
   };
   spec.templates.forEach((t) => {
@@ -193,7 +189,7 @@ export function studio(spec: StudioSpec): Studio {
   const say = (el: HTMLElement, msg: string) => {
     el.textContent = msg;
     clearTimeout(timers.get(el));
-    timers.set(el, window.setTimeout(() => (el.textContent = ""), 2600));
+    timers.set(el, window.setTimeout(() => (el.textContent = ""), 2400));
   };
   const makeBlob = () => renderBlob(job(template, format));
 
@@ -217,17 +213,17 @@ export function studio(spec: StudioSpec): Studio {
   const doSave = async (note: HTMLElement) => {
     say(note, "Drawing…");
     download(await makeBlob(), spec.file(template, format));
-    say(note, "Saved");
+    say(note, "Image saved");
   };
   const doCopyImage = async (note: HTMLElement) => {
     await navigator.clipboard.write([new ClipboardItem({ "image/png": makeBlob() })]);
-    say(note, "Copied");
+    say(note, "Image copied");
   };
   const doCopyLink = async (note: HTMLElement) => {
     const url = spec.url(template, format);
     try {
       await navigator.clipboard.writeText(url);
-      say(note, "Copied");
+      say(note, "Link copied");
     } catch {
       say(note, url); // clipboard blocked: show it so it can be copied by hand
     }

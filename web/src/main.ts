@@ -5,7 +5,7 @@ import "./style.css";
 
 import { ERROR_COPY, RecapError, SAMPLE_LOGIN, isLogin, loadRecap, nameOf, serverYear, type Recap } from "./api";
 import { avatarEl, loadAvatar } from "./avatar";
-import { h, reduced, rise, riseAll } from "./anim";
+import { MOTION, h, reduced, rise, riseAll } from "./anim";
 import { Field, type Target } from "./field";
 import { icon } from "./icons";
 import { blankYear, boxOf, calendar, line, type Year } from "./layouts";
@@ -149,6 +149,8 @@ function home(prefill = "", error = "", kind = "", pickedYear: number | null = n
   const msg = h("p", { class: "form-msg", attrs: { role: "alert" } });
   const showError = (text: string) => {
     msg.replaceChildren(...(text ? [icon("alert"), h("span", { text })] : []));
+    // The error fades in over 150ms, linear: no shake, no movement, no colour pulse.
+    if (text) msg.animate([{ opacity: 0 }, { opacity: 1 }], { duration: MOTION.errorFadeMs, easing: "linear" });
   };
   showError(error);
   // A server with no GitHub token cannot read anyone, so the error offers the sample as a button.

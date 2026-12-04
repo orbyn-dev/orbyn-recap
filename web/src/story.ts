@@ -2,12 +2,15 @@
 // The player owns the field's targets: each scene says where the days go.
 
 import type { Recap } from "./api";
-import { fadeOut, fitHeadline, h, reduced } from "./anim";
+import { dwellFor, fadeOut, fitHeadline, h, reduced } from "./anim";
 import type { Field } from "./field";
 import { icon } from "./icons";
 import { themeButton } from "./theme";
 import { sceneFactories, type Scene } from "./scenes";
 import { summaryScene } from "./summary";
+
+/** The old columns lower, then the regroup starts after the spread and spring settle. */
+const LOWER_MS = 1053;
 
 const HOLD_MS = 220;
 
@@ -70,6 +73,7 @@ export function playScenes(root: HTMLElement, { field, labels, onExit, scenes }:
   const setPaused = (p: boolean) => {
     if (p === paused) return;
     paused = p;
+    bar.classList.toggle("is-held", p);
     if (p) spent += performance.now() - startedAt;
     else startedAt = performance.now();
     syncPause();
@@ -87,10 +91,12 @@ export function playScenes(root: HTMLElement, { field, labels, onExit, scenes }:
     if (next < 0 || next >= factories.length || (next === index && !force)) return;
     index = next;
     const scene = factories[index]!();
+    const fromDepth = current?.id === "depth";
     // With reduced motion the story only moves when asked.
     if (reduced()) scene.duration = 0;
     current = scene;
     paused = false;
+    bar.classList.remove("is-held");
     syncPause();
     spent = 0;
     startedAt = performance.now();
@@ -107,9 +113,15 @@ export function playScenes(root: HTMLElement, { field, labels, onExit, scenes }:
       void fadeOut(old).then(() => old.remove());
     }
     stage.append(scene.el);
+    if (scene.duration > 0) scene.duration = dwellFor(scene.el);
     field.shimmer(false);
     scene.play(); // text first: a figure's height moves the slot below it
-    retarget();
+    if (fromDepth && scene.lower && !reduced()) {
+      // The old columns lower first; the regroup starts once they and the spring have settled.
+      field.to(scene.lower(), { spread: 0 });
+      scene.place?.();
+      window.setTimeout(() => current === scene && retarget(), LOWER_MS);
+    } else retarget();
   }
 
   const next = () => go(index + 1);

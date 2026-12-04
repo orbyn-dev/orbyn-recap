@@ -9,9 +9,9 @@ import type { PairJob } from "./job";
 import type { Plan } from "./templates";
 
 const SIZES = {
-  tall: { M: 80, avatar: 92, name: 64, stat: 46, label: 26, wordmark: 34 },
-  square: { M: 72, avatar: 76, name: 54, stat: 40, label: 24, wordmark: 30 },
-  wide: { M: 52, avatar: 60, name: 40, stat: 34, label: 20, wordmark: 26 },
+  tall: { M: 80, avatar: 92, name: 64, stat: 46, label: 32, wordmark: 40 },
+  square: { M: 72, avatar: 76, name: 54, stat: 40, label: 32, wordmark: 36 },
+  wide: { M: 52, avatar: 60, name: 40, stat: 34, label: 32, wordmark: 32 },
 };
 
 const colourOf = (who: Person, pal: Pal, a = 1) => (who === "a" ? rgba(pal.ink, a) : rgba(pal.hl, a));
@@ -20,7 +20,7 @@ const head = (p: Pair, z: (typeof SIZES)["tall"]): Block => ({
   h: z.wordmark * 1.3,
   draw: (g, pal, at) => {
     text(g, pal, "Orbyn Recap", at.x, at.y + z.wordmark, z.wordmark);
-    text(g, pal, String(p.a.year), at.x + at.w, at.y + z.wordmark, z.wordmark * 0.82, { align: "right", mono: true, weight: 400, color: pal.muted });
+    text(g, pal, String(p.a.year), at.x + at.w, at.y + z.wordmark, z.wordmark, { align: "right", mono: true, weight: 400, color: pal.muted });
   },
 });
 
