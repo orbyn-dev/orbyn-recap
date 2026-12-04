@@ -2,44 +2,72 @@
 
 ## Request flow
 
-1. The browser asks `GET /api/recap/{login}?year=YYYY`. Any other path under `/api` answers 404 with `{"error": "Not found."}` and `no-store`; it never falls through to the site.
-2. The rate limit runs first, per client (a token bucket; IPv6 clients count by /64). Over the limit the answer is 429 with `Retry-After` and `Cache-Control: no-store`. The client is the connecting address, or with `TRUST_PROXY=1` the last `X-Forwarded-For` entry (a port or brackets are accepted, and an IPv4-mapped IPv6 address counts as its IPv4 address). Only `/api/recap` is limited.
-3. The server checks the login (GitHub's rules) and the year (2008 to now), then looks in a 15-minute in-memory cache. Without a GitHub token a miss answers 503 with "This server has no GitHub token."
-4. On a miss it joins the fetch already running for that login and year, or starts one. Concurrent requests share one result, success or error, and a client that disconnects does not cancel it. The fetch sends two GraphQL queries to `GITHUB_API_URL` in parallel: the year's contributions collection, and the user's stars, newest first, until they leave the year (at most 10 pages).
-5. `recap::build` turns the raw data into the recap. It is pure and tested without the network. The result goes into the cache.
-6. If GitHub fails or rate-limits and the cache holds an expired copy (kept up to 24 hours), the server serves that copy and logs a warning. That answer is cacheable for 30 seconds; an unknown user (404) is never answered from the cache.
-7. Caching headers: successful answers carry `public, max-age=300`, stale answers `public, max-age=30`, every error `no-store`, so a CDN never keeps a 404 or an outage.
-8. Everything else is the built site, with `index.html` as the fallback so `/{login}` works.
+The API is Node.js Vercel Functions: one file per route in `api/`, each a thin wrapper that exports a web-standard `fetch` handler from `lib/handlers.ts`. `vercel.json` keeps the public URLs:
 
-## Profile pictures
+| URL | Function | Rewrite |
+| --- | --- | --- |
+| `GET /api/recap/{login}?year=YYYY` | `api/recap.ts` | `/api/recap/:login` to `/api/recap` (the login arrives as `?login=`) |
+| `GET /api/avatar/{login}?s=PX` | `api/avatar.ts` | `/api/avatar/:login` to `/api/avatar` |
+| `GET /api/health` | `api/health.ts` | none (the file route) |
+| any other `/api/*` | `api/not-found.ts` | `/api/:path*` to `/api/not-found` |
+| any other path | the site | `/(.*)` to `/index.html`, after static files |
 
-`GET /api/avatar/{login}?s=<px>` serves a GitHub avatar from our own origin, so the canvas can read its pixels and the viewer's IP never reaches GitHub.
+Rewrites run in order and the file system comes first, so built assets are served as files and unknown paths land on the single-page app.
 
-- The login follows the same rules as a recap. `s` is clamped to 32 to 512 and defaults to 256.
-- The server fetches `{AVATAR_BASE_URL}/{login}.png?size={s}` (github.com by default: the documented avatar URL, 404 for an unknown login, redirecting to the CDN). It follows at most 2 redirects, gives up after 10 seconds and accepts only `image/png`, `image/jpeg`, `image/webp` and `image/gif` up to 1 MB. The client has no credentials, so the GitHub token never reaches it.
-- Success carries the image's content type, `Cache-Control: public, max-age=86400` and `X-Content-Type-Options: nosniff`. No image: 404. Any upstream failure, including a wrong type, an oversize image or too many redirects: 502. Both are `no-store`.
-- Images are cached in memory for 24 hours per login and size, capped at 32 MB in total, oldest out first. Concurrent requests for one key share one upstream fetch, the same mechanism as recaps (`flight.rs`). Failures are not cached.
-- Pictures have their own rate-limit buckets, twice the recap allowance, so loading a story's pictures never spends the recap budget.
+1. A recap request checks the login (GitHub's rules) and the year (2008 to now; absent means this year). A bad login answers 400 `invalid_login`, a bad year 400 `invalid_year`. Without `GITHUB_TOKEN` it answers 503 "This server has no GitHub token."
+2. It sends two GraphQL queries to GitHub in parallel: the year's contributions collection, and the user's stars, newest first, until they leave the year (at most 10 pages). A user GitHub does not know is a 404, a rate limit a 429, any other failure a 502.
+3. `build` in `lib/recap.ts` turns the raw data into the recap. It is pure and tested without the network.
+4. An avatar request checks the login, clamps `s` to 32 to 512 (default 256) and fetches `https://github.com/{login}.png?size={s}`, the documented avatar URL. It follows at most 2 redirects (https only), gives up after 10 seconds, accepts only `image/png`, `image/jpeg`, `image/webp` and `image/gif`, and rejects more than 1 MB, counted as the bytes arrive. No credentials are sent on any hop, so the GitHub token never reaches the avatar host. No picture is a 404 and any other failure a 502.
+5. Any method other than GET or HEAD answers 405.
+
+## Caching
+
+Functions keep no state between requests, so caching is the CDN's job, set by response headers:
+
+| Response | `Cache-Control` |
+| --- | --- |
+| recap 200 | `public, max-age=300, s-maxage=3600, stale-while-revalidate=86400` |
+| avatar 200 | `public, max-age=86400, s-maxage=86400` |
+| health 200 | `public, max-age=300` |
+| every error | `no-store` |
+
+`s-maxage` is the CDN's freshness; `stale-while-revalidate` lets it serve the old recap while it fetches a new one in the background, which also covers a GitHub outage for a recap seen in the last day. Errors are never cached, so a 404 for a brand-new account or an outage clears at once.
+
+## Rate limiting
+
+The functions have no limiter: a per-instance counter would not hold across instances. The control is Vercel Firewall rate limiting on `/api/recap` and `/api/avatar`. It is not configured yet.
+
+## Errors
+
+Every error body is `{"error": "<message>"}`. A 400 also carries `"code"`: `invalid_login` (a login that breaks GitHub's rules, on recaps and avatars) or `invalid_year` (a year outside 2008 to now). Other errors have no code; use the status.
 
 ## Response shape
 
-`recap::Recap` is the JSON of `/api/recap`. The rhythm fields:
+`Recap` in `lib/recap.ts` is the JSON of `/api/recap`. The rhythm fields:
 
 - `weekdays` (7, Sunday first) and `months` (12, January first): contributions per weekday and per month. The busiest weekday and month are the ones with the most of these.
 - `weekday_active_days` (7) and `month_active_days` (12): days with at least one contribution, in the same order. They come from the calendar. A quiet year is all zeros. Each array sums to `active_days`.
 
-## Errors
-
-Every error body is `{"error": "<message>"}`. A 400 also carries `"code"`, so a client can tell the causes apart: `invalid_login` (a login that breaks GitHub's rules, on recaps and avatars) or `invalid_year` (a year outside 2008 to now, on recaps). Other errors have no code; use the status.
-
 ## Rules
 
-- The token stays on the server; it is never logged or returned.
+- The token is read from `GITHUB_TOKEN` in the environment. It is sent only to `api.github.com`, never logged and never returned, and error messages carry no URLs.
 - Private repositories show as "Private repository" with no stars.
 - A failed star lookup does not fail the recap; it counts 0.
 - Languages are weighted: each repository's commits are split across its languages by code size.
-- The server is a library (`app(config)` in `lib.rs`) plus a thin `main.rs`. `server/tests/` runs the real router against a fake GitHub on an ephemeral port.
-- `web/src/api.ts` mirrors the JSON shape of `recap::Recap`. Change both together.
+- `web/src/api.ts` mirrors the JSON shape of `Recap`. Change both together.
+- Tests are vitest, black-box against the handlers with a mocked `fetch` standing in for GitHub (`tests/`).
+
+## Sources
+
+Checked on 4 December 2026, from Vercel's documentation:
+
+- Node.js functions and the `fetch` web-standard export: https://vercel.com/docs/functions/runtimes/node-js and https://vercel.com/docs/functions/functions-api-reference
+- Node.js versions (`engines.node` `24.x`): https://vercel.com/docs/functions/runtimes/node-js/node-js-versions
+- `vercel.json` (`buildCommand`, `outputDirectory`, `rewrites`, `framework`): https://vercel.com/docs/project-configuration/vercel-json and https://vercel.com/docs/routing/rewrites
+- Cache-Control on function responses (`s-maxage`, `stale-while-revalidate`): https://vercel.com/docs/caching/cache-control-headers
+- Environment variables: https://vercel.com/docs/environment-variables
+
+Pinned dev dependencies (no runtime dependencies): typescript 7.0.2, vitest 5.1.2, tsx 4.23.15, vite 8.4.1, @types/node 24.19.4 (npm registry, 4 December 2026).
 
 ## Front end
 
