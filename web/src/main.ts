@@ -1,25 +1,35 @@
 import "@fontsource-variable/geist";
 import "@fontsource/jetbrains-mono/400.css";
-import "@fontsource/jetbrains-mono/500.css";
+import "./tokens.css";
 import "./style.css";
 
-import { RecapError, loadRecap, serverYear } from "./api";
-import { EASE, animate, h, riseLetters, svg } from "./anim";
-import { Sky } from "./fx/sky";
+import { ERROR_COPY, RecapError, loadRecap, serverYear } from "./api";
+import { h, reduced, rise, riseAll } from "./anim";
+import { Field, type Target } from "./field";
+import { icon } from "./icons";
+import { blankYear, boxOf, calendar, line, type Year } from "./layouts";
 import { playStory } from "./story";
+import { initTheme, onTheme, themeSwitch } from "./theme";
+
+initTheme();
 
 const app = document.getElementById("app")!;
-const sky = new Sky(document.getElementById("sky") as HTMLCanvasElement);
-let stopStory: (() => void) | null = null;
-let pending: AbortController | null = null;
+// One cell for each day of a leap year; a common year leaves one cell unused.
+const field = new Field(document.getElementById("field") as HTMLCanvasElement, 366);
+onTheme(() => field.readPalette());
 
 const LOGIN = /^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$/;
-const LOADING_LINES = ["Reading your commits", "Counting the stars you gave", "Mapping your languages", "Plotting your orbit"];
+const MIN_LOADER_MS = 1100;
 
 interface Route {
-  login: string | null; // null = sample
+  login: string | null; // null means the sample
   year: number | null;
 }
+
+let teardown: (() => void) | null = null;
+let pending: AbortController | null = null;
+let thisYear = new Date().getFullYear();
+let sampleYear: Promise<Year> | null = null;
 
 function parseRoute(): Route | "home" {
   const path = decodeURIComponent(location.pathname.replace(/^\/+|\/+$/g, ""));
@@ -35,48 +45,52 @@ function urlFor(r: Route): string {
   return r.year ? `${base}?year=${r.year}` : base;
 }
 
-function orbitArt(): SVGSVGElement {
-  const art = svg("svg", { viewBox: "-300 -300 600 600", class: "hero-art", "aria-hidden": "true" });
-  const glow = svg("circle", { r: 46, class: "hero-sun" });
-  art.append(glow);
-  const specs = [
-    { rx: 130, ry: 50, tilt: -20, dur: 9, size: 9, cls: "a" },
-    { rx: 200, ry: 78, tilt: 14, dur: 15, size: 13, cls: "b" },
-    { rx: 270, ry: 104, tilt: -34, dur: 24, size: 7, cls: "c" },
-  ];
-  for (const s of specs) {
-    const g = svg("g", { transform: `rotate(${s.tilt})` });
-    g.append(svg("ellipse", { rx: s.rx, ry: s.ry, class: "hero-ring" }));
-    const planet = svg("circle", { r: s.size, class: `hero-planet p-${s.cls}` });
-    planet.append(
-      svg("animateMotion", {
-        dur: `${s.dur}s`,
-        repeatCount: "indefinite",
-        path: `M ${s.rx} 0 A ${s.rx} ${s.ry} 0 1 1 ${-s.rx} 0 A ${s.rx} ${s.ry} 0 1 1 ${s.rx} 0`,
-      }),
-    );
-    g.append(planet);
-    art.append(g);
-  }
-  return art;
+/** The sample year's calendar, fetched once. If the server is down the cells rest empty. */
+function sample(): Promise<Year> {
+  sampleYear ??= loadRecap(null, null).catch(() => blankYear(thisYear));
+  return sampleYear;
 }
 
-async function home(prefill = "", error = "") {
-  stopStory?.();
-  stopStory = null;
-  document.documentElement.style.setProperty("--accent", "#b8a6ff");
-  sky.setTint("#b8a6ff");
+function leave() {
+  teardown?.();
+  teardown = null;
+  pending?.abort();
+  pending = null;
+}
 
-  const thisYear = await serverYear();
-  const years = Array.from({ length: 6 }, (_, i) => thisYear - i);
-
-  const title = h("h1", { class: "hero-title", text: "Your GitHub year, in orbit." });
-  const lede = h("p", {
-    class: "hero-lede",
-    text: "Type a username. We turn a year of commits, reviews and languages into a short animated story.",
+/** Keeps the cells on a slot while its size changes. Returns a stop function. */
+function follow(slotEl: Element, targets: () => Target[]): () => void {
+  let last = "";
+  const watch = new ResizeObserver(() => {
+    const b = boxOf(slotEl);
+    const key = `${b.x}|${b.y}|${b.w}|${b.h}`;
+    if (last && key !== last) field.to(targets(), { spread: 0 });
+    last = key;
   });
+  watch.observe(slotEl);
+  return () => watch.disconnect();
+}
+
+function header(): HTMLElement {
+  return h("header", { class: "top" }, h("span", { class: "wordmark", text: "Orbyn Recap" }), themeSwitch());
+}
+
+function footer(): HTMLElement {
+  return h(
+    "footer",
+    { class: "foot" },
+    h("span", { class: "caption", text: "Public GitHub data only. Nothing is stored." }),
+    h("a", { class: "link caption", attrs: { href: "https://github.com/orbyn-dev" }, text: "GitHub" }),
+  );
+}
+
+function home(prefill = "", error = "") {
+  leave();
+  const years = () => Array.from({ length: 6 }, (_, i) => thisYear - i);
+
+  const title = h("h1", { class: "headline landing-title", text: "Your year on GitHub, one day at a time." });
+  const slot = h("div", { class: "slot slot-calendar landing-slot", attrs: { role: "img", "aria-label": "A sample year of contributions, one square for each day" } });
   const input = h("input", {
-    class: "field",
     attrs: {
       name: "login",
       placeholder: "username",
@@ -84,127 +98,109 @@ async function home(prefill = "", error = "") {
       autocapitalize: "off",
       spellcheck: "false",
       "aria-label": "GitHub username",
-      maxlength: "39",
+      maxlength: "40",
       required: "",
     },
   });
   input.value = prefill;
   const year = h("select", { class: "year", attrs: { name: "year", "aria-label": "Year" } });
-  for (const y of years) year.append(h("option", { text: String(y), attrs: { value: String(y) } }));
-  const go = h("button", { class: "btn primary launch", attrs: { type: "submit" } }, h("span", { text: "Launch" }));
-  const msg = h("p", { class: "form-msg", attrs: { role: "alert" }, text: error });
-  const form = h(
-    "form",
-    { class: "launcher", attrs: { novalidate: "" } },
-    h("span", { class: "at", text: "@" }),
-    input,
-    year,
-    go,
-  );
-  const sample = h("a", { class: "sample-link", attrs: { href: "/sample" }, text: "Or watch a sample story" });
-  const brand = h(
-    "header",
-    { class: "brand" },
-    h("span", { class: "brand-mark", attrs: { "aria-hidden": "true" } }),
-    h("span", { text: "Orbyn Recap" }),
-  );
-  const foot = h(
-    "footer",
-    { class: "site-foot" },
-    h("span", { text: "Public GitHub data only. Nothing is stored." }),
-    h("a", { attrs: { href: "https://github.com/orbyn-dev" }, text: "orbyn-dev" }),
-  );
-  const page = h("div", { class: "home" }, brand, orbitArt(), h("div", { class: "hero" }, title, lede, form, msg, sample), foot);
-  app.replaceChildren(page);
+  const fillYears = () => year.replaceChildren(...years().map((y) => h("option", { text: String(y), attrs: { value: String(y) } })));
+  fillYears();
+  const launch = h("button", { class: "btn btn-accent", text: "Launch", attrs: { type: "submit" } });
+  const form = h("form", { class: "launcher", attrs: { novalidate: "" } }, h("label", { class: "input-wrap" }, h("span", { class: "at mono", text: "@" }), input), year, launch);
+  const msg = h("p", { class: "form-msg", attrs: { role: "alert" } });
+  const showError = (text: string) => {
+    msg.replaceChildren(...(text ? [icon("alert"), h("span", { text })] : []));
+  };
+  showError(error);
+  const sampleLink = h("a", { class: "link", attrs: { href: "/sample" }, text: "watch a sample" });
+  const more = h("p", { class: "sample caption" }, "Or ", sampleLink, ".");
 
-  riseLetters(title, 150, 24);
-  for (const [i, el] of [lede, form, sample].entries()) {
-    animate(el, [{ opacity: 0, transform: "translateY(24px)" }, { opacity: 1, transform: "none" }], {
-      delay: 700 + i * 120,
-      duration: 900,
-    });
-  }
-  animate(page.querySelector(".hero-art")!, [{ opacity: 0, transform: "scale(.6) rotate(-30deg)" }, { opacity: 1, transform: "none" }], {
-    duration: 1800,
-    easing: EASE.soft,
+  app.replaceChildren(h("div", { class: "page" }, header(), h("main", { class: "land" }, title, slot, form, msg, more), footer()));
+
+  riseAll([title, form, msg, more], 0, 80);
+  let stopFollow = () => {};
+  const mine = () => stopFollow();
+  teardown = mine;
+  void sample().then((demo) => {
+    if (teardown !== mine) return; // another screen took over while the sample loaded
+    const targets = () => calendar(demo, boxOf(slot));
+    field.to(targets());
+    field.shimmer(true);
+    stopFollow = follow(slot, targets);
   });
-  if (error) animate(form, [{ transform: "translateX(-10px)" }, { transform: "translateX(10px)" }, { transform: "none" }], { duration: 400, iterations: 2, easing: "ease-in-out" });
-  if (!prefill) input.focus({ preventScroll: true });
+  void serverYear().then((y) => {
+    if (y === thisYear) return;
+    thisYear = y;
+    if (year.isConnected) fillYears();
+  });
+  if (!prefill && !reduced()) input.focus({ preventScroll: true });
 
   form.addEventListener("submit", (e) => {
     e.preventDefault();
     const login = input.value.trim().replace(/^@/, "");
     if (!LOGIN.test(login)) {
-      msg.textContent = "Use a GitHub username: letters, numbers and single hyphens.";
+      showError(ERROR_COPY.invalid);
       input.focus();
       return;
     }
-    const route = { login, year: Number(year.value) === thisYear ? null : Number(year.value) };
+    const picked = Number(year.value);
+    const route = { login, year: picked === thisYear ? null : picked };
     history.pushState(null, "", urlFor(route));
     start(route);
   });
-  sample.addEventListener("click", (e) => {
+  sampleLink.addEventListener("click", (e) => {
     e.preventDefault();
     history.pushState(null, "", "/sample");
     start({ login: null, year: null });
   });
 }
 
-function loader(login: string | null): HTMLElement {
-  const line = h("p", { class: "loader-line", text: LOADING_LINES[0]! });
-  const atom = h("div", { class: "loader-atom", attrs: { "aria-hidden": "true" } }, h("span"), h("span"), h("span"), h("i"));
-  const el = h(
-    "div",
-    { class: "loader", attrs: { role: "status", "aria-live": "polite" } },
-    atom,
-    h("p", { class: "loader-who", text: login ? `@${login}` : "Sample story" }),
-    line,
-  );
-  let i = 0;
-  const timer = setInterval(() => {
-    if (!el.isConnected) return clearInterval(timer);
-    i = (i + 1) % LOADING_LINES.length;
-    animate(line, [{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateY(-8px)" }], { duration: 250 }).finished.then(() => {
-      line.textContent = LOADING_LINES[i]!;
-      animate(line, [{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], { duration: 300 });
-    });
-  }, 1400);
-  return el;
+function loader(route: Route): { el: HTMLElement; slot: HTMLElement } {
+  const who = route.login ? `@${route.login}` : "the sample";
+  const slot = h("div", { class: "slot loader-slot", attrs: { "aria-hidden": "true" } });
+  const text = h("p", { class: "lede loader-line", text: `Reading ${route.year ?? thisYear} for ${who}` });
+  const el = h("div", { class: "page" }, header(), h("main", { class: "loading", attrs: { role: "status" } }, slot, text), footer());
+  return { el, slot };
 }
 
 async function start(route: Route) {
-  stopStory?.();
-  pending?.abort();
+  leave();
   const ctl = new AbortController();
   pending = ctl;
-  app.replaceChildren(loader(route.login));
-  sky.jump(1.4);
+  const screen = loader(route);
+  app.replaceChildren(screen.el);
+  rise(screen.el.querySelector(".loader-line")!, 0);
+  const targets = () => line(field.size, boxOf(screen.slot));
+  field.to(targets(), { spread: 400 });
+  field.shimmer(true);
+  const stopFollow = follow(screen.slot, targets);
+  teardown = stopFollow;
+
   try {
-    // Hold the loader briefly so it reads as a moment, not a flicker.
-    const [recap] = await Promise.all([loadRecap(route.login, route.year, ctl.signal), new Promise((r) => setTimeout(r, 900))]);
+    // Hold the loader long enough that the row of days reads as a moment, not a flicker.
+    const [recap] = await Promise.all([loadRecap(route.login, route.year, ctl.signal), new Promise((r) => setTimeout(r, MIN_LOADER_MS))]);
     if (ctl.signal.aborted) return;
+    stopFollow();
     document.title = `${recap.name ?? recap.login} · ${recap.year} · Orbyn Recap`;
-    stopStory = playStory(app, recap, sky, () => {
+    const stop = playStory(app, recap, field, () => {
       history.pushState(null, "", "/");
       document.title = "Orbyn Recap";
       home(route.login ?? "");
     });
+    teardown = stop;
   } catch (e) {
     if ((e as Error).name === "AbortError") return;
     history.replaceState(null, "", "/");
-    home(route.login ?? "", e instanceof RecapError ? e.message : "Something went wrong. Try again.");
+    home(route.login ?? "", e instanceof RecapError ? e.message : ERROR_COPY.network);
   }
 }
 
 function route() {
   const r = parseRoute();
   if (r === "home") home();
-  else start(r);
+  else void start(r);
 }
 
 window.addEventListener("popstate", route);
-const scheme = window.matchMedia("(prefers-color-scheme: light)");
-const applyScheme = () => document.documentElement.classList.toggle("light", scheme.matches);
-scheme.addEventListener("change", applyScheme);
-applyScheme();
 route();

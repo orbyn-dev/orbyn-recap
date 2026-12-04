@@ -1,111 +1,103 @@
-// The story player: segmented progress, tap or keys to move, hold to pause.
+// The story player: segmented progress, tap sides or keys to move, hold to pause.
+// The player owns the field's targets: each scene says where the days go.
 
 import type { Recap } from "./api";
-import { EASE, animate, h, reduced } from "./anim";
-import type { Sky } from "./fx/sky";
+import { fadeOut, h, reduced } from "./anim";
+import type { Field } from "./field";
+import { icon } from "./icons";
 import { sceneFactories, type Scene } from "./scenes";
 import { summaryScene } from "./summary";
+import { themeSwitch } from "./theme";
 
-export function playStory(root: HTMLElement, recap: Recap, sky: Sky, onExit: () => void): () => void {
-  let factories: (() => Scene)[] = [];
+const HOLD_MS = 220;
+
+export function playStory(root: HTMLElement, recap: Recap, field: Field, onExit: () => void): () => void {
   let current: Scene | null = null;
   let index = -1;
   let startedAt = 0;
-  let elapsedBeforePause = 0;
+  let spent = 0; // ms of the scene already played before the last pause
   let paused = false;
   let raf = 0;
+  let disposed = false;
 
   const stage = h("div", { class: "stage" });
-  const bar = h("div", { class: "progress", attrs: { role: "tablist", "aria-label": "Story" } });
-  const pauseBtn = h("button", { class: "icon-btn", attrs: { "aria-label": "Pause" } });
-  const closeBtn = h("button", { class: "icon-btn", attrs: { "aria-label": "Close story" }, text: "×" });
-  const top = h("div", { class: "story-top" }, bar, pauseBtn, closeBtn);
-  const hint = h("p", { class: "story-hint", text: "Tap the sides or use ← → · Hold to pause" });
+  const bar = h("div", { class: "progress", attrs: { role: "group", "aria-label": "Story progress" } });
+  const pauseBtn = h("button", { class: "icon-btn", attrs: { type: "button", "aria-label": "Pause" } });
+  const closeBtn = h("button", { class: "icon-btn", attrs: { type: "button", "aria-label": "Close story" } });
+  closeBtn.append(icon("close"));
+  const top = h("div", { class: "story-top" }, bar, h("div", { class: "story-bar" }, themeSwitch(), h("div", { class: "story-buttons" }, pauseBtn, closeBtn)));
+  const hint = h("p", { class: "story-hint caption", text: "Arrow keys to move. Space to pause. Escape to close." });
   const story = h("div", { class: "story" }, top, stage, hint);
   root.replaceChildren(story);
 
-  const build = () => {
-    factories = [
-      ...sceneFactories(recap),
-      () =>
-        summaryScene(recap, {
-          replay: () => go(0, true),
-          restart: onExit,
-        }),
-    ];
-    const labels = ["Hello", "Total", "Rhythm", "Seasons", "Streak", "Languages", "Together", "Repositories", "Persona", "Summary"];
-    bar.replaceChildren(
-      ...factories.map((_, i) => {
-        const seg = h("button", { class: "seg", attrs: { "aria-label": `Scene ${i + 1}: ${labels[i] ?? ""}` } }, h("span", { class: "seg-fill" }));
-        seg.addEventListener("click", (e) => {
-          e.stopPropagation();
-          go(i);
-        });
-        return seg;
-      }),
-    );
+  const factories: (() => Scene)[] = [
+    ...sceneFactories(recap),
+    () => summaryScene(recap, { replay: () => go(0, true), restart: onExit }),
+  ];
+  const labels = ["Hello", "Total", "By weekday", "By month", "Longest streak", "Languages", "With others", "Repositories", "Persona", "Summary"];
+  bar.replaceChildren(
+    ...factories.map((_, i) => {
+      const seg = h("button", { class: "seg", attrs: { type: "button", "aria-label": `Scene ${i + 1}: ${labels[i] ?? ""}` } }, h("i"));
+      seg.addEventListener("click", () => go(i));
+      return seg;
+    }),
+  );
+
+  const syncPause = () => {
+    pauseBtn.replaceChildren(icon(paused ? "play" : "pause"));
+    pauseBtn.setAttribute("aria-label", paused ? "Play" : "Pause");
   };
 
   const setPaused = (p: boolean) => {
     if (p === paused) return;
     paused = p;
-    if (p) elapsedBeforePause += performance.now() - startedAt;
+    if (p) spent += performance.now() - startedAt;
     else startedAt = performance.now();
-    pauseBtn.setAttribute("aria-label", p ? "Play" : "Pause");
-    pauseBtn.classList.toggle("is-paused", p);
-    story.classList.toggle("paused", p);
+    syncPause();
     stage.getAnimations({ subtree: true }).forEach((a) => (p ? a.pause() : a.play()));
+  };
+
+  const retarget = (spread?: number) => {
+    if (!current || disposed) return;
+    field.to(current.targets(), { spread: spread ?? current.spread });
   };
 
   function go(next: number, force = false) {
     if (next < 0 || next >= factories.length || (next === index && !force)) return;
-    const forward = next > index || force;
     index = next;
     const scene = factories[index]!();
-    // With reduced motion the story does not move on its own.
+    // With reduced motion the story only moves when asked.
     if (reduced()) scene.duration = 0;
     current = scene;
     paused = false;
-    story.classList.remove("paused");
-    pauseBtn.classList.remove("is-paused");
-    elapsedBeforePause = 0;
+    syncPause();
+    spent = 0;
     startedAt = performance.now();
-    document.documentElement.style.setProperty("--accent", scene.accent);
-    sky.setTint(scene.accent);
-    sky.jump(forward ? 1 : -0.6);
 
     [...bar.children].forEach((seg, i) => {
-      seg.classList.toggle("done", i < index);
-      seg.classList.toggle("active", i === index);
       seg.setAttribute("aria-current", String(i === index));
-      (seg.firstElementChild as HTMLElement).style.transform = i < index ? "scaleX(1)" : "scaleX(0)";
+      (seg.firstElementChild as HTMLElement).style.transform = `scaleX(${i < index ? 1 : 0})`;
     });
 
-    // Every scene still on stage leaves, even when skipping fast.
+    // Old text leaves in place; the field carries the transition.
     for (const old of stage.querySelectorAll(".scene:not(.leaving)")) {
       old.classList.add("leaving");
       old.getAnimations({ subtree: true }).forEach((a) => a.play());
-      const out = animate(
-        old,
-        [
-          { opacity: 1, transform: "none", filter: "blur(0)" },
-          { opacity: 0, transform: `translateX(${forward ? -60 : 60}px) scale(.94)`, filter: "blur(10px)" },
-        ],
-        { duration: 450, easing: EASE.inOut },
-      );
-      out.finished.then(() => old.remove(), () => old.remove());
+      void fadeOut(old).then(() => old.remove());
     }
     stage.append(scene.el);
-    scene.play(sky);
+    field.shimmer(false);
+    retarget();
+    scene.play();
   }
 
-  const next = () => (index < factories.length - 1 ? go(index + 1) : undefined);
+  const next = () => go(index + 1);
   const prev = () => go(index - 1);
 
   const tick = (now: number) => {
     const scene = current;
     if (scene && scene.duration > 0 && !paused) {
-      const t = (elapsedBeforePause + now - startedAt) / scene.duration;
+      const t = (spent + now - startedAt) / scene.duration;
       const fill = bar.children[index]?.firstElementChild as HTMLElement | undefined;
       if (fill) fill.style.transform = `scaleX(${Math.min(1, t)})`;
       if (t >= 1) next();
@@ -113,48 +105,66 @@ export function playStory(root: HTMLElement, recap: Recap, sky: Sky, onExit: () 
     raf = requestAnimationFrame(tick);
   };
 
-  // Tap zones and hold-to-pause.
+  // Tap the right 70% to go forward, the left 30% to go back, hold to pause.
   let downAt = 0;
   let holdTimer = 0;
+  const onButton = (e: Event) => (e.target as HTMLElement).closest("button, a, input, select");
   stage.addEventListener("pointerdown", (e) => {
-    if ((e.target as HTMLElement).closest("button, a")) return;
+    if (onButton(e)) return;
     downAt = performance.now();
-    holdTimer = window.setTimeout(() => setPaused(true), 220);
+    holdTimer = window.setTimeout(() => setPaused(true), HOLD_MS);
   });
   stage.addEventListener("pointerup", (e) => {
     clearTimeout(holdTimer);
-    if ((e.target as HTMLElement).closest("button, a")) return;
-    if (performance.now() - downAt > 220) return setPaused(false);
-    const x = e.clientX / window.innerWidth;
-    if (x < 0.3) prev();
+    if (onButton(e) || !downAt) return;
+    const held = performance.now() - downAt > HOLD_MS;
+    downAt = 0;
+    if (held) return setPaused(false);
+    if (e.clientX / window.innerWidth < 0.3) prev();
     else next();
   });
   stage.addEventListener("pointercancel", () => {
     clearTimeout(holdTimer);
+    downAt = 0;
     setPaused(false);
   });
   pauseBtn.addEventListener("click", () => setPaused(!paused));
   closeBtn.addEventListener("click", onExit);
 
   const onKey = (e: KeyboardEvent) => {
+    const inControl = (e.target as HTMLElement).closest("button, a, input, select");
     if (e.key === "ArrowRight") next();
     else if (e.key === "ArrowLeft") prev();
-    else if (e.key === " ") {
+    else if (e.key === " " && !inControl) {
       e.preventDefault();
       setPaused(!paused);
     } else if (e.key === "Escape") onExit();
   };
   window.addEventListener("keydown", onKey);
-  const onHide = () => document.hidden && setPaused(true);
+  const onHide = () => {
+    if (document.hidden) setPaused(true);
+  };
   document.addEventListener("visibilitychange", onHide);
 
-  build();
+  // The slots move when the window resizes or the fonts arrive; the cells follow.
+  let lastSize = "";
+  const watch = new ResizeObserver(() => {
+    const size = `${stage.clientWidth}x${stage.clientHeight}`;
+    if (lastSize && size !== lastSize) retarget(0);
+    lastSize = size;
+  });
+  watch.observe(stage);
+  void document.fonts.ready.then(() => retarget(0));
+
+  syncPause();
   go(0);
   raf = requestAnimationFrame(tick);
-  animate(top, [{ opacity: 0, transform: "translateY(-12px)" }, { opacity: 1, transform: "none" }], { duration: 600 });
 
   return () => {
+    disposed = true;
     cancelAnimationFrame(raf);
+    clearTimeout(holdTimer);
+    watch.disconnect();
     window.removeEventListener("keydown", onKey);
     document.removeEventListener("visibilitychange", onHide);
   };

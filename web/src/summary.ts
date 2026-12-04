@@ -1,200 +1,178 @@
-// The last scene: a poster of the year, downloadable as a PNG drawn on canvas.
+// The last scene: a poster of the year. The field draws the calendar into the
+// poster's slot; "Save image" draws the same poster as a 1080×1350 PNG.
 
 import type { Recap } from "./api";
-import { EASE, MONTHS, WEEKDAYS, animate, h } from "./anim";
-import type { Scene } from "./scenes";
+import { MONTHS, WEEKDAYS, h, rise, riseAll } from "./anim";
+import { cssRgb } from "./field";
+import * as layout from "./layouts";
+import { boxOf, INK } from "./layouts";
+import { slot, type Scene } from "./scenes";
 
 const fmt = (n: number) => n.toLocaleString("en-US");
 
 function stats(r: Recap): [string, string][] {
-  const peak = r.months.indexOf(Math.max(...r.months));
-  const best = r.weekdays.indexOf(Math.max(...r.weekdays));
+  const month = layout.argmax(r.months);
+  const day = layout.argmax(r.weekdays);
+  const quiet = r.totals.contributions === 0;
   return [
     ["Contributions", fmt(r.totals.contributions)],
-    ["Longest streak", `${fmt(r.longest_streak.days)} days`],
+    ["Longest streak", `${fmt(r.longest_streak.days)} ${r.longest_streak.days === 1 ? "day" : "days"}`],
     ["Top language", r.languages[0]?.name ?? "None"],
-    ["Peak month", MONTHS[peak] ?? "None"],
-    ["Best day", WEEKDAYS[best] ?? "None"],
+    ["Peak month", quiet ? "None" : (MONTHS[month] ?? "None")],
+    ["Best day", quiet ? "None" : (WEEKDAYS[day] ?? "None")],
     ["Pull requests", fmt(r.totals.pull_requests)],
   ];
 }
 
 export function summaryScene(r: Recap, actions: { replay(): void; restart(): void }): Scene {
   const grid = h("dl", { class: "poster-stats" });
-  for (const [k, v] of stats(r)) grid.append(h("div", {}, h("dt", { text: k }), h("dd", { text: v })));
+  for (const [k, v] of stats(r)) grid.append(h("div", {}, h("dt", { class: "caption", text: k }), h("dd", { class: "poster-value", text: v })));
+
+  const s = slot("The year's calendar, one square for each day", "slot-calendar");
   const langBar = h("div", { class: "poster-langs", attrs: { "aria-hidden": "true" } });
   for (const l of r.languages) {
     const seg = h("span");
     seg.style.flex = String(l.share);
-    seg.style.background = l.color;
+    seg.style.background = l.color; // a language colour from GitHub is data, not theme
     langBar.append(seg);
   }
-  const poster = h(
-    "article",
-    { class: "poster" },
-    h(
-      "header",
-      {},
-      h("span", { class: "poster-brand", text: "Orbyn Recap" }),
-      h("span", { class: "poster-year", text: String(r.year) }),
-    ),
-    h("h2", { class: "poster-name", text: r.name ?? `@${r.login}` }),
-    h("p", { class: "poster-persona", text: r.persona.title }),
-    grid,
-    langBar,
-  );
+  const head = h("header", { class: "poster-head" }, h("span", { class: "wordmark", text: "Orbyn Recap" }), h("span", { class: "mono", text: String(r.year) }));
+  const name = h("h2", { class: "display", text: r.name ?? `@${r.login}` });
+  const persona = h("p", { class: "poster-persona", text: r.persona.title });
+  const poster = h("article", { class: "poster" }, head, name, persona, grid, s, langBar);
 
-  const status = h("p", { class: "status", attrs: { role: "status" } });
-  const download = h("button", { class: "btn primary", text: "Save image" });
-  const share = h("button", { class: "btn", text: "Copy link" });
-  const replay = h("button", { class: "btn ghost", text: "Watch again" });
-  const another = h("button", { class: "btn ghost", text: "Try another name" });
-  download.addEventListener("click", async () => {
-    status.textContent = "Drawing your poster…";
-    const blob = await renderPoster(r);
-    const a = h("a", { attrs: { href: URL.createObjectURL(blob), download: `orbyn-recap-${r.login}-${r.year}.png` } });
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-    status.textContent = "Saved.";
+  const status = h("p", { class: "status caption", attrs: { role: "status" } });
+  const save = h("button", { class: "btn btn-primary", text: "Save image", attrs: { type: "button" } });
+  const copy = h("button", { class: "btn btn-ghost", text: "Copy link", attrs: { type: "button" } });
+  const again = h("button", { class: "btn btn-ghost", text: "Watch again", attrs: { type: "button" } });
+  const other = h("button", { class: "btn btn-ghost", text: "Try another name", attrs: { type: "button" } });
+  const bar = h("div", { class: "actions" }, save, copy, again, other);
+
+  save.addEventListener("click", async () => {
+    status.textContent = "Drawing the poster.";
+    try {
+      const blob = await renderPoster(r);
+      const a = h("a", { attrs: { href: URL.createObjectURL(blob), download: `orbyn-recap-${r.login}-${r.year}.png` } });
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      status.textContent = "Saved.";
+    } catch {
+      status.textContent = "We couldn't draw the image. Try again.";
+    }
   });
-  share.addEventListener("click", async () => {
+  copy.addEventListener("click", async () => {
     try {
       await navigator.clipboard.writeText(location.href);
       status.textContent = "Link copied.";
     } catch {
-      status.textContent = location.href;
+      status.textContent = location.href; // clipboard blocked: show it so it can be copied by hand
     }
   });
-  replay.addEventListener("click", actions.replay);
-  another.addEventListener("click", actions.restart);
+  again.addEventListener("click", actions.replay);
+  other.addEventListener("click", actions.restart);
 
-  const el = h(
-    "section",
-    { class: "scene scene-summary" },
-    poster,
-    h("div", { class: "actions" }, download, share, replay, another),
-    status,
-  );
   return {
     id: "summary",
-    accent: "#b8a6ff",
+    label: "Summary",
     duration: 0,
-    el,
-    play(sky) {
-      animate(
-        poster,
-        [
-          { transform: "perspective(1200px) rotateX(40deg) translateY(120px) scale(.8)", opacity: 0 },
-          { transform: "perspective(1200px) rotateX(0) translateY(0) scale(1)", opacity: 1 },
-        ],
-        { duration: 1300, easing: EASE.pop },
-      );
-      [...grid.children].forEach((c, i) =>
-        animate(c, [{ opacity: 0, transform: "translateY(14px)" }, { opacity: 1, transform: "none" }], {
-          delay: 600 + i * 80,
-          duration: 700,
-        }),
-      );
-      [...el.querySelectorAll(".actions .btn")].forEach((b, i) =>
-        animate(b, [{ opacity: 0, transform: "translateY(16px)" }, { opacity: 1, transform: "none" }], {
-          delay: 1100 + i * 90,
-          duration: 700,
-        }),
-      );
-      setTimeout(() => {
-        const box = poster.getBoundingClientRect();
-        sky.burst(box.left + box.width / 2, box.top + 40, r.languages.map((l) => l.color).concat("#ffffff"), 60);
-      }, 900);
+    spread: 520,
+    el: h("section", { class: "scene scene-summary", attrs: { "aria-label": "Summary" } }, poster, bar, status),
+    targets: () => layout.calendar(r, boxOf(s)),
+    play() {
+      rise(poster, 0);
+      riseAll([...grid.children], 160, 60);
+      riseAll([...bar.children], 360, 60);
     },
   };
 }
 
-/** Draws a 1080×1350 poster. Fonts are the page's own, already loaded. */
+/** Draws the 1080×1350 poster in the current theme's page and ink. Geist, flat cells, no stars. */
 async function renderPoster(r: Recap): Promise<Blob> {
-  await document.fonts.ready;
+  const root = getComputedStyle(document.documentElement);
+  const token = (name: string) => root.getPropertyValue(name).trim();
+  const sans = getComputedStyle(document.body).fontFamily;
+  const mono = token("--font-mono");
+  await Promise.all([document.fonts.load(`500 64px ${sans}`), document.fonts.load(`400 26px ${mono}`)]);
+
   const W = 1080;
   const H = 1350;
+  const M = 80;
   const c = document.createElement("canvas");
   c.width = W;
   c.height = H;
-  const ctx = c.getContext("2d")!;
-  const bg = ctx.createLinearGradient(0, 0, W, H);
-  bg.addColorStop(0, "#0d0b1f");
-  bg.addColorStop(1, "#051a1a");
-  ctx.fillStyle = bg;
+  const ctx = c.getContext("2d");
+  if (!ctx) throw new Error("2D canvas is unavailable");
+
+  ctx.fillStyle = token("--th-bg-page");
   ctx.fillRect(0, 0, W, H);
-  // Deterministic stars so every save looks the same.
-  let seed = 7;
-  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-  for (let i = 0; i < 260; i++) {
-    ctx.fillStyle = `rgba(255,255,255,${0.15 + rnd() * 0.6})`;
-    ctx.beginPath();
-    ctx.arc(rnd() * W, rnd() * H, rnd() * 1.6 + 0.3, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  // Orbit rings in the corner.
-  ctx.strokeStyle = "rgba(184,166,255,.35)";
-  ctx.lineWidth = 2;
-  for (let i = 0; i < 3; i++) {
-    ctx.beginPath();
-    ctx.ellipse(W - 160, 180, 120 + i * 50, 44 + i * 18, -0.4, 0, Math.PI * 2);
-    ctx.stroke();
-  }
-  ctx.fillStyle = "#b8a6ff";
-  ctx.beginPath();
-  ctx.arc(W - 160, 180, 22, 0, Math.PI * 2);
-  ctx.fill();
+  const heading = token("--th-text-heading");
+  const muted = token("--th-text-muted");
+  const body = token("--th-text-body");
+  const [ir, ig, ib] = cssRgb(token("--cell-ink"));
+  const ghost = Number(token("--cell-ghost-alpha")) || 0.08;
 
-  const sans = '"Geist Variable", system-ui, sans-serif';
-  const mono = '"JetBrains Mono", ui-monospace, monospace';
-  ctx.fillStyle = "#cfc6ff";
-  ctx.font = `500 30px ${mono}`;
-  ctx.fillText(`ORBYN RECAP · ${r.year}`, 80, 110);
-  ctx.fillStyle = "#ffffff";
-  ctx.font = `600 92px ${sans}`;
-  ctx.fillText(fit(ctx, r.name ?? `@${r.login}`, W - 160), 80, 300);
-  ctx.fillStyle = "#7ee0c8";
+  ctx.textBaseline = "alphabetic";
+  ctx.fillStyle = heading;
+  ctx.font = `500 34px ${sans}`;
+  ctx.fillText("Orbyn Recap", M, 118);
+  ctx.fillStyle = muted;
+  ctx.font = `400 28px ${mono}`;
+  ctx.textAlign = "right";
+  ctx.fillText(String(r.year), W - M, 118);
+  ctx.textAlign = "left";
+
+  ctx.fillStyle = heading;
+  ctx.font = `500 104px ${sans}`;
+  ctx.letterSpacing = "-3.6px";
+  ctx.fillText(fit(ctx, r.name ?? `@${r.login}`, W - M * 2), M, 290);
+  ctx.letterSpacing = "0px";
+  ctx.fillStyle = body;
   ctx.font = `500 48px ${sans}`;
-  ctx.fillText(r.persona.title, 80, 380);
+  ctx.fillText(r.persona.title, M, 366);
 
-  stats(r).forEach(([k, v], i) => {
-    const x = 80 + (i % 2) * 470;
-    const y = 520 + Math.floor(i / 2) * 170;
-    ctx.fillStyle = "rgba(255,255,255,.55)";
-    ctx.font = `400 28px ${mono}`;
-    ctx.fillText(k.toUpperCase(), x, y);
-    ctx.fillStyle = "#ffffff";
-    ctx.font = `600 64px ${sans}`;
-    ctx.fillText(fit(ctx, v, 420), x, y + 72);
+  stats(r).forEach(([label, value], i) => {
+    const x = M + (i % 2) * 470;
+    const y = 540 + Math.floor(i / 2) * 170;
+    ctx.fillStyle = heading;
+    ctx.font = `500 68px ${sans}`;
+    ctx.letterSpacing = "-2px";
+    ctx.fillText(fit(ctx, value, 430), x, y);
+    ctx.letterSpacing = "0px";
+    ctx.fillStyle = muted;
+    ctx.font = `400 28px ${sans}`;
+    ctx.fillText(label, x, y + 44);
   });
 
-  // Mini calendar.
-  const max = Math.max(1, ...r.calendar.map((d) => d.count));
+  // The calendar, in the same four ink levels as the site.
+  const levels = layout.levels(r);
   const first = r.calendar[0]?.weekday ?? 0;
-  const cell = 15;
-  r.calendar.forEach((d, i) => {
+  const weeks = Math.ceil((r.calendar.length + first) / 7);
+  const pitch = (W - M * 2) / weeks;
+  const size = pitch * 0.8;
+  r.calendar.forEach((_, i) => {
     const idx = i + first;
-    const x = 80 + Math.floor(idx / 7) * (cell + 3);
-    const y = 1040 + (idx % 7) * (cell + 3);
-    const level = d.count === 0 ? 0 : Math.ceil((d.count / max) * 4);
-    ctx.fillStyle = level === 0 ? "rgba(255,255,255,.07)" : `rgba(126,224,200,${0.25 + level * 0.19})`;
+    const level = levels[i]!;
+    ctx.fillStyle = `rgba(${ir},${ig},${ib},${level === 0 ? ghost : INK[level - 1]})`;
     ctx.beginPath();
-    ctx.roundRect(x, y, cell, cell, 3);
+    ctx.roundRect(M + Math.floor(idx / 7) * pitch, 1010 + (idx % 7) * pitch, size, size, size * 0.24);
     ctx.fill();
   });
-  // Language bar.
-  let x = 80;
-  const barW = W - 160;
+
+  // Language bar: flat segments.
+  const barTop = 1010 + pitch * 7 + 36;
+  const total = r.languages.reduce((a, l) => a + l.share, 0) || 1;
+  let x = M;
   for (const l of r.languages) {
-    const w = (l.share / 100) * barW;
+    const w = (l.share / total) * (W - M * 2);
     ctx.fillStyle = l.color;
-    ctx.fillRect(x, 1210, w, 18);
+    ctx.fillRect(x, barTop, Math.max(0, w - 2), 16);
     x += w;
   }
-  ctx.fillStyle = "rgba(255,255,255,.5)";
+  ctx.fillStyle = muted;
   ctx.font = `400 26px ${mono}`;
-  ctx.fillText(`@${r.login}`, 80, 1290);
-  return new Promise((resolve) => c.toBlob((b) => resolve(b!), "image/png"));
+  ctx.fillText(`@${r.login}`, M, H - 70);
+
+  return new Promise((resolve, reject) => c.toBlob((b) => (b ? resolve(b) : reject(new Error("PNG encoding failed"))), "image/png"));
 }
 
 function fit(ctx: CanvasRenderingContext2D, text: string, max: number): string {
