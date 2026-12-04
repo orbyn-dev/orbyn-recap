@@ -3,12 +3,13 @@ import "@fontsource/jetbrains-mono/400.css";
 import "./tokens.css";
 import "./style.css";
 
-import { ERROR_COPY, RecapError, loadRecap, serverYear } from "./api";
+import { ERROR_COPY, RecapError, isLogin, loadRecap, serverYear, type Recap } from "./api";
 import { h, reduced, rise, riseAll } from "./anim";
 import { Field, type Target } from "./field";
 import { icon } from "./icons";
 import { blankYear, boxOf, calendar, line, type Year } from "./layouts";
 import { playStory } from "./story";
+import { finalView } from "./summary";
 import { initTheme, onTheme, themeSwitch } from "./theme";
 
 initTheme();
@@ -18,12 +19,13 @@ const app = document.getElementById("app")!;
 const field = new Field(document.getElementById("field") as HTMLCanvasElement, 366);
 onTheme(() => field.readPalette());
 
-const LOGIN = /^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$/;
 const MIN_LOADER_MS = 1100;
 
 interface Route {
   login: string | null; // null means the sample
   year: number | null;
+  /** The poster on its own, without the story. */
+  card?: boolean;
 }
 
 let teardown: (() => void) | null = null;
@@ -32,17 +34,20 @@ let thisYear = new Date().getFullYear();
 let sampleYear: Promise<Year> | null = null;
 
 function parseRoute(): Route | "home" {
-  const path = decodeURIComponent(location.pathname.replace(/^\/+|\/+$/g, ""));
+  const parts = decodeURIComponent(location.pathname.replace(/^\/+|\/+$/g, "")).split("/");
   const year = Number(new URLSearchParams(location.search).get("year")) || null;
-  if (!path) return "home";
-  if (path === "sample") return { login: null, year };
-  if (LOGIN.test(path)) return { login: path, year };
+  const [first = "", second] = parts;
+  if (!first) return "home";
+  if (parts.length === 1 && first === "sample") return { login: null, year };
+  if (parts.length === 1 && isLogin(first)) return { login: first, year };
+  if (parts.length === 2 && second === "card" && isLogin(first)) return { login: first, year, card: true };
   return "home";
 }
 
 function urlFor(r: Route): string {
   const base = r.login ? `/${r.login}` : "/sample";
-  return r.year ? `${base}?year=${r.year}` : base;
+  const path = r.card ? `${base}/card` : base;
+  return r.year ? `${path}?year=${r.year}` : path;
 }
 
 /** The sample year's calendar, fetched once. If the server is down the cells rest empty. */
@@ -71,8 +76,9 @@ function follow(slotEl: Element, targets: () => Target[]): () => void {
   return () => watch.disconnect();
 }
 
-function header(): HTMLElement {
-  return h("header", { class: "top" }, h("span", { class: "wordmark", text: "Orbyn Recap" }), themeSwitch());
+/** The wordmark, and the theme switch on the pages that have one. */
+function header(withSwitch: boolean): HTMLElement {
+  return h("header", { class: "top" }, h("span", { class: "wordmark", text: "Orbyn Recap" }), ...(withSwitch ? [themeSwitch()] : []));
 }
 
 function footer(): HTMLElement {
@@ -88,7 +94,7 @@ function home(prefill = "", error = "") {
   leave();
   const years = () => Array.from({ length: 6 }, (_, i) => thisYear - i);
 
-  const title = h("h1", { class: "headline landing-title", text: "Your year on GitHub, one day at a time." });
+  const title = h("h1", { class: "display landing-title", text: "Your year on GitHub, one day at a time." });
   const slot = h("div", { class: "slot slot-calendar landing-slot", attrs: { role: "img", "aria-label": "A sample year of contributions, one square for each day" } });
   const input = h("input", {
     attrs: {
@@ -116,7 +122,7 @@ function home(prefill = "", error = "") {
   const sampleLink = h("a", { class: "link", attrs: { href: "/sample" }, text: "watch a sample" });
   const more = h("p", { class: "sample caption" }, "Or ", sampleLink, ".");
 
-  app.replaceChildren(h("div", { class: "page" }, header(), h("main", { class: "land" }, title, slot, form, msg, more), footer()));
+  app.replaceChildren(h("div", { class: "page" }, header(true), h("main", { class: "land" }, title, slot, h("div", { class: "land-actions" }, form, msg, more)), footer()));
 
   riseAll([title, form, msg, more], 0, 80);
   let stopFollow = () => {};
@@ -139,7 +145,7 @@ function home(prefill = "", error = "") {
   form.addEventListener("submit", (e) => {
     e.preventDefault();
     const login = input.value.trim().replace(/^@/, "");
-    if (!LOGIN.test(login)) {
+    if (!isLogin(login)) {
       showError(ERROR_COPY.invalid);
       input.focus();
       return;
@@ -160,8 +166,34 @@ function loader(route: Route): { el: HTMLElement; slot: HTMLElement } {
   const who = route.login ? `@${route.login}` : "the sample";
   const slot = h("div", { class: "slot loader-slot", attrs: { "aria-hidden": "true" } });
   const text = h("p", { class: "lede loader-line", text: `Reading ${route.year ?? thisYear} for ${who}` });
-  const el = h("div", { class: "page" }, header(), h("main", { class: "loading", attrs: { role: "status" } }, slot, text), footer());
+  const el = h("div", { class: "page" }, header(false), h("main", { class: "loading", attrs: { role: "status" } }, slot, text), footer());
   return { el, slot };
+}
+
+/** The poster on its own, so a shared link opens straight on it. */
+function card(recap: Recap, route: Route, onExit: () => void): () => void {
+  const story = { ...route, card: false };
+  const view = finalView(
+    recap,
+    {
+      replay: {
+        label: "Watch the story",
+        run: () => {
+          history.pushState(null, "", urlFor(story));
+          void start(story);
+        },
+      },
+      restart: onExit,
+    },
+    { theme: false },
+  );
+  app.replaceChildren(h("div", { class: "page" }, header(true), h("main", { class: "card-main" }, view.el), footer()));
+  const targets = () => calendar(recap, boxOf(view.slot));
+  field.to(targets());
+  field.shimmer(false);
+  const stopFollow = follow(view.slot, targets);
+  view.play();
+  return stopFollow;
 }
 
 async function start(route: Route) {
@@ -183,12 +215,14 @@ async function start(route: Route) {
     if (ctl.signal.aborted) return;
     stopFollow();
     document.title = `${recap.name ?? recap.login} · ${recap.year} · Orbyn Recap`;
-    const stop = playStory(app, recap, field, () => {
+    const leaveToHome = () => {
       history.pushState(null, "", "/");
       document.title = "Orbyn Recap";
       home(route.login ?? "");
-    });
-    teardown = stop;
+    };
+    teardown = route.card
+      ? card(recap, route, leaveToHome)
+      : playStory(app, recap, field, leaveToHome);
   } catch (e) {
     if ((e as Error).name === "AbortError") return;
     history.replaceState(null, "", "/");

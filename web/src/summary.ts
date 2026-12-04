@@ -1,12 +1,13 @@
 // The last scene: a poster of the year. The field draws the calendar into the
 // poster's slot; "Save image" draws the same poster as a 1080×1350 PNG.
 
-import type { Recap } from "./api";
+import { ERROR_COPY, isLogin, type Recap } from "./api";
 import { MONTHS, WEEKDAYS, h, rise, riseAll } from "./anim";
 import { cssRgb } from "./field";
 import * as layout from "./layouts";
 import { boxOf, INK } from "./layouts";
 import { slot, type Scene } from "./scenes";
+import { themeSwitch } from "./theme";
 
 const fmt = (n: number) => n.toLocaleString("en-US");
 
@@ -24,7 +25,20 @@ function stats(r: Recap): [string, string][] {
   ];
 }
 
-export function summaryScene(r: Recap, actions: { replay(): void; restart(): void }): Scene {
+export interface FinalActions {
+  /** "Watch again" in the story, "Watch the story" on the card page. */
+  replay: { label: string; run(): void };
+  restart(): void;
+}
+
+export interface FinalView {
+  el: HTMLElement;
+  slot: HTMLElement;
+  play(): void;
+}
+
+/** The poster and its actions. The story's last scene and the card page are both this. */
+export function finalView(r: Recap, actions: FinalActions, opts: { theme?: boolean } = {}): FinalView {
   const grid = h("dl", { class: "poster-stats" });
   for (const [k, v] of stats(r)) grid.append(h("div", {}, h("dt", { class: "caption", text: k }), h("dd", { class: "poster-value", text: v })));
 
@@ -42,11 +56,31 @@ export function summaryScene(r: Recap, actions: { replay(): void; restart(): voi
   const poster = h("article", { class: "poster" }, head, name, persona, grid, s, langBar);
 
   const status = h("p", { class: "status caption", attrs: { role: "status" } });
-  const save = h("button", { class: "btn btn-primary", text: "Save image", attrs: { type: "button" } });
-  const copy = h("button", { class: "btn btn-ghost", text: "Copy link", attrs: { type: "button" } });
-  const again = h("button", { class: "btn btn-ghost", text: "Watch again", attrs: { type: "button" } });
-  const other = h("button", { class: "btn btn-ghost", text: "Try another name", attrs: { type: "button" } });
-  const bar = h("div", { class: "actions" }, save, copy, again, other);
+  const button = (text: string, primary = false) => h("button", { class: primary ? "btn btn-primary" : "btn btn-ghost", text, attrs: { type: "button" } });
+  const save = button("Save image", true);
+  const copy = button("Copy link");
+  const compare = button("Compare with someone");
+  const again = button(actions.replay.label);
+  const other = button("Try another name");
+  const bar = h("div", { class: "actions" }, save, copy, compare, again, other);
+
+  // The second name for a comparison: a small form under the actions.
+  const second = h("input", { attrs: { name: "other", placeholder: "username", autocomplete: "off", autocapitalize: "off", spellcheck: "false", "aria-label": "Second GitHub username", maxlength: "40" } });
+  const go = h("button", { class: "btn btn-primary", text: "Compare", attrs: { type: "submit" } });
+  const ask = h("form", { class: "ask", attrs: { hidden: "", novalidate: "" } }, h("label", { class: "input-wrap" }, h("span", { class: "at mono", text: "@" }), second), go);
+  compare.addEventListener("click", () => {
+    ask.hidden = !ask.hidden;
+    if (!ask.hidden) second.focus();
+  });
+  ask.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const login = second.value.trim().replace(/^@/, "");
+    if (!isLogin(login)) {
+      status.textContent = ERROR_COPY.invalid;
+      return;
+    }
+    location.assign(`/compare/${encodeURIComponent(r.login)}/${encodeURIComponent(login)}?year=${r.year}`);
+  });
 
   save.addEventListener("click", async () => {
     status.textContent = "Drawing the poster.";
@@ -68,21 +102,30 @@ export function summaryScene(r: Recap, actions: { replay(): void; restart(): voi
       status.textContent = location.href; // clipboard blocked: show it so it can be copied by hand
     }
   });
-  again.addEventListener("click", actions.replay);
+  again.addEventListener("click", actions.replay.run);
   other.addEventListener("click", actions.restart);
 
   return {
-    id: "summary",
-    label: "Summary",
-    duration: 0,
-    spread: 520,
-    el: h("section", { class: "scene scene-summary", attrs: { "aria-label": "Summary" } }, poster, bar, status),
-    targets: () => layout.calendar(r, boxOf(s)),
+    el: h("div", { class: "final" }, ...(opts.theme === false ? [] : [h("div", { class: "final-theme" }, themeSwitch())]), poster, bar, ask, status),
+    slot: s,
     play() {
       rise(poster, 0);
       riseAll([...grid.children], 160, 60);
       riseAll([...bar.children], 360, 60);
     },
+  };
+}
+
+export function summaryScene(r: Recap, actions: FinalActions): Scene {
+  const view = finalView(r, actions);
+  return {
+    id: "summary",
+    label: "Summary",
+    duration: 0,
+    spread: 520,
+    el: h("section", { class: "scene scene-summary", attrs: { "aria-label": "Summary" } }, view.el),
+    targets: () => layout.calendar(r, boxOf(view.slot)),
+    play: view.play,
   };
 }
 

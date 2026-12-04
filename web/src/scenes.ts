@@ -1,12 +1,13 @@
-// The story's nine scenes before the summary. Each builds its text and the empty
-// slot the field will fill; `targets` reads the slot's rectangle and says where
-// every day goes; `play` starts the text.
+// The story's scenes before the summary. Each holds at most an eyebrow, one
+// statement, the field and one caption. `targets` reads the slot's rectangle and
+// says where every day goes; `place` puts labels at the real coordinates of the
+// cells; `play` starts the text.
 
 import type { Recap } from "./api";
 import { MONTHS, MONTHS_LONG, MOTION, WEEKDAYS, countUp, h, odometer, prettyDate, rise, riseAll } from "./anim";
-import type { Target } from "./field";
+import { DEFAULT_VIEW, type Field, type Target } from "./field";
 import * as layout from "./layouts";
-import { boxOf } from "./layouts";
+import { boxOf, calendarGeom } from "./layouts";
 
 export interface Scene {
   id: string;
@@ -19,11 +20,15 @@ export interface Scene {
   el: HTMLElement;
   /** Where each day goes, from the slots' current rectangles. */
   targets(): Target[];
+  /** Puts labels at cell coordinates; called after every layout change. */
+  place?(): void;
   play(): void;
+  /** Set once the person touches an interactive field: auto-advance stops. */
+  interacted?: boolean;
 }
 
-const fmt = (n: number) => n.toLocaleString("en-US");
-const plural = (n: number, one: string, many = `${one}s`) => `${fmt(n)} ${n === 1 ? one : many}`;
+export const fmt = (n: number) => n.toLocaleString("en-US");
+export const plural = (n: number, one: string, many = `${one}s`) => `${fmt(n)} ${n === 1 ? one : many}`;
 const shareLabel = (pct: number) => (pct > 0 && pct < 1 ? "<1%" : `${Math.round(pct)}%`);
 
 function section(id: string, label: string, ...children: Node[]): HTMLElement {
@@ -37,117 +42,238 @@ export function slot(description: string, cls = ""): HTMLDivElement {
 
 const eyebrow = (text: string) => h("p", { class: "eyebrow", text });
 const headline = (text: string) => h("h2", { class: "headline", text });
-const lede = (text: string) => h("p", { class: "lede", text });
 const caption = (text: string) => h("p", { class: "caption", text });
 
-/** A row of mono labels that share the bar columns' width, so each sits under its bar. */
-function axis(labels: string[], best: number): HTMLElement {
-  const el = h("div", { class: "axis", attrs: { "aria-hidden": "true" } });
-  el.style.gridTemplateColumns = `repeat(${labels.length}, 1fr)`;
-  labels.forEach((text, i) => el.append(h("span", { class: i === best ? "is-best" : "", text })));
+/** A layer of labels in viewport coordinates, under the field. */
+export function marksLayer(): HTMLElement {
+  return h("div", { class: "marks", attrs: { "aria-hidden": "true" } });
+}
+
+type Anchor = "c" | "l" | "r";
+
+export function mark(layer: HTMLElement, text: string, x: number, y: number, opts: { anchor?: Anchor; cls?: string } = {}): HTMLElement {
+  const el = h("span", { class: `mark m-${opts.anchor ?? "c"} ${opts.cls ?? ""}`.trim(), text });
+  el.style.left = `${x}px`;
+  el.style.top = `${y}px`;
+  layer.append(el);
   return el;
 }
 
+function leader(layer: HTMLElement, x: number, yFrom: number, yTo: number) {
+  const el = h("i", { class: "leader" });
+  el.style.left = `${x}px`;
+  el.style.top = `${Math.min(yFrom, yTo)}px`;
+  el.style.height = `${Math.abs(yTo - yFrom)}px`;
+  layer.append(el);
+}
+
 const empty = (r: Recap) => r.totals.contributions === 0;
+const AXIS_GAP = 8;
 
 function hello(r: Recap): Scene {
-  const e = eyebrow("Orbyn Recap");
+  const e = eyebrow(`@${r.login} · ${r.year} on GitHub`);
   const title = h("h1", { class: "display", text: r.name ?? `@${r.login}` });
-  const l = lede(`@${r.login} · ${r.year} on GitHub`);
-  const c = caption("Every mark below is one day of your year.");
-  const s = slot("One bar for each day of the year, taller on busier days", "slot-wave");
+  const s = slot("One bar for each day of the year, taller on busier days", "slot-fill");
+  const c = caption("Every mark above is one day of your year.");
   return {
     id: "hello",
     label: "Hello",
     duration: 5600,
     spread: MOTION.spread.hello,
-    el: section("hello", "Hello", e, title, l, c, s),
+    el: section("hello", "Hello", e, title, s, c),
     targets: () => layout.waveform(r, boxOf(s)),
     play() {
       rise(e, 0);
       rise(title, 90, MOTION.text.titleRise);
-      riseAll([l, c], 200);
+      rise(c, 200);
     },
   };
 }
 
 function total(r: Recap): Scene {
   const fig = h("p", { class: "figure" });
-  const l = lede(`contributions in ${r.year}`);
   const s = slot(`Calendar of ${r.year}, one square for each day`, "slot-calendar");
-  const c = caption(`${plural(r.active_days, "active day")} · ${plural(r.totals.commits, "commit")}`);
+  const c = caption(`contributions in ${r.year} · ${plural(r.active_days, "active day")} · ${plural(r.totals.commits, "commit")}`);
   return {
     id: "total",
     label: "Total",
     duration: 6200,
     spread: MOTION.spread.default,
-    el: section("total", "Total", fig, l, s, c),
+    el: section("total", "Total", fig, s, c),
     targets: () => layout.calendar(r, boxOf(s)),
     play() {
       odometer(fig, r.totals.contributions, 120);
-      riseAll([l, c], 160);
+      rise(c, 200);
     },
   };
 }
 
-function weekdays(r: Recap): Scene {
-  const best = layout.argmax(r.weekdays);
-  const e = eyebrow("By weekday");
-  const head = headline(empty(r) ? "Nothing to chart this year." : `${WEEKDAYS[best]}s were your busiest day.`);
-  const s = slot("Seven bars, one for each weekday, built from that weekday's days", "slot-bars");
-  const ax = axis(WEEKDAYS.map((d) => d.slice(0, 3)), best);
+/** The year in depth: a tilted ground plane with a column for each day. Drag, keys and hover work. */
+function depth(r: Recap, field: Field): Scene {
+  const head = headline("Your year in depth.");
+  const s = slot("The year as columns, one for each day, taller on busier days. Drag or use the arrow keys to turn it.", "slot-fill slot-depth");
+  s.tabIndex = 0;
+  s.dataset.interactive = "1";
+  const c = caption("Drag to turn it. Touch a column for its day.");
+  const tip = h("p", { class: "tip", attrs: { role: "status" } });
+  const el = section("depth", "Your year in depth", head, s, c, tip);
+  const scene: Scene = {
+    id: "depth",
+    label: "In depth",
+    duration: 6500,
+    spread: MOTION.spread.default,
+    el,
+    targets: () => layout.depthTargets(r, boxOf(s)),
+    play() {
+      field.setView(DEFAULT_VIEW);
+      rise(head, 0);
+      rise(c, 160);
+    },
+  };
+
+  const touched = () => {
+    scene.interacted = true;
+  };
+  const show = (x: number, y: number) => {
+    const i = field.pick(x, y);
+    const day = i === null ? undefined : r.calendar[i];
+    const at = i === null ? null : field.anchor(i);
+    if (!day || !at) {
+      tip.classList.remove("on");
+      return;
+    }
+    tip.textContent = `${WEEKDAYS[day.weekday]!.slice(0, 3)}, ${prettyDate(day.date)} · ${fmt(day.count)}`;
+    tip.style.left = `${at.x}px`;
+    tip.style.top = `${at.y - 10}px`;
+    tip.classList.add("on");
+  };
+
+  let drag: { x: number; y: number; moved: boolean } | null = null;
+  s.addEventListener("pointerdown", (e) => {
+    drag = { x: e.clientX, y: e.clientY, moved: false };
+    s.setPointerCapture(e.pointerId);
+    touched();
+  });
+  s.addEventListener("pointermove", (e) => {
+    if (!drag) return show(e.clientX, e.clientY);
+    const dx = e.clientX - drag.x;
+    const dy = e.clientY - drag.y;
+    if (Math.abs(dx) + Math.abs(dy) > 4) drag.moved = true;
+    if (!drag.moved) return;
+    tip.classList.remove("on");
+    const v = field.getView();
+    field.setView({ yaw: v.yaw + dx * 0.35, pitch: v.pitch + dy * 0.25 });
+    drag.x = e.clientX;
+    drag.y = e.clientY;
+  });
+  const release = (e: PointerEvent) => {
+    if (!drag) return;
+    const tapped = !drag.moved;
+    drag = null;
+    if (tapped) show(e.clientX, e.clientY);
+    else field.snapYaw();
+  };
+  s.addEventListener("pointerup", release);
+  s.addEventListener("pointercancel", release);
+  s.addEventListener("pointerleave", () => {
+    if (!drag) tip.classList.remove("on");
+  });
+  s.addEventListener("keydown", (e) => {
+    const v = field.getView();
+    const step = 10;
+    const next =
+      e.key === "ArrowLeft" ? { yaw: v.yaw - step } : e.key === "ArrowRight" ? { yaw: v.yaw + step } : e.key === "ArrowUp" ? { pitch: v.pitch + step } : e.key === "ArrowDown" ? { pitch: v.pitch - step } : null;
+    if (!next) return;
+    e.preventDefault();
+    e.stopPropagation(); // arrows turn the view while it has focus; they do not change scene
+    touched();
+    tip.classList.remove("on");
+    field.setView(next);
+  });
+  return scene;
+}
+
+function bars(r: Recap, id: string, label: string, eyebrowText: string, statement: string, stackOf: (r: Recap, b: layout.Box) => layout.Stack, names: string[], best: number): Scene {
+  const e = eyebrow(eyebrowText);
+  const head = headline(empty(r) ? "Nothing to chart this year." : statement);
+  const s = slot(`${names.length} bars, built from the days in each`, "slot-fill");
+  const space = h("div", { class: "axis-space" });
+  const marks = marksLayer();
   return {
-    id: "weekdays",
-    label: "By weekday",
+    id,
+    label,
     duration: 5600,
     spread: MOTION.spread.default,
-    el: section("weekdays", "By weekday", e, head, s, ax),
-    targets: () => layout.weekdays(r, boxOf(s)),
-    play: () => riseAll([e, head, ax], 0),
+    el: section(id, label, e, head, s, space, marks),
+    targets: () => stackOf(r, boxOf(s)).targets,
+    place() {
+      const b = boxOf(s);
+      const { columns } = stackOf(r, b);
+      marks.replaceChildren();
+      columns.forEach((col, i) => mark(marks, names[i]!, col.x, b.y + b.h + AXIS_GAP, { cls: i === best ? "strong" : "" }));
+      const top = columns[best];
+      if (top && !empty(r)) mark(marks, fmt(top.total), top.x, top.top - 26, { cls: "strong" });
+    },
+    play() {
+      riseAll([e, head], 0);
+      rise(marks, 300);
+    },
   };
 }
 
-function months(r: Recap): Scene {
-  const best = layout.argmax(r.months);
-  const e = eyebrow("By month");
-  const head = headline(empty(r) ? "Nothing to chart this year." : `${MONTHS_LONG[best]} was your busiest month.`);
-  const s = slot("Twelve bars, one for each month, built from that month's days", "slot-bars");
-  const ax = axis(MONTHS.map((m) => m.charAt(0)), best);
-  return {
-    id: "months",
-    label: "By month",
-    duration: 5600,
-    spread: MOTION.spread.default,
-    el: section("months", "By month", e, head, s, ax),
-    targets: () => layout.months(r, boxOf(s)),
-    play: () => riseAll([e, head, ax], 0),
-  };
-}
+const weekdays = (r: Recap) =>
+  bars(r, "weekdays", "By weekday", "By weekday", `${WEEKDAYS[layout.argmax(r.weekdays)]}s were your busiest day.`, layout.weekdayStack, WEEKDAYS.map((d) => d.slice(0, 3)), layout.argmax(r.weekdays));
+
+const months = (r: Recap) =>
+  bars(r, "months", "By month", "By month", `${MONTHS_LONG[layout.argmax(r.months)]} was your busiest month.`, layout.monthStack, MONTHS.map((m) => m.charAt(0)), layout.argmax(r.months));
 
 function streak(r: Recap): Scene {
   const { days, start, end } = r.longest_streak;
   const e = eyebrow("Longest streak");
   const fig = h("p", { class: "figure" });
-  const dates = start && end && days > 0 ? `${prettyDate(start)} to ${prettyDate(end)}` : "";
-  const l = lede(days > 0 ? `${days === 1 ? "day" : "days"} in a row, ${dates}` : "No streak this year.");
-  const s = slot("The calendar with the longest streak and the busiest day lit", "slot-calendar");
-  const key = h("p", { class: "key caption" });
-  if (days > 0) key.append(h("span", { class: "key-item" }, h("i", { class: "swatch swatch-ink" }), "Streak"));
-  if (r.busiest_day) {
-    const busy = `Busiest day, ${prettyDate(r.busiest_day.date)}, ${plural(r.busiest_day.count, "contribution")}`;
-    key.append(h("span", { class: "key-item" }, h("i", { class: "swatch swatch-hl" }), busy));
-  }
+  const s = slot("The calendar with the longest streak and the busiest day lit", "slot-calendar slot-annotated");
+  const c = caption(days > 0 ? (days === 1 ? "day in a row" : "days in a row") : "No streak this year.");
+  const marks = marksLayer();
   return {
     id: "streak",
     label: "Longest streak",
     duration: 6000,
     spread: MOTION.spread.default,
-    el: section("streak", "Longest streak", e, fig, l, s, key),
+    el: section("streak", "Longest streak", e, fig, s, c, marks),
     targets: () => layout.streak(r, boxOf(s)),
+    place() {
+      marks.replaceChildren();
+      const b = boxOf(s);
+      const g = calendarGeom(r, b);
+      const idxOf = (date: string | null) => (date ? r.calendar.findIndex((d) => d.date === date) : -1);
+      const below = g.bounds.y + g.bounds.h + AXIS_GAP;
+      const i0 = idxOf(start);
+      const i1 = idxOf(end);
+      if (days > 0 && i0 >= 0 && i1 >= 0) {
+        const a = g.at(i0).x;
+        const z = g.at(i1).x;
+        const tight = z - a < 84;
+        // Keep each date inside the stage, and apart from the other.
+        const startAnchor: Anchor = tight || a - b.x < 36 ? (tight ? "r" : "l") : "c";
+        mark(marks, prettyDate(start!), startAnchor === "l" ? Math.max(a, b.x) : a, below, { anchor: startAnchor, cls: "strong" });
+        if (days > 1) mark(marks, prettyDate(end!), z, below, { anchor: tight ? "l" : "c", cls: "strong" });
+      }
+      const busy = r.busiest_day;
+      const bi = busy ? idxOf(busy.date) : -1;
+      if (busy && bi >= 0) {
+        const p = g.at(bi);
+        const reach = (g.size * 1.7) / 2;
+        const x = Math.min(Math.max(p.x, b.x + 70), b.x + b.w - 70);
+        const labelY = g.bounds.y - 46;
+        mark(marks, `${prettyDate(busy.date)} · ${fmt(busy.count)}`, x, labelY, { cls: "hl" });
+        leader(marks, p.x, labelY + 24, p.y - reach);
+      }
+    },
     play() {
       rise(e, 0);
       odometer(fig, days, 80);
-      riseAll([l, key], 140);
+      rise(c, 160);
+      rise(marks, 360);
     },
   };
 }
@@ -157,29 +283,40 @@ function languages(r: Recap): Scene {
   const e = eyebrow("Languages");
   const head = headline(top ? `Mostly ${top.name}.` : "No language data this year.");
   const s = slot("Days regrouped into blocks, one block of colour for each language", "slot-waffle");
-  const legend = h("ul", { class: "legend" });
-  for (const lang of r.languages) {
-    const sw = h("i", { class: "swatch" });
-    sw.style.background = lang.color; // a language colour from GitHub is data, not theme
-    legend.append(h("li", {}, sw, h("span", { class: "legend-name", text: lang.name }), h("span", { class: "mono", text: shareLabel(lang.share) })));
-  }
+  const space = h("div", { class: "labels-space" });
+  const marks = marksLayer();
   return {
     id: "languages",
     label: "Languages",
     duration: 6200,
     spread: MOTION.spread.languages,
-    el: section("languages", "Languages", e, head, s, legend),
+    el: section("languages", "Languages", e, head, s, space, marks),
     targets: () => layout.waffle(r, boxOf(s)),
+    place() {
+      marks.replaceChildren();
+      const spots = layout.waffleLabels(r, boxOf(s));
+      // Names sit under their block; a name that would touch its neighbour drops a row.
+      const rowEnd: number[] = [];
+      r.languages.forEach((lang, i) => {
+        const spot = spots[i]!;
+        const text = `${lang.name} ${shareLabel(lang.share)}`;
+        const half = text.length * 4.6;
+        let row = rowEnd.findIndex((end) => spot.x - half >= end + 10);
+        if (row < 0) row = rowEnd.length < 3 ? rowEnd.length : 0;
+        rowEnd[row] = spot.x + half;
+        const el = mark(marks, text, spot.x, spot.bottom + 14 + row * 24, { cls: "strong dotted" });
+        el.style.setProperty("--dot", lang.color); // a language colour from GitHub is data, not theme
+      });
+    },
     play() {
       riseAll([e, head], 0);
-      riseAll([...legend.children], 160, 60);
+      rise(marks, 300);
     },
   };
 }
 
 function together(r: Recap): Scene {
   const e = eyebrow("With others");
-  const head = headline("The work you shared.");
   const stats = h("dl", { class: "stats" });
   const nums: [HTMLElement, number][] = [];
   for (const [label, value] of [
@@ -198,12 +335,13 @@ function together(r: Recap): Scene {
     label: "With others",
     duration: 5600,
     spread: MOTION.spread.default,
-    el: section("together", "With others", e, head, stats, s, c),
+    el: section("together", "With others", e, stats, s, c),
     targets: () => layout.waveform(r, boxOf(s), 0.45),
     play() {
-      riseAll([e, head, ...stats.children], 0, 100);
+      rise(e, 0);
+      riseAll([...stats.children], 60, 100);
       nums.forEach(([el, v], i) => countUp(el, v, 200 + i * 100));
-      riseAll([c], 480);
+      rise(c, 400);
     },
   };
 }
@@ -213,34 +351,29 @@ function repositories(r: Recap): Scene {
   const head = headline(r.top_repos.length ? "Where your commits went." : "No repository commits this year.");
   const list = h("ol", { class: "repos" });
   const bars: HTMLElement[] = [];
-  const counts: [HTMLElement, number][] = [];
   for (const repo of r.top_repos) {
     const bar = h("div", { class: "repo-bar", attrs: { "aria-hidden": "true" } });
-    const count = h("span", { class: "repo-count mono" });
     bars.push(bar);
-    counts.push([count, repo.commits]);
-    const meta = repo.private ? "Private repository" : [repo.language ?? "No language", plural(repo.stars, "star")].join(" · ");
-    list.append(
-      h(
-        "li",
-        { class: "repo" },
-        h("div", { class: "repo-id" }, h("span", { class: "repo-name", text: repo.private ? "Private repository" : repo.name }), h("span", { class: "caption", text: meta })),
-        bar,
-        count,
-      ),
-    );
+    const name = repo.private ? "Private repository" : repo.name;
+    const meta = repo.private ? "" : [repo.language ?? "No language", plural(repo.stars, "star")].join(" · ");
+    list.append(h("li", { class: "repo" }, h("div", { class: "repo-id" }, h("span", { class: "repo-name", text: name }), h("span", { class: "caption", text: meta })), bar));
   }
+  const marks = marksLayer();
   return {
     id: "repositories",
     label: "Repositories",
     duration: 6200,
     spread: MOTION.spread.default,
-    el: section("repositories", "Repositories", e, head, list),
+    el: section("repositories", "Repositories", e, head, list, marks),
     targets: () => layout.repoBars(r, bars.map(boxOf)),
+    place() {
+      marks.replaceChildren();
+      layout.repoRuns(r, bars.map(boxOf)).forEach((run, i) => mark(marks, fmt(r.top_repos[i]!.commits), run.end + 10, run.y - 11, { anchor: "l", cls: "strong" }));
+    },
     play() {
       riseAll([e, head], 0);
       riseAll([...list.children], 140, 70);
-      counts.forEach(([el, v], i) => countUp(el, v, 200 + i * 70));
+      rise(marks, 360);
     },
   };
 }
@@ -248,9 +381,9 @@ function repositories(r: Recap): Scene {
 function persona(r: Recap): Scene {
   const e = eyebrow(`${r.year} in one word`);
   const title = h("h2", { class: "display", text: r.persona.title });
-  const l = lede(r.persona.line);
+  const line = h("p", { class: "caption persona-line", text: r.persona.line });
   const s = slot("The year as a ring, January at the top, busier days standing taller", "slot-ring");
-  const centre = h("div", { class: "persona-text" }, e, title, l);
+  const centre = h("div", { class: "persona-text" }, e, title, line);
   return {
     id: "persona",
     label: "Persona",
@@ -261,11 +394,11 @@ function persona(r: Recap): Scene {
     play() {
       rise(e, 200);
       rise(title, 300, MOTION.text.titleRise);
-      rise(l, 420);
+      rise(line, 420);
     },
   };
 }
 
-export function sceneFactories(r: Recap): (() => Scene)[] {
-  return [hello, total, weekdays, months, streak, languages, together, repositories, persona].map((make) => () => make(r));
+export function sceneFactories(r: Recap, field: Field): (() => Scene)[] {
+  return [hello, total, (x: Recap) => depth(x, field), weekdays, months, streak, languages, together, repositories, persona].map((make) => () => make(r));
 }

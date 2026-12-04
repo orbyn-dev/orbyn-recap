@@ -7,7 +7,6 @@ import type { Field } from "./field";
 import { icon } from "./icons";
 import { sceneFactories, type Scene } from "./scenes";
 import { summaryScene } from "./summary";
-import { themeSwitch } from "./theme";
 
 const HOLD_MS = 220;
 
@@ -25,16 +24,15 @@ export function playStory(root: HTMLElement, recap: Recap, field: Field, onExit:
   const pauseBtn = h("button", { class: "icon-btn", attrs: { type: "button", "aria-label": "Pause" } });
   const closeBtn = h("button", { class: "icon-btn", attrs: { type: "button", "aria-label": "Close story" } });
   closeBtn.append(icon("close"));
-  const top = h("div", { class: "story-top" }, bar, h("div", { class: "story-bar" }, themeSwitch(), h("div", { class: "story-buttons" }, pauseBtn, closeBtn)));
-  const hint = h("p", { class: "story-hint caption", text: "Arrow keys to move. Space to pause. Escape to close." });
-  const story = h("div", { class: "story" }, top, stage, hint);
+  const top = h("div", { class: "story-top" }, bar, h("div", { class: "story-bar" }, pauseBtn, closeBtn));
+  const story = h("div", { class: "story" }, top, stage);
   root.replaceChildren(story);
 
   const factories: (() => Scene)[] = [
-    ...sceneFactories(recap),
-    () => summaryScene(recap, { replay: () => go(0, true), restart: onExit }),
+    ...sceneFactories(recap, field),
+    () => summaryScene(recap, { replay: { label: "Watch again", run: () => go(0, true) }, restart: onExit }),
   ];
-  const labels = ["Hello", "Total", "By weekday", "By month", "Longest streak", "Languages", "With others", "Repositories", "Persona", "Summary"];
+  const labels = ["Hello", "Total", "In depth", "By weekday", "By month", "Longest streak", "Languages", "With others", "Repositories", "Persona", "Summary"];
   bar.replaceChildren(
     ...factories.map((_, i) => {
       const seg = h("button", { class: "seg", attrs: { type: "button", "aria-label": `Scene ${i + 1}: ${labels[i] ?? ""}` } }, h("i"));
@@ -60,6 +58,7 @@ export function playStory(root: HTMLElement, recap: Recap, field: Field, onExit:
   const retarget = (spread?: number) => {
     if (!current || disposed) return;
     field.to(current.targets(), { spread: spread ?? current.spread });
+    current.place?.();
   };
 
   function go(next: number, force = false) {
@@ -87,8 +86,8 @@ export function playStory(root: HTMLElement, recap: Recap, field: Field, onExit:
     }
     stage.append(scene.el);
     field.shimmer(false);
+    scene.play(); // text first: a figure's height moves the slot below it
     retarget();
-    scene.play();
   }
 
   const next = () => go(index + 1);
@@ -96,7 +95,7 @@ export function playStory(root: HTMLElement, recap: Recap, field: Field, onExit:
 
   const tick = (now: number) => {
     const scene = current;
-    if (scene && scene.duration > 0 && !paused) {
+    if (scene && scene.duration > 0 && !paused && !scene.interacted) {
       const t = (spent + now - startedAt) / scene.duration;
       const fill = bar.children[index]?.firstElementChild as HTMLElement | undefined;
       if (fill) fill.style.transform = `scaleX(${Math.min(1, t)})`;
@@ -108,7 +107,7 @@ export function playStory(root: HTMLElement, recap: Recap, field: Field, onExit:
   // Tap the right 70% to go forward, the left 30% to go back, hold to pause.
   let downAt = 0;
   let holdTimer = 0;
-  const onButton = (e: Event) => (e.target as HTMLElement).closest("button, a, input, select");
+  const onButton = (e: Event) => (e.target as HTMLElement).closest("button, a, input, select, label, form, [data-interactive]");
   stage.addEventListener("pointerdown", (e) => {
     if (onButton(e)) return;
     downAt = performance.now();
