@@ -198,7 +198,7 @@ export function stack(y: Year, box: Box, groups: number, groupOf: (day: Day) => 
       if (groupOf(d) !== g || d.count === 0) return;
       cur.days.push(i);
       cur.h += d.count * unit;
-      if (cur.h >= MIN_SEGMENT) {
+      if (cur.h >= MIN_SEGMENT && i % 7 === 6) {  // a seam only at each week boundary
         segs.push(cur);
         cur = { days: [], h: 0 };
       }
@@ -213,7 +213,7 @@ export function stack(y: Year, box: Box, groups: number, groupOf: (day: Day) => 
     let floor = base;
     segs.forEach((seg, k) => {
       const topmost = k === segs.length - 1;
-      const drawn = topmost ? seg.h : Math.max(0.5, seg.h - 1); // 1px gap between segments
+      const drawn = topmost ? seg.h : Math.max(0.5, seg.h - 0.5); // a hairline between segments: one solid bar first, days on a close look
       const yTop = floor - seg.h;
       seg.days.forEach((i, j) => {
         targets[i] = {

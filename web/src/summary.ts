@@ -60,9 +60,10 @@ export function finalView(r: Recap, actions: FinalActions, opts: { theme?: boole
   const save = button("Save image", true);
   const copy = button("Copy link");
   const compare = button("Compare with someone");
-  const again = button(actions.replay.label);
-  const other = button("Try another name");
-  const bar = h("div", { class: "actions" }, save, copy, compare, again, other);
+  const quiet = (text: string) => h("button", { class: "link link-quiet", text, attrs: { type: "button" } });
+  const again = quiet(actions.replay.label);
+  const other = quiet("Try another name");
+  const bar = h("div", { class: "actions" }, h("div", { class: "actions-main" }, save, copy, compare), h("div", { class: "actions-quiet" }, again, other));
 
   // The second name for a comparison: a small form under the actions.
   const second = h("input", { attrs: { name: "other", placeholder: "username", autocomplete: "off", autocapitalize: "off", spellcheck: "false", "aria-label": "Second GitHub username", maxlength: "40" } });
