@@ -154,7 +154,7 @@ button { cursor: pointer; }
 .slot-calendar { flex: none; width: 100%; aspect-ratio: 53 / 7; }
 .slot-annotated { margin: 56px 0 36px; }
 .slot-waffle { flex: none; height: clamp(260px, 44dvh, 400px); }
-.slot-strip { flex: none; height: clamp(72px, 18vh, 200px); }
+.stat-slot { height: clamp(120px, 34dvh, 340px); margin-top: 12px; }
 .slot-depth { cursor: grab; touch-action: none; border-radius: var(--radius); }
 .slot-depth:active { cursor: grabbing; }
 .axis-space { flex: none; height: 24px; }
@@ -177,8 +177,8 @@ button { cursor: pointer; }
 }
 .tip.on { opacity: 1; }
 
-.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin: 0; }
-.stats > div { display: flex; flex-direction: column-reverse; }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(12px, 3vw, 40px); margin: 0; }
+.stat { display: flex; flex-direction: column; min-width: 0; }
 .stat-num { margin: 0 0 6px; color: var(--th-text-heading); font-weight: 500; font-size: clamp(48px, 9vw, 120px); line-height: 1; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
 
 .repos { display: flex; flex: none; flex-direction: column; gap: clamp(14px, 3.4vh, 32px); margin: 0; padding: 0; list-style: none; }
@@ -188,10 +188,11 @@ button { cursor: pointer; }
 .repo-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--th-text-heading); font-weight: 500; font-size: 18px; }
 .repo-bar { height: 18px; min-width: 0; }
 
-.scene-persona { position: relative; align-items: center; text-align: center; }
-.scene-persona > .slot { position: absolute; inset: 0; min-height: 0; }
-.persona-text { position: relative; display: flex; flex-direction: column; align-items: center; gap: 12px; width: min(62vmin, 560px); }
-.persona-line { color: var(--th-text-body); }
+.scene-persona { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: clamp(24px, 6vw, 96px); }
+.persona-words { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.persona-line { margin: 0; font-size: 18px; color: var(--th-text-body); max-width: 22em; }
+.persona-field { display: flex; flex-direction: column; gap: 12px; min-width: 0; width: min(100%, 480px); justify-self: end; }
+.slot-sorted { flex: none; width: 100%; aspect-ratio: 20 / 19; }
 
 /* Final pages: the poster is the only surface */
 .scene-summary { align-items: center; }
@@ -226,6 +227,8 @@ button { cursor: pointer; }
   .launcher { grid-template-columns: 1fr 1fr; }
   .launcher .input-wrap { grid-column: 1 / -1; }
   .repo { grid-template-columns: minmax(0, 1fr); }
+  .scene-persona { grid-template-columns: 1fr; align-content: center; gap: 16px; }
+  .persona-field { justify-self: stretch; width: 100%; }
   .scene-total .slot-calendar { flex: 1 1 0; aspect-ratio: auto; min-height: 240px; }
   .slot-annotated { margin: 52px 0 32px; }
   .poster { padding: 16px; gap: 10px; }

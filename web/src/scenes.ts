@@ -73,19 +73,25 @@ const AXIS_GAP = 8;
 function hello(r: Recap): Scene {
   const e = eyebrow(`@${r.login} · ${r.year} on GitHub`);
   const title = h("h1", { class: "display", text: r.name ?? `@${r.login}` });
-  const s = slot("One bar for each day of the year, taller on busier days", "slot-fill");
-  const c = caption("Every mark above is one day of your year.");
+  const s = slot("Twelve month grids like a wall calendar, one square for each day, shaded by how busy it was", "slot-fill");
+  const c = caption("Every square is one day of your year.");
+  const marks = marksLayer();
   return {
     id: "hello",
     label: "Hello",
     duration: 5600,
     spread: MOTION.spread.hello,
-    el: section("hello", "Hello", e, title, s, c),
-    targets: () => layout.waveform(r, boxOf(s)),
+    el: section("hello", "Hello", e, title, s, c, marks),
+    targets: () => layout.monthGrids(r, boxOf(s)).targets,
+    place() {
+      marks.replaceChildren();
+      for (const b of layout.monthGrids(r, boxOf(s)).blocks) mark(marks, MONTHS[b.month]!, b.x, b.y + 2, { anchor: "l" });
+    },
     play() {
       rise(e, 0);
       rise(title, 90, MOTION.text.titleRise);
       rise(c, 200);
+      rise(marks, 300);
     },
   };
 }
@@ -253,10 +259,9 @@ function streak(r: Recap): Scene {
         const a = g.at(i0).x;
         const z = g.at(i1).x;
         const tight = z - a < 84;
-        // Keep each date inside the stage, and apart from the other.
-        const startAnchor: Anchor = tight || a - b.x < 36 ? (tight ? "r" : "l") : "c";
-        mark(marks, prettyDate(start!), startAnchor === "l" ? Math.max(a, b.x) : a, below, { anchor: startAnchor, cls: "strong" });
-        if (days > 1) mark(marks, prettyDate(end!), z, below, { anchor: tight ? "l" : "c", cls: "strong" });
+        // Dates stay inside the stage. A short streak puts its end date on a second row.
+        mark(marks, prettyDate(start!), Math.max(a, b.x), below, { anchor: tight || a - b.x < 36 ? "l" : "c", cls: "strong" });
+        if (days > 1) mark(marks, prettyDate(end!), z, below + (tight ? 22 : 0), { anchor: tight ? "l" : "c", cls: "strong" });
       }
       const busy = r.busiest_day;
       const bi = busy ? idxOf(busy.date) : -1;
@@ -317,26 +322,34 @@ function languages(r: Recap): Scene {
 
 function together(r: Recap): Scene {
   const e = eyebrow("With others");
-  const stats = h("dl", { class: "stats" });
+  const stats = h("div", { class: "stats" });
   const nums: [HTMLElement, number][] = [];
+  const slots: HTMLElement[] = [];
   for (const [label, value] of [
     ["Pull requests", r.totals.pull_requests],
     ["Reviews", r.totals.reviews],
     ["Issues", r.totals.issues],
   ] as const) {
-    const dd = h("dd", { class: "stat-num" });
-    nums.push([dd, value]);
-    stats.append(h("div", {}, h("dt", { class: "caption", text: label }), dd));
+    const num = h("p", { class: "stat-num" });
+    const grid = slot(`${label}: ${fmt(value)}, drawn as squares`, "stat-slot");
+    nums.push([num, value]);
+    slots.push(grid);
+    stats.append(h("div", { class: "stat" }, num, h("p", { class: "caption", text: label }), grid));
   }
-  const s = slot("The year as a quiet waveform", "slot-strip");
-  const c = caption(`${plural(r.totals.stars_given, "star")} given · ${plural(r.totals.repositories, "repository", "repositories")} · ${plural(r.totals.followers, "follower")}`);
+  const c = caption("");
+  const counts = [r.totals.pull_requests, r.totals.reviews, r.totals.issues];
+  const unitOf = () => layout.unitGrids(counts, slots.map(boxOf), r.calendar.length);
   return {
     id: "together",
     label: "With others",
     duration: 5600,
     spread: MOTION.spread.default,
-    el: section("together", "With others", e, stats, s, c),
-    targets: () => layout.waveform(r, boxOf(s), 0.45),
+    el: section("together", "With others", e, stats, c),
+    targets: () => unitOf().targets,
+    place() {
+      const { unit } = unitOf();
+      c.textContent = `Each square is ${unit === 1 ? "one" : fmt(unit)} pull ${unit === 1 ? "request" : "requests"}, ${unit === 1 ? "review or issue" : "reviews or issues"}.`;
+    },
     play() {
       rise(e, 0);
       riseAll([...stats.children], 60, 100);
@@ -381,20 +394,23 @@ function repositories(r: Recap): Scene {
 function persona(r: Recap): Scene {
   const e = eyebrow(`${r.year} in one word`);
   const title = h("h2", { class: "display", text: r.persona.title });
-  const line = h("p", { class: "caption persona-line", text: r.persona.line });
-  const s = slot("The year as a ring, January at the top, busier days standing taller", "slot-ring");
-  const centre = h("div", { class: "persona-text" }, e, title, line);
+  const line = h("p", { class: "persona-line", text: r.persona.line });
+  const s = slot("Every day of the year sorted from busiest to quietest in one square grid, the busiest day lit", "slot-sorted");
+  const c = caption(`Your ${r.calendar.length} days, busiest first.`);
+  const words = h("div", { class: "persona-words" }, e, title, line);
+  const field = h("div", { class: "persona-field" }, s, c);
   return {
     id: "persona",
     label: "Persona",
     duration: 7000,
     spread: MOTION.spread.persona,
-    el: section("persona", "Persona", s, centre),
-    targets: () => layout.ring(r, boxOf(s)),
+    el: section("persona", "Persona", words, field),
+    targets: () => layout.sorted(r, boxOf(s)),
     play() {
       rise(e, 200);
       rise(title, 300, MOTION.text.titleRise);
       rise(line, 420);
+      rise(c, 520);
     },
   };
 }

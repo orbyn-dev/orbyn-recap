@@ -97,24 +97,60 @@ export function calendar(y: Year, box: Box, opts: { tone?: (i: number, level: nu
   });
 }
 
-/** The year as a waveform: one bar per day, height √(count / max). */
-export function waveform(y: Year, box: Box, alpha = 1): Target[] {
-  const n = y.calendar.length;
-  const pitch = box.w / n;
-  const max = Math.max(1, ...y.calendar.map((d) => d.count));
-  const mid = box.y + box.h / 2;
-  return y.calendar.map((d, i) => {
-    const level = Math.sqrt(d.count / max);
+export interface MonthBlock {
+  /** Top-left of the block, where its label sits. */
+  x: number;
+  y: number;
+  month: number;
+}
+
+/** Room above each month's grid for its name. */
+const MONTH_LABEL = 24;
+
+/**
+ * Twelve month grids like a wall calendar: 6×2 in a wide box, 3×4 in a narrow one.
+ * Each month is a 7-column grid of its days, so a day keeps its weekday column.
+ */
+export function monthGrids(y: Year, box: Box): { targets: Target[]; blocks: MonthBlock[] } {
+  const cols = box.w < 640 ? 3 : 6;
+  const rows = 12 / cols;
+  const gap = Math.max(14, Math.min(28, box.w / 40));
+  const blockW = (box.w - (cols - 1) * gap) / cols;
+  const blockH = (box.h - (rows - 1) * gap) / rows;
+  const pitch = Math.max(1, Math.min(blockW / 7, (blockH - MONTH_LABEL) / 6, MAX_PITCH));
+  const gridW = pitch * 7;
+  const totalW = cols * gridW + (cols - 1) * gap;
+  const totalH = rows * (MONTH_LABEL + pitch * 6) + (rows - 1) * gap;
+  const ox = box.x + (box.w - totalW) / 2;
+  const oy = box.y + (box.h - totalH) / 2;
+  const blocks: MonthBlock[] = Array.from({ length: 12 }, (_, m) => ({
+    x: ox + (m % cols) * (gridW + gap),
+    y: oy + Math.floor(m / cols) * (MONTH_LABEL + pitch * 6 + gap),
+    month: m,
+  }));
+  const firstDow = new Array<number>(12).fill(0);
+  const seen = new Set<number>();
+  for (const d of y.calendar) {
+    const m = Number(d.date.slice(5, 7)) - 1;
+    if (!seen.has(m)) {
+      seen.add(m);
+      firstDow[m] = d.weekday;
+    }
+  }
+  const lv = levels(y);
+  const targets = y.calendar.map((d, i): Target => {
+    const m = Number(d.date.slice(5, 7)) - 1;
+    const idx = firstDow[m]! + Number(d.date.slice(8, 10)) - 1;
+    const b = blocks[m]!;
     return {
-      x: box.x + pitch * (i + 0.5),
-      y: mid,
-      w: Math.max(0.8, pitch * 0.62),
-      h: d.count === 0 ? 2 : 3 + level * (box.h - 3),
-      radius: Math.max(0.4, pitch * 0.3),
-      alpha,
-      tone: d.count === 0 ? { ghost: true } : { ink: 0.4 + 0.6 * level },
+      x: b.x + (idx % 7 + 0.5) * pitch,
+      y: b.y + MONTH_LABEL + (Math.floor(idx / 7) + 0.5) * pitch,
+      w: pitch * 0.8,
+      h: pitch * 0.8,
+      tone: levelTone(lv[i]!),
     };
   });
+  return { targets, blocks };
 }
 
 export interface Column {
@@ -321,41 +357,84 @@ export function repoBars(r: Recap, rows: Box[]): Target[] {
   return out;
 }
 
-/** The year as a ring, January at the top, clockwise. Busier days lift outward. */
-export function ring(y: Year, box: Box): Target[] {
+/**
+ * Every day of the year sorted from busiest to quietest in one square grid, read left
+ * to right and top to bottom. The busiest day is lit; empty days end the grid as ghosts.
+ */
+export function sorted(y: Year, box: Box): Target[] {
   const n = y.calendar.length;
-  const m = Math.min(box.w, box.h);
-  const cx = box.x + box.w / 2;
-  const cy = box.y + box.h / 2;
-  const inner = m * 0.38;
-  const lift = m * 0.028;
-  const width = Math.max(1, ((Math.PI * 2 * inner) / n) * 0.7);
+  const cols = Math.ceil(Math.sqrt(n));
+  const rows = Math.ceil(n / cols);
+  const pitch = Math.max(1, Math.min(box.w / cols, box.h / rows, MAX_PITCH));
+  const ox = box.x + (box.w - pitch * cols) / 2 + pitch / 2;
+  const oy = box.y + (box.h - pitch * rows) / 2 + pitch / 2;
+  const rank = y.calendar.map((_, i) => i).sort((a, b) => y.calendar[b]!.count - y.calendar[a]!.count || a - b);
   const lv = levels(y);
-  return y.calendar.map((_, i) => {
-    const a = (i / n) * Math.PI * 2;
-    const len = 3 + lv[i]! * lift;
-    const rc = inner + len / 2;
-    return {
-      x: cx + Math.sin(a) * rc,
-      y: cy - Math.cos(a) * rc,
-      w: width,
-      h: len,
-      rot: a,
-      radius: width / 2,
-      tone: levelTone(lv[i]!),
+  const out = new Array<Target>(n);
+  rank.forEach((day, k) => {
+    out[day] = {
+      x: ox + (k % cols) * pitch,
+      y: oy + Math.floor(k / cols) * pitch,
+      w: pitch * 0.8,
+      h: pitch * 0.8,
+      tone: k === 0 && y.calendar[day]!.count > 0 ? { hl: true } : levelTone(lv[day]!),
     };
   });
+  return out;
 }
 
-/** One row of ticks, for the loader. */
+const UNITS = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 5000, 10000];
+
+/**
+ * Square unit grids on one shared unit: each count is drawn as that many squares of
+ * `unit`. The unit is the smallest that fits every grid into the field's cells and its
+ * boxes at a readable size. Spare cells fade.
+ */
+export function unitGrids(counts: number[], boxes: Box[], cells: number): { targets: Target[]; unit: number } {
+  const max = Math.max(1, ...counts);
+  const fit = (unit: number) => {
+    const per = counts.map((c) => Math.ceil(c / unit));
+    const cols = Math.max(1, Math.ceil(Math.sqrt(Math.max(1, ...per))));
+    const rows = Math.max(1, Math.ceil(Math.max(1, ...per) / cols));
+    const pitch = Math.min(...boxes.map((b) => Math.min(b.w / cols, b.h / rows)), MAX_PITCH);
+    return { per, cols, pitch, total: per.reduce((a, b) => a + b, 0) };
+  };
+  const unit = UNITS.find((u) => {
+    const f = fit(u);
+    return f.total <= cells && (f.pitch >= 8 || Math.ceil(max / u) <= 1);
+  }) ?? UNITS[UNITS.length - 1]!;
+  const { per, cols, pitch } = fit(unit);
+  const targets: Target[] = Array.from({ length: cells }, () => ({ x: 0, y: 0, w: 0, h: 0, tone: { ghost: true }, hold: true }));
+  let next = 0;
+  per.forEach((k, g) => {
+    const b = boxes[g]!;
+    for (let j = 0; j < k && next < cells; j++, next++) {
+      targets[next] = {
+        x: b.x + (j % cols + 0.5) * pitch,
+        y: b.y + (Math.floor(j / cols) + 0.5) * pitch,
+        w: pitch * 0.8,
+        h: pitch * 0.8,
+        tone: { ink: INK[3] },
+      };
+    }
+  });
+  return { targets, unit };
+}
+
+/** The loader: the year's cells in one row of squares, in as few rows as keep them visible. */
 export function line(n: number, box: Box): Target[] {
-  const pitch = box.w / n;
+  const minPitch = 3.5;
+  const perRow = Math.max(1, Math.floor(box.w / minPitch));
+  const rows = Math.ceil(n / perRow);
+  const cols = Math.ceil(n / rows);
+  const pitch = Math.min(box.w / cols, 12);
+  const left = box.x + (box.w - pitch * cols) / 2;
+  const top = box.y + (box.h - pitch * rows) / 2;
   return Array.from({ length: n }, (_, i) => ({
-    x: box.x + pitch * (i + 0.5),
-    y: box.y + box.h / 2,
-    w: Math.max(0.8, pitch * 0.62),
-    h: Math.min(box.h, 18),
-    radius: 0.5,
+    x: left + ((i % cols) + 0.5) * pitch,
+    y: top + (Math.floor(i / cols) + 0.5) * pitch,
+    w: pitch * 0.72,
+    h: pitch * 0.72,
     tone: { ink: INK[1] } as Tone,
   }));
 }
