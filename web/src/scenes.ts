@@ -29,6 +29,8 @@ export interface Scene {
   play(): void;
   /** Set once the person touches an interactive field: auto-advance stops. */
   interacted?: boolean;
+  /** A card the story waits on: no taps, arrow keys or progress move it on (Escape still leaves). */
+  hold?: boolean;
 }
 
 export { fmt, plural };
@@ -409,11 +411,10 @@ function together(r: Recap): Scene {
       slots.forEach((g) => (g.style.height = ""));
       const { rows, pitch } = unitOf();
       slots.forEach((g) => (g.style.height = `${Math.ceil(rows * pitch)}px`));
-      return unitOf().targets;
-    },
-    place() {
-      const { unit } = unitOf();
+      // The caption is written here, not after placing, so the scene is fitted with its real height.
+      const { unit, targets } = unitOf();
       c.textContent = `Each square is ${unit === 1 ? "one" : fmt(unit)} pull ${unit === 1 ? "request" : "requests"}, ${unit === 1 ? "review or issue" : "reviews or issues"}.`;
+      return targets;
     },
     play() {
       rise(e, 0);
@@ -497,6 +498,9 @@ function persona(r: Recap): Scene {
     },
   };
 }
+
+/** The id of each scene `sceneFactories` makes, in order. */
+export const SCENE_IDS = ["hello", "total", "weekdays", "months", "streak", "languages", "together", "repositories", "persona"] as const;
 
 export function sceneFactories(r: Recap, field: Field): (() => Scene)[] {
   return [(x: Recap) => hello(x, field), total, weekdays, months, streak, languages, together, repositories, persona].map((make) => () => make(r));

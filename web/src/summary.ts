@@ -35,6 +35,8 @@ export interface FinalOptions {
   release?(): void;
   /** Called when the person picks another template or format. */
   onChoice?(template: string, format: Format): void;
+  /** Added to the share text (the game's score). */
+  shareSuffix?: string;
 }
 
 /** The studio for a single year. The story's last scene and the card page are both this. */
@@ -50,7 +52,7 @@ export function finalView(r: Recap, actions: FinalActions, opts: FinalOptions): 
     onLayout: opts.onLayout,
     release: opts.release,
     onChoice: opts.onChoice,
-    text: shareText(r),
+    text: shareText(r) + (opts.shareSuffix ?? ""),
     url: (template, format) => `${location.origin}${base}/card?year=${r.year}&t=${template}&f=${format.id}`,
     file: (template, format) => `orbyn-recap-${r.login}-${r.year}-${template}-${format.id}.png`,
     links: [
@@ -62,14 +64,14 @@ export function finalView(r: Recap, actions: FinalActions, opts: FinalOptions): 
   return { el: h("div", { class: "final" }, s.el), targets: s.targets, play: s.play };
 }
 
-export function summaryScene(r: Recap, actions: FinalActions, field: Field): Scene {
-  const view = finalView(r, actions, { onLayout: () => field.to(view.targets(), { spread: 520 }), release: () => field.release() });
+export function summaryScene(r: Recap, actions: FinalActions, field: Field, game?: { score: HTMLElement; shareSuffix: string }): Scene {
+  const view = finalView(r, actions, { onLayout: () => field.to(view.targets(), { spread: 520 }), release: () => field.release(), shareSuffix: game?.shareSuffix });
   return {
     id: "summary",
     label: "Summary",
     duration: 0,
     spread: 520,
-    el: h("section", { class: "scene scene-summary", attrs: { "aria-label": "Summary" } }, view.el),
+    el: h("section", { class: "scene scene-summary", attrs: { "aria-label": "Summary" } }, ...(game ? [game.score] : []), view.el),
     targets: () => view.targets(),
     play: view.play,
   };

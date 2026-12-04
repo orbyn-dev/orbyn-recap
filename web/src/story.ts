@@ -8,7 +8,8 @@ import type { Field } from "./field";
 import { icon } from "./icons";
 import { markEl, wireMark } from "./mark";
 import { themeButton } from "./theme";
-import { sceneFactories, type Scene } from "./scenes";
+import { SCENE_IDS, sceneFactories, type Scene } from "./scenes";
+import { gate, newGame, scoreRow, withGuess } from "./guess";
 import { summaryScene } from "./summary";
 
 const HOLD_MS = 220;
@@ -27,22 +28,33 @@ function fitScene<T>(el: HTMLElement, stage: HTMLElement, layout: () => T): T {
     const least = Math.min(72, stage.clientHeight * 0.16);
     return [...el.querySelectorAll<HTMLElement>(".slot-fit")].some((s) => s.offsetHeight > 0 && s.offsetHeight < least);
   };
-  for (let k = 0.9; k > 0.5 && tooTight(); k -= 0.1) {
-    el.style.setProperty("--k", k.toFixed(2));
+  for (let step = 9; step >= 6 && tooTight(); step--) {
+    el.style.setProperty("--k", (step / 10).toFixed(2));
     out = layout();
   }
   return out;
 }
 
-export function playStory(root: HTMLElement, recap: Recap, field: Field, onExit: () => void, compareTo?: (login: string) => void): () => void {
+/** `guess` plays the story as a game: a question card before each round's scene (see guess.ts). */
+export function playStory(root: HTMLElement, recap: Recap, field: Field, onExit: () => void, compareTo?: (login: string) => void, guess = false): () => void {
+  const game = guess ? newGame(recap) : null;
   const labels = ["Hello", "Total", "By weekday", "By month", "Longest streak", "Languages", "With others", "Repositories", "Persona", "Summary"];
   const player = playScenes(root, {
     field,
     labels,
     onExit,
+    guard: game ? (from, to) => gate(game, SCENE_IDS, from, to) : undefined,
     scenes: (go) => [
-      ...sceneFactories(recap, field),
-      () => summaryScene(recap, { replay: { label: "Watch again", run: () => go(0, true) }, restart: onExit, compare: compareTo }, field),
+      ...(game ? withGuess(game, SCENE_IDS, sceneFactories(recap, field), go) : sceneFactories(recap, field)),
+      () => {
+        // Watch again keeps the mode: a game starts over with every card back.
+        const replay = () => {
+          game?.answers.clear();
+          go(0, true);
+        };
+        const score = game ? scoreRow(game, recap) : null;
+        return summaryScene(recap, { replay: { label: "Watch again", run: replay }, restart: onExit, compare: compareTo }, field, score ? { score: score.row, shareSuffix: score.suffix } : undefined);
+      },
     ],
   });
   return player.stop;
@@ -55,10 +67,12 @@ export interface PlayOptions {
   onExit: () => void;
   /** The scene factories; `go` lets a scene send the player to another scene. */
   scenes: (go: (index: number, force?: boolean) => void) => (() => Scene)[];
+  /** Where a move from one scene to another really lands (the game stops at an unanswered card). */
+  guard?: (from: number, to: number) => number;
 }
 
 /** The player for any list of scenes on any field: the story and the comparison both use it. */
-export function playScenes(root: HTMLElement, { field, labels, onExit, scenes }: PlayOptions): { stop(): void; refresh(): void } {
+export function playScenes(root: HTMLElement, { field, labels, onExit, scenes, guard }: PlayOptions): { stop(): void; refresh(): void } {
   let current: Scene | null = null;
   let index = -1;
   let startedAt = 0;
@@ -117,6 +131,8 @@ export function playScenes(root: HTMLElement, { field, labels, onExit, scenes }:
 
   function go(next: number, force = false) {
     if (next < 0 || next >= factories.length || (next === index && !force)) return;
+    if (current?.hold && !force) return; // a card holds the story until it is answered
+    if (guard && next !== index) next = guard(index, next);
     index = next;
     const scene = factories[index]!();
     // With reduced motion the story only moves when asked.
@@ -168,7 +184,7 @@ export function playScenes(root: HTMLElement, { field, labels, onExit, scenes }:
   let holdTimer = 0;
   const onButton = (e: Event) => (e.target as HTMLElement).closest("button, a, input, select, label, form, [data-interactive]");
   stage.addEventListener("pointerdown", (e) => {
-    if (onButton(e)) return;
+    if (onButton(e) || current?.hold) return;
     downAt = performance.now();
     holdTimer = window.setTimeout(() => setPaused(true), HOLD_MS);
   });
@@ -204,6 +220,7 @@ export function playScenes(root: HTMLElement, { field, labels, onExit, scenes }:
   };
   const onKey = (e: KeyboardEvent) => {
     if (e.metaKey || e.ctrlKey || e.altKey || takesKeys(e.target)) return;
+    if (current?.hold && e.key !== "Escape") return;
     if (e.key === "ArrowRight") next();
     else if (e.key === "ArrowLeft") prev();
     else if (e.key === " ") {

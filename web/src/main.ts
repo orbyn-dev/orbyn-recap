@@ -34,6 +34,8 @@ interface Route {
   year: number | null;
   /** The poster on its own, without the story. */
   card?: boolean;
+  /** Play the story as a game: a question before each scene. */
+  guess?: boolean;
   /** The studio's template and format, from the card page's address. */
   template?: string;
   format?: string;
@@ -58,7 +60,7 @@ function parseRoute(): Route | CompareRoute | "home" {
   if (pair) return pair;
   const query = new URLSearchParams(location.search);
   const choice = { template: query.get("t") ?? undefined, format: query.get("f") ?? undefined };
-  if (parts.length === 1 && isLogin(first)) return { login: first, year };
+  if (parts.length === 1 && isLogin(first)) return { login: first, year, guess: query.has("guess") };
   if (parts.length === 2 && second === "card" && isLogin(first)) return { login: first, year, card: true, ...choice };
   return "home";
 }
@@ -70,7 +72,8 @@ function urlFor(r: Route): string {
   if (r.year) query.set("year", String(r.year));
   if (r.card && r.template) query.set("t", r.template);
   if (r.card && r.format) query.set("f", r.format);
-  const text = query.toString();
+  // The game flag leads: /name?guess&year=2025.
+  const text = [r.guess && !r.card ? "guess" : "", query.toString()].filter(Boolean).join("&");
   return text ? `${path}?${text}` : path;
 }
 
@@ -160,11 +163,14 @@ function home(prefill = "", error = "", pickedYear: number | null = null, missin
     year.value = String(pickedYear);
   }
   const launch = h("button", { class: "btn btn-accent", text: "Launch", attrs: { type: "submit" } });
+  // The quiet second way in: the same story, but you guess each fact before it shows.
+  const guessFirst = h("button", { class: "btn btn-ghost btn-guess", text: "Guess first", attrs: { type: "submit" } });
+  new MutationObserver(() => (guessFirst.disabled = launch.disabled)).observe(launch, { attributes: true, attributeFilter: ["disabled"] });
   // Launch waits until the name is a real person: checked while typing, found by search, or both.
   let refresh = () => {};
   const wrap = h("label", { class: "input-wrap" }, h("span", { class: "at mono", text: "@" }), input);
   const first = new PeopleField(input, wrap, () => refresh());
-  const form = h("form", { class: "launcher", attrs: { novalidate: "" } }, wrap, h("span", { class: "select" }, year, icon("chevron")), launch);
+  const form = h("form", { class: "launcher", attrs: { novalidate: "" } }, wrap, h("span", { class: "select" }, year, icon("chevron")), launch, guessFirst);
   const msg = h("p", { class: "form-msg", attrs: { role: "alert" } });
   const showError = (text: string) => {
     msg.replaceChildren(...(text ? [icon("alert"), h("span", { text })] : []));
@@ -219,7 +225,7 @@ function home(prefill = "", error = "", pickedYear: number | null = null, missin
     }
     if (launch.disabled) return;
     const picked = Number(year.value);
-    const route = { login, year: picked === thisYear ? null : picked };
+    const route: Route = { login, year: picked === thisYear ? null : picked, guess: (e as SubmitEvent).submitter === guessFirst };
     const other = compare.second();
     if (other !== null) {
       if (!isLogin(other)) return showError(ERROR_COPY.invalid);
@@ -306,7 +312,7 @@ async function start(route: Route) {
     };
     teardown = route.card
       ? card(recap, route, leaveToHome)
-      : playStory(app, recap, field, leaveToHome, (other) => compareHost.go(compareUrl(recap.login, other, route.year)));
+      : playStory(app, recap, field, leaveToHome, (other) => compareHost.go(compareUrl(recap.login, other, route.year)), route.guess);
   } catch (e) {
     ambient.loading(false);
     if ((e as Error).name === "AbortError") return;
