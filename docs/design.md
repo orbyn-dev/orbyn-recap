@@ -64,7 +64,7 @@ One centred column, max 960px wide, 16px side gutters on phones. Each scene is a
 | 3 | Weekdays | Eyebrow "By weekday"; "Sundays were your busiest day."; mono axis Sun to Sat, busiest in `--th-text-title` | Seven bars, each stacked from its days; busiest bar `--hl` |
 | 4 | Months | Eyebrow "By month"; "November was your busiest month."; axis J to D | Twelve stacked bars; busiest `--hl` |
 | 5 | Streak | Eyebrow "Longest streak"; figure of days; lede with dates; key with ink and `--hl` swatches | Calendar: streak days ink 1, busiest day `--hl` at 1.7× on top, the rest ghost |
-| 6 | Languages | Eyebrow "Languages"; "Mostly TypeScript." | Labelled rows: swatch and name, a run of cells in the language colour (one cell per 5%, at least 1), share in mono. Top 5 plus Other. See Labels. |
+| 6 | Languages | Eyebrow "Languages"; "Mostly TypeScript." | Labelled rows: swatch and name, a run of cells in the language colour (one cell per 5%, at least 1), then the share in mono, 16px after the longest run, in one column aligned for every row. Never pushed to the far right edge. Top 5 plus Other. See Labels. |
 | 7 | Together | Eyebrow "With others"; "The work you shared."; three stats (pull requests, reviews, issues) in a row; caption with stars, repos, followers | Three square unit grids, one under each stat, sized by count on one shared unit. The caption names the unit ("Each square is 10 pull requests"). Spare cells fade. |
 | 8 | Repositories | Eyebrow "Repositories"; "Where your commits went."; five rows: name and meta, bar slot, commit count | Each row's bar is a run of day cells in the repo's colour, length by commits; spare cells fade |
 | 9 | Persona | Left: eyebrow "2026 in one word", display title, lede line | Right: every day of the year sorted from busiest to quietest, in one square grid, read left to right and top to bottom. The busiest day is `--hl`, and the empty days end the grid as ghosts. Caption: "Your 365 days, busiest first." On phones it stacks under the words. |
@@ -99,7 +99,7 @@ One centred stage, max 1120px wide, side gutters clamp(16px, 5vw, 64px). The pro
 - No empty band taller than 64px may sit inside the block.
 - The block never starts higher than 24px below the chrome.
 
-The ambient grid's exclusion shape is the convex hull of the drawn cells as they appear on screen (for the 3D view, every projected base and top corner), together with the boxes of the field's own labels (month names, axis labels, annotations, legends and the caption under the field), plus one ambient pitch. No ambient cell sits under any text in a scene. Month grids, waffles and unit grids keep their own gap of one cell between groups.
+The ambient grid is excluded cell by cell, never by area. An ambient cell is skipped when its square overlaps any drawn field cell (for 3D, a projected column's box), or any of the field's own label boxes (month names, axis labels, annotations, legends, row names, shares and the caption), each inflated by 4px. Where the field is dense the skipped cells merge. Where it is sparse the grid stays. There are no rectangular holes, no hulls and no blank boxes anywhere.
 
 Type sizes:
 
