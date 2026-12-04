@@ -96,7 +96,8 @@ function faceoff(p: Pair): CompareScene {
     play() {
       rise(e, 0);
       rise(names, 90, MOTION.text.titleRise);
-      riseAll([l, sets, c], 200);
+      riseAll([l, c], 200);
+      rise(sets, 200, 0); // the slots inside must not move, or the cells would land 10px off
     },
   };
 }
@@ -279,7 +280,8 @@ function languages(p: Pair): CompareScene {
     rank: dayRank,
     targets: () => waffles(p, boxOf(sa), boxOf(sb), shared),
     play() {
-      riseAll([e, head, cols, c], 0);
+      riseAll([e, head, c], 0);
+      rise(cols, 0, 0);
     },
   };
 }
@@ -323,7 +325,7 @@ function scoreboard(p: Pair): CompareScene {
       ),
     play() {
       riseAll([e, head], 0);
-      riseAll([...list.children], 140, 70);
+      [...list.children].forEach((row, i) => rise(row, 140 + i * 70, 0));
       nums.forEach(([el, v], i) => countUp(el, v, 200 + Math.floor(i / 2) * 70));
     },
   };
@@ -402,7 +404,7 @@ function final(p: Pair, actions: FinalActions): CompareScene {
     rank: dayRank,
     targets: (): Target[] => calendars(p, lv, boxOf(sa), boxOf(sb)),
     play() {
-      rise(poster, 0);
+      rise(poster, 0, 0);
       riseAll([...score.children], 160, 50);
       riseAll([...bar.children], 360, 60);
     },
