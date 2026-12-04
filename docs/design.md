@@ -64,7 +64,7 @@ One centred column, max 960px wide, 16px side gutters on phones. Each scene is a
 | 3 | Weekdays | Eyebrow "By weekday"; "Sundays were your busiest day."; mono axis Sun to Sat, busiest in `--th-text-title` | Seven bars, each stacked from its days; busiest bar `--hl` |
 | 4 | Months | Eyebrow "By month"; "November was your busiest month."; axis J to D | Twelve stacked bars; busiest `--hl` |
 | 5 | Streak | Eyebrow "Longest streak"; figure of days; lede with dates; key with ink and `--hl` swatches | Calendar: streak days ink 1, busiest day `--hl` at 1.7× on top, the rest ghost |
-| 6 | Languages | Eyebrow "Languages"; "Mostly TypeScript."; legend of swatch, name and share | Waffle: days regroup into language blocks, largest remainder |
+| 6 | Languages | Eyebrow "Languages"; "Mostly TypeScript." | Labelled rows: swatch and name, a run of cells in the language colour (one cell per 5%, at least 1), share in mono. Top 5 plus Other. See Labels. |
 | 7 | Together | Eyebrow "With others"; "The work you shared."; three stats (pull requests, reviews, issues) in a row; caption with stars, repos, followers | Three square unit grids, one under each stat, sized by count on one shared unit. The caption names the unit ("Each square is 10 pull requests"). Spare cells fade. |
 | 8 | Repositories | Eyebrow "Repositories"; "Where your commits went."; five rows: name and meta, bar slot, commit count | Each row's bar is a run of day cells in the repo's colour, length by commits; spare cells fade |
 | 9 | Persona | Left: eyebrow "2026 in one word", display title, lede line | Right: every day of the year sorted from busiest to quietest, in one square grid, read left to right and top to bottom. The busiest day is `--hl`, and the empty days end the grid as ghosts. Caption: "Your 365 days, busiest first." On phones it stacks under the words. |
@@ -253,3 +253,42 @@ Motion tokens live in one place (`web/src/anim.ts`):
 - **Idle shimmer:** only on the landing page and the loader.
 - **Reduced motion:** cells snap to their targets, text fades over 150ms, no shimmer, and the story waits for input.
 - **Performance:** one canvas, drawn only while something moves. Hold 60fps with 366 cells at 2× DPR.
+
+## Story length
+
+The story has ten scenes plus the Summary, so the progress bar has eleven segments. The comparison keeps its own count.
+
+## Labels
+
+Every colour that means something has its name next to it. No legend-only colour and no colour without a label. Language and repository cells are labelled rows (swatch, name, cells, share). In comparisons, shared rows sit at the top on the same row index. Only a row that just one person has carries a tag, "Only @login". The other person's column shows that row as ghost cells.
+
+## Copy confirmations
+
+Inline, in `--th-text-muted`, for 2.4s: "Link copied", "Image copied", "Image saved". Never a bare "Copied".
+
+## Poster text
+
+All poster text is at least 32px at the 1080px export (about 11px at 375 wide). If the content doesn't fit a format at that size, the template restacks for that format, for example by moving stats to two columns, dropping the language list to the top 3, or shortening the calendar to half-years. It never shrinks below 32px.
+
+## Borders and focus
+
+- **One border:** inputs, selects, ghost buttons, thumbnails and the poster frame use 1px `--th-bd-default`. Hover raises it to `--th-bd-strong`. A control never draws a thicker border.
+- **Focus:** a 2px `--th-text-title` outline with a 2px offset (`outline`, not `border` or `box-shadow`), drawn outside the control. No ancestor of a focusable control may clip it: no `overflow: hidden` within 4px of a control. The input wrapper shows focus with `:focus-within` on the wrapper, and the inner input has no ring of its own.
+- **Joined controls:** in the landing form, input, year select and Launch are separate controls with an 8px gap. A ring never overlaps its neighbour, and no border bleeds onto the next control.
+- **Selected thumbnail:** a 2px `--th-text-title` outline, offset 3px, following the thumbnail's radius (8px). The thumbnail image fills its frame edge to edge, with no grey bands inside. Unselected thumbnails have the 1px border.
+- **Radii:** inputs, selects and buttons 12px; chips are pills; thumbnails 8px; the poster preview 16px. A ring's radius is the control's radius plus its offset.
+
+## Ambient field (background motion)
+
+Every page has a quiet background made of days. It is the same idea as the scenes, never particles, stars or gradients.
+
+- **Grid:** one full-viewport canvas behind the content, `position: fixed`, `pointer-events: none`. It is a grid of square cells on a 16px pitch (12px on phones) with 10px cells (8px on phones), radius 24% of the cell. At rest every cell is ghost: `--cell-ghost-alpha × 0.5`.
+- **Year wave:** every 9s, a diagonal wave crosses the grid from top left to bottom right in 2.4s. Each cell the wave passes takes the ink level of a day of the year being shown (the user's calendar, the sample on the landing page, both people alternating on compare pages), mapped by column. It rises for 300ms, holds for 600ms and falls for 1600ms. The peak alpha is 0.10 in Light and 0.14 in Dark and Dim, so it stays far below the content. The busiest day's cells flash `--hl` at 0.35 once per wave.
+- **Pointer:** desktop only (`pointer: fine`). Cells within 96px of the pointer lift to 0.10 alpha on the spring (stiffness 140, damping 22) and fall back over 600ms. Touch does nothing.
+- **Story:** on each scene change, a ring of cells ripples out once from the centre of the field slot (700ms, peak 0.08). The scene's own field stays in front.
+- **Loader:** the wave runs every 2.4s while loading.
+- **Under content:** cells under text blocks, the poster and the panel draw at half the alpha, so body text keeps at least 4.5:1 contrast in every theme.
+- **Theme:** colours come from `--cell-ink` and `--hl`, re-read on a theme change.
+- **Cost:** one canvas, devicePixelRatio capped at 2. Draw only while a wave, ripple or pointer lift is active, and idle otherwise with no requestAnimationFrame loop. Pause on `visibilitychange`. Each frame takes at most 2ms on a mid laptop.
+- **Reduced motion:** the static ghost grid only, with no wave, ripple or pointer lift.
+- **Where:** landing, loader, story, card and summary pages, the compare pages and the error states.
