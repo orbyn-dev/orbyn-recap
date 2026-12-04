@@ -6,7 +6,7 @@
 import type { Recap } from "./recap.js";
 
 /** The site's one public address. `web/.env` carries the same value for the static pages (a test checks). */
-export const SITE_URL = (process.env.SITE_URL ?? "https://orbyn-recap.vercel.app").replace(/\/+$/, "");
+export const SITE_URL = (process.env.SITE_URL ?? "https://githubrecap.orbyn.dev").replace(/\/+$/, "");
 export const SITE_NAME = "Orbyn Recap";
 export const OG_IMAGE = { path: "/og.png", width: 1200, height: 630, alt: "Orbyn Recap: your GitHub year in review, one square for each day" };
 
