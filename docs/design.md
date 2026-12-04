@@ -301,3 +301,34 @@ Every page has a quiet background made of days. It is the same idea as the scene
 ## Share logos
 
 The Post to buttons use each network's own mark, never a stand-in icon: X (the X logo, not a close cross), LinkedIn ("in"), Bluesky (the butterfly) and Threads (the @-like mark). Take the paths from the Simple Icons set (CC0) at a pinned version. Where a mark is missing there (Simple Icons has dropped some brands, LinkedIn among them), use the brand's official downloadable asset. Vendor each as SVG path data, with its source and version noted in a comment. No runtime dependency. Draw them in one colour, `currentColor`, 16px, which the brands allow for monochrome share buttons. Do not redraw, recolour per brand, or distort them. Each button's label is the network's name.
+
+## Recap mark
+
+Recap joins the Orbyn product mark family, following the rules in orbyn-designs `assets/README.md`.
+
+- **Geometry:** the family ring (radius 124.5, stroke 29 on the 512 grid) and the dot (radius 31) at 4:30 (135° clockwise from 12), a free position. Around the dot, the ring is knocked out to radius 45, like the other marks.
+- **Accent:** `c2`, green: `#22c55e` light and `#4ade80` dark. It is the one accent no other app uses.
+- **Glyph:** four days, a 2×2 grid of filled rounded squares inside the ring. Each square is 44 on the 512 grid, with a gap of 20 and radius 10, centred at 256,256 (squares from 202 to 310).
+- **Files:** in `web/public/brand/`: `symbol.svg`, `symbol-dark.svg`, `symbol-mono.svg` (`currentColor`, dot `var(--logo-accent)`), a hand-set `symbol-24.svg` and `symbol-20.svg`, and `favicon.svg` (a tile with light and dark through `prefers-color-scheme`, like the family favicons). Replace the current favicon.
+- **Rules:** never recolour the dot, stretch it, or add a shadow or outline. The smallest size is 16px, and the clear space is the dot's diameter.
+- **Source:** the family kit in orbyn-designs doesn't build this mark yet. Until it does, the SVGs here are the source, with a comment naming this section.
+
+## Nav bar
+
+Every page except the running story has one floating nav bar.
+
+- **Shape:**
+  - A pill, 56px tall, radius 999px.
+  - Fill: opaque `--th-card-bg` with a 1px `--th-bd-default` border. No shadow or blur.
+  - Sticky at 12px from the top. Max width 1120px, centred, with 16px side gutters.
+  - The ambient field stays clear around it.
+- **Left:** the Recap mark at 24px, then "Orbyn Recap" (Geist 500, 15px). It is one link to `/` with `aria-label="Orbyn Recap home"`. Hover shows `--th-on-6` behind the link at radius 999, and focus is the standard ring.
+- **Right, in order:**
+  - Text links "Sample" (`/sample`) and "Compare" (opens the landing page in compare mode with the first name focused), in `--th-text-body` at 14px.
+  - A GitHub icon link to `https://github.com/orbyn-dev/orbyn-recap`.
+  - The theme button.
+  - The current page's link is `--th-text-title` with a 2px underline offset 6px.
+- **Phones (under 640px):** the mark and wordmark stay. The Sample and Compare links fold into a 36px icon button with a menu: a small opaque popover with radius 16, the two links and the GitHub link, closed with Escape or a tap outside. The theme button stays.
+- **Story:** the bar is replaced by the story chrome. The chrome's left side gets the 24px mark as a home link, which exits the story (same as close).
+- **Card and summary pages:** the bar sits above the studio. The studio panel scrolls under it, with no overlap: content starts below the bar plus 16px.
+- **Motion:** the bar fades in with the first text, over 330ms. On scroll down past 80px, the pill tightens to 48px over 200ms. Under reduced motion it doesn't tighten.
