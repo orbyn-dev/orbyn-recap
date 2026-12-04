@@ -67,15 +67,16 @@ const statsBlock = (stats: [string, string][], z: Sizes, cols: number): Block =>
   };
 };
 
-/** A large statement, wrapped. */
+/** A large statement, wrapped. Each line of text may take up to two rows. */
 const hero = (lines: string[], z: Sizes, width: number, color?: string): Block => {
   const per = Math.max(8, Math.floor(width / (z.hero * 0.5)));
-  const rows = Math.min(3, lines.reduce((a, l) => a + Math.ceil(l.length / per), 0));
+  const rowsOf = (l: string) => Math.min(2, Math.max(1, Math.ceil(l.length / per)));
+  const rows = lines.reduce((a, l) => a + rowsOf(l), 0);
   return {
-    h: rows * z.hero * 1.06,
+    h: rows * z.hero * 1.06 + z.hero * 0.1,
     draw: (g, pal, at) => {
       let y = at.y + z.hero * 0.84;
-      for (const line of lines) y += wrap(g, pal, line, at.x, y, at.w, z.hero, z.hero * 1.06, 3, { color: color ?? pal.heading, track: -z.hero * 0.03 }) * z.hero * 1.06;
+      for (const line of lines) y += wrap(g, pal, line, at.x, y, at.w, z.hero, z.hero * 1.06, 2, { color: color ?? pal.heading, track: -z.hero * 0.03 }) * z.hero * 1.06;
     },
   };
 };
