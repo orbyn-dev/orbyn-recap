@@ -2,11 +2,11 @@
 
 > A free GitHub year in review: any GitHub user's public activity for one year, as a short animated story. No sign-in.
 
-- Home: https://orbyn-recap.vercel.app/ (type a username, pick a year, press Launch)
-- About and FAQ: https://orbyn-recap.vercel.app/about
-- A person's year: https://orbyn-recap.vercel.app/{username} (add ?year=2015 for a past year, from 2008)
-- Two people side by side: https://orbyn-recap.vercel.app/compare/{first}/{second}
-- Play it as a game (guess each fact first): https://orbyn-recap.vercel.app/{username}?guess
+- Home: https://githubrecap.orbyn.dev/ (type a username, pick a year, press Launch)
+- About and FAQ: https://githubrecap.orbyn.dev/about
+- A person's year: https://githubrecap.orbyn.dev/{username} (add ?year=2015 for a past year, from 2008)
+- Two people side by side: https://githubrecap.orbyn.dev/compare/{first}/{second}
+- Play it as a game (guess each fact first): https://githubrecap.orbyn.dev/{username}?guess
 - Source: https://github.com/orbyn-dev/orbyn-recap (PolyForm Strict 1.0.0)
 
 The story shows total contributions on a calendar of every day, the busiest weekday and month, the longest streak, top languages, pull requests, reviews and issues, top repositories and one word for the year. Only public GitHub data is read; private repository names are never shown.

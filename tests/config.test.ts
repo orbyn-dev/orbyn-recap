@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 const config = JSON.parse(readFileSync(new URL("../vercel.json", import.meta.url), "utf8")) as {
   outputDirectory: string;
   buildCommand: string;
+  redirects: { source: string; has?: { type: string; value: string }[]; destination: string; permanent: boolean }[];
   rewrites: { source: string; destination: string }[];
   cleanUrls: boolean;
   functions: Record<string, { includeFiles?: string }>;
@@ -17,6 +18,17 @@ describe("vercel.json", () => {
     expect(config.cleanUrls).toBe(true);
     // The page function reads the built app from disk, never through the (possibly protected) deployment.
     expect(config.functions["api/page.ts"]?.includeFiles).toBe("web/dist/index.html");
+  });
+
+  it("moves the old vercel.app address to the site's own domain, one permanent hop per page", () => {
+    expect(config.redirects).toEqual([
+      {
+        source: "/:path*",
+        has: [{ type: "host", value: "orbyn-recap.vercel.app" }],
+        destination: "https://githubrecap.orbyn.dev/:path*",
+        permanent: true,
+      },
+    ]);
   });
 
   it("keeps robots and the sitemap, the public URLs, the JSON 404, then every page through the page function", () => {
