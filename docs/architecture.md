@@ -2,7 +2,7 @@
 
 ## Request flow
 
-1. The browser asks `GET /api/recap/{login}?year=YYYY`.
+1. The browser asks `GET /api/recap/{login}?year=YYYY`. Any other path under `/api` answers 404 with `{"error": "Not found."}` and `no-store`; it never falls through to the site.
 2. The rate limit runs first, per client (a token bucket; IPv6 clients count by /64). Over the limit the answer is 429 with `Retry-After` and `Cache-Control: no-store`. The client is the connecting address, or with `TRUST_PROXY=1` the last `X-Forwarded-For` entry (a port or brackets are accepted, and an IPv4-mapped IPv6 address counts as its IPv4 address). Only `/api/recap` is limited.
 3. The server checks the login (GitHub's rules) and the year (2008 to now), then looks in a 15-minute in-memory cache. Without a GitHub token a miss answers 503 with "This server has no GitHub token."
 4. On a miss it joins the fetch already running for that login and year, or starts one. Concurrent requests share one result, success or error, and a client that disconnects does not cancel it. The fetch sends two GraphQL queries to `GITHUB_API_URL` in parallel: the year's contributions collection, and the user's stars, newest first, until they leave the year (at most 10 pages).

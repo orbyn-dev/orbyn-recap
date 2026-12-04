@@ -14,7 +14,7 @@ use axum::{
     http::{HeaderValue, StatusCode, header},
     middleware::{self, Next},
     response::{IntoResponse, Response},
-    routing::get,
+    routing::{any, get},
 };
 use flight::Flights;
 use github::{FetchError, GitHub};
@@ -399,6 +399,12 @@ fn fetch_error(e: FetchError) -> Response {
     }
 }
 
+/// Anything under `/api` that no route claimed. Without it the site fallback
+/// would answer such paths with `index.html` and a 200.
+async fn api_not_found() -> Response {
+    error(StatusCode::NOT_FOUND, "Not found.")
+}
+
 async fn health(State(state): State<Arc<AppState>>) -> impl IntoResponse {
     Json(json!({ "ok": true, "github": state.github.is_some(), "year": current_year() }))
 }
@@ -446,6 +452,9 @@ pub fn app(config: Config) -> Router {
         .route("/api/health", get(health))
         .merge(recap_route)
         .merge(avatar_route)
+        .route("/api", any(api_not_found))
+        .route("/api/", any(api_not_found))
+        .route("/api/{*rest}", any(api_not_found))
         .layer(middleware::map_response(cache_control));
 
     api.fallback_service(ServeDir::new(&config.static_dir).fallback(ServeFile::new(index)))
