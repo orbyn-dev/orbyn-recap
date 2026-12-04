@@ -13,8 +13,8 @@ export interface LangRow {
   color: string | null;
   /** Percent of the person's code, 0 to 100. */
   share: number;
-  /** "shared": both people use it. "own": only this person. "other": the rest, summed. */
-  state: "shared" | "own" | "other";
+  /** "shared": both people use it. "own": only this person. "absent": only the other person, drawn as a ghost. "other": the rest, summed. */
+  state: "shared" | "own" | "absent" | "other";
 }
 
 const TOP = 5;
@@ -30,20 +30,30 @@ export function rowsOf(r: Recap): LangRow[] {
   return [...sorted.slice(0, TOP).map((l): LangRow => ({ name: l.name, color: l.color, share: l.share, state: "own" })), ...other(sorted.slice(TOP))];
 }
 
-/** Two people's rows. Languages both use come first, on the same row index in both columns. */
+/**
+ * Two people's rows, on the same index in both columns. Languages both use come first. A
+ * language only one person has is that person's row ("own") and a ghost row ("absent") in
+ * the other column.
+ */
 export function pairRows(a: Recap, b: Recap): { a: LangRow[]; b: LangRow[]; shared: string[] } {
-  const share = (r: Recap, name: string) => r.languages.find((l) => l.name === name)?.share ?? 0;
+  const find = (r: Recap, name: string) => r.languages.find((l) => l.name === name);
+  const share = (r: Recap, name: string) => find(r, name)?.share ?? 0;
   const shared = a.languages
-    .filter((l) => b.languages.some((m) => m.name === l.name))
+    .filter((l) => find(b, l.name))
     .map((l) => l.name)
     .sort((x, y) => share(b, y) + share(a, y) - (share(b, x) + share(a, x)));
-  const one = (r: Recap): LangRow[] => {
-    const head = shared.map((name): LangRow => ({ name, color: r.languages.find((l) => l.name === name)?.color ?? null, share: share(r, name), state: "shared" }));
-    const rest = r.languages.filter((l) => !shared.includes(l.name)).sort((x, y) => y.share - x.share);
-    const room = Math.max(0, Math.max(TOP, shared.length) - shared.length);
-    return [...head, ...rest.slice(0, room).map((l): LangRow => ({ name: l.name, color: l.color, share: l.share, state: "own" })), ...other(rest.slice(room))];
-  };
-  return { a: one(a), b: one(b), shared };
+  const room = Math.max(0, TOP - shared.length);
+  const mine = a.languages.filter((l) => !shared.includes(l.name)).map((l) => ({ l, who: "a" as const }));
+  const theirs = b.languages.filter((l) => !shared.includes(l.name)).map((l) => ({ l, who: "b" as const }));
+  const own = [...mine, ...theirs].sort((x, y) => y.l.share - x.l.share);
+  const shown = own.slice(0, room);
+  const left = (who: "a" | "b") => own.slice(room).filter((o) => o.who === who).map((o) => o.l);
+  const column = (who: "a" | "b", r: Recap): LangRow[] => [
+    ...shared.map((name): LangRow => ({ name, color: find(r, name)?.color ?? null, share: share(r, name), state: "shared" })),
+    ...shown.map((o): LangRow => ({ name: o.l.name, color: o.l.color, share: o.l.share, state: o.who === who ? "own" : "absent" })),
+    ...other(left(who)),
+  ];
+  return { a: column("a", a), b: column("b", b), shared };
 }
 
 const pct = (n: number) => (n > 0 && n < 1 ? "<1%" : `${Math.round(n)}%`);
@@ -54,8 +64,8 @@ export interface RowsView {
   tracks: HTMLElement[];
 }
 
-/** The DOM for the rows. `compare` adds a "Both" tag to shared rows. */
-export function rowsEl(rows: LangRow[], opts: { compare?: boolean } = {}): RowsView {
+/** The DOM for the rows. In a comparison, `login` tags the rows only this person has. */
+export function rowsEl(rows: LangRow[], opts: { login?: string } = {}): RowsView {
   const tracks: HTMLElement[] = [];
   const list = h("ol", { class: "lang-rows" });
   for (const row of rows) {
@@ -63,31 +73,36 @@ export function rowsEl(rows: LangRow[], opts: { compare?: boolean } = {}): RowsV
     tracks.push(track);
     const dot = h("i", { class: "lang-dot", attrs: { "aria-hidden": "true" } });
     if (row.color) dot.style.setProperty("--c", row.color);
-    const end = h("span", { class: "lang-end" }, h("span", { class: "lang-share mono", text: pct(row.share) }));
-    if (opts.compare && row.state === "shared") end.append(h("span", { class: "tag", text: "Both" }));
+    const end = h("span", { class: "lang-end" }, h("span", { class: "lang-share mono", text: row.state === "absent" ? "" : pct(row.share) }));
+    if (opts.login && row.state === "own") end.append(h("span", { class: "tag", text: `Only ${opts.login}` }));
     list.append(h("li", { class: `lang-row is-${row.state}` }, h("span", { class: "lang-name" }, dot, h("span", { class: "lang-text", text: row.name })), track, end));
   }
   return { el: list, tracks };
 }
 
+/** One cell per five percent, at least one for anything above zero. The same on every row. */
+export const cellsFor = (share: number): number => (share > 0 ? Math.max(1, Math.round(share / 5)) : 0);
+
 /**
- * One run of square cells per row, as long as its share, on a scale where the largest share
- * fills the track. `max` lets two people share one scale. Rows that are only one person's
- * draw as ghost cells in a comparison. Returns exactly `total` targets; spare cells fade.
+ * One run of square cells per row, one cell per five percent, so the count reads as the share.
+ * The cell size comes from the row height and shrinks, equally for every row, until the longest
+ * run fits. `most` lets two columns use one size. Rows only the other person has draw as ghost
+ * cells. Returns exactly `total` targets; spare cells fade.
  */
-export function langRuns(rows: LangRow[], tracks: Box[], total: number, opts: { max?: number; compare?: boolean; size?: number } = {}): Target[] {
+export function langRuns(rows: LangRow[], tracks: Box[], total: number, opts: { most?: number; size?: number } = {}): Target[] {
   const out: Target[] = Array.from({ length: total }, () => ({ x: 0, y: 0, w: 0, h: 0, tone: { ghost: true }, hold: true }));
-  const max = Math.max(1, opts.max ?? Math.max(...rows.map((r) => r.share), 1));
+  const most = Math.max(1, opts.most ?? Math.max(...rows.map((r) => cellsFor(r.share))));
+  const t0 = tracks.find(Boolean);
+  if (!t0) return out;
+  const room = Math.min(...tracks.map((t) => t.w));
+  const size = Math.max(2, Math.min(t0.h * 0.7, opts.size ?? 14, room / (most * 1.28)));
+  const pitch = size * 1.28;
   let next = 0;
   rows.forEach((row, i) => {
     const t = tracks[i];
     if (!t) return;
-    const size = Math.max(2, Math.min(t.h * 0.7, opts.size ?? 14));
-    const pitch = size * 1.28;
-    const cap = Math.max(1, Math.min(Math.floor(t.w / pitch), Math.floor((total * max) / 100)));
-    const cells = Math.max(1, Math.round((row.share / max) * cap));
-    const tone: Tone = opts.compare && row.state !== "shared" ? { ghost: true } : row.color ? { hex: row.color } : { ink: INK[1] };
-    for (let j = 0; j < cells && next < total; j++, next++) out[next] = { x: t.x + pitch * (j + 0.5), y: t.y + t.h / 2, w: size, h: size, tone };
+    const tone: Tone = row.state === "absent" ? { ghost: true } : row.color ? { hex: row.color } : { ink: INK[1] };
+    for (let j = 0, n = cellsFor(row.share); j < n && next < total; j++, next++) out[next] = { x: t.x + pitch * (j + 0.5), y: t.y + t.h / 2, w: size, h: size, tone };
   });
   return out;
 }

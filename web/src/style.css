@@ -47,6 +47,7 @@ button { cursor: pointer; }
   font-size: clamp(56px, 9vw, 120px); line-height: 1; letter-spacing: -0.035em;
   text-wrap: balance; overflow-wrap: anywhere;
 }
+.headline-sm { font-size: clamp(30px, 4.2vw, 56px) !important; }
 .headline {
   margin: 0; color: var(--th-text-heading); font-weight: 500;
   font-size: clamp(36px, 5.5vw, 72px); line-height: 1.05; letter-spacing: -0.03em; text-wrap: balance;
@@ -224,7 +225,8 @@ button { cursor: pointer; }
 .lang-name { display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--th-text-heading); font-weight: 500; font-size: 16px; }
 .lang-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lang-dot { flex: none; width: 10px; height: 10px; border-radius: 3px; background: var(--c, var(--th-on-30)); }
-.lang-track { grid-column: 1; grid-row: 2; height: 18px; min-width: 0; }
+.lang-rows { --lang-row: 22px; }
+.lang-track { grid-column: 1; grid-row: 2; height: var(--lang-row); min-width: 0; }
 /* Narrow: name and tag on one line, the run and its share on the next. */
 .lang-end { display: contents; }
 .lang-end .tag { grid-column: 2; grid-row: 1; margin: 0; justify-self: end; }
@@ -248,7 +250,7 @@ button { cursor: pointer; }
 .final { display: flex; flex: 1; min-height: 0; width: 100%; }
 .studio { display: grid; flex: 1; grid-template-columns: minmax(0, 1fr) 320px; grid-template-rows: minmax(0, 1fr); gap: clamp(32px, 5vw, 64px); width: 100%; min-height: 0; }
 .studio-stage { display: flex; justify-content: center; align-items: flex-start; min-width: 0; min-height: 0; }
-.studio-frame { position: relative; flex: none; overflow: hidden; border-radius: 4px; box-shadow: 0 0 0 1px var(--th-bd-default); }
+.studio-frame { position: relative; flex: none; overflow: hidden; border-radius: 4px; outline: 1px solid var(--th-bd-default); outline-offset: -1px; }
 .studio-canvas { position: absolute; left: 0; top: 0; display: block; }
 .studio-panel { display: flex; flex-direction: column; gap: 18px; min-height: 0; overflow-y: auto; padding: 2px 4px 2px 2px; margin: -2px -4px -2px -2px; }
 .panel-sec { display: flex; flex-direction: column; gap: 8px; }

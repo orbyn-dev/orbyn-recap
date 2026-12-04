@@ -82,3 +82,6 @@
   .row-bar { height: 12px; }
 }
 .cmp-head { align-items: center; gap: 10px; }
+
+.who-plain { display: inline-flex; align-items: center; color: var(--th-text-strong); font-size: 14px; }
+.scene-c-languages .wf-pair { flex: none; }

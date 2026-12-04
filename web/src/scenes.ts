@@ -10,7 +10,7 @@ import { avatarEl, avatarNow, levelsFromImage } from "./avatar";
 import { attachDepthControls } from "./depth-controls";
 import * as langRows from "./lang-rows";
 import * as layout from "./layouts";
-import { boxOf, calendarGeom } from "./layouts";
+import { boxOf, calendarGeom, layoutBox } from "./layouts";
 
 export interface Scene {
   id: string;
@@ -307,7 +307,7 @@ function languages(r: Recap): Scene {
     spread: MOTION.spread.languages,
     rank: shuffledRank(r.calendar.length, r.year), // cells leave in a shuffle, so the regrouping reads as sorting
     el: section("languages", "Languages", e, head, view.el),
-    targets: () => langRows.langRuns(rows, view.tracks.map(boxOf), r.calendar.length),
+    targets: () => langRows.langRuns(rows, view.tracks.map(layoutBox), r.calendar.length),
     play() {
       riseAll([e, head], 0);
       riseAll([...view.el.children], 140, 70);

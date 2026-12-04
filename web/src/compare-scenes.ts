@@ -8,7 +8,7 @@ import { attachDepthControls } from "./depth-controls";
 import { avatarEl, avatarNow, loadAvatar } from "./avatar";
 import * as langRows from "./lang-rows";
 import { DEFAULT_VIEW, type Field } from "./field";
-import { argmax, boxOf } from "./layouts";
+import { argmax, boxOf, layoutBox } from "./layouts";
 import { mark, marksLayer, shuffledRank, slot, type Scene } from "./scenes";
 import {
   compareHref,
@@ -211,12 +211,13 @@ function languages(p: Pair): CompareScene {
   const rows = langRows.pairRows(p.a, p.b);
   const e = eyebrow("Languages");
   const head = headline(languageHeadline(p));
-  const va = langRows.rowsEl(rows.a, { compare: true });
-  const vb = langRows.rowsEl(rows.b, { compare: true });
-  const col = (who: Person, r: Recap, view: langRows.RowsView) => h("div", { class: "wf-col" }, h("div", { class: "cmp-row cmp-head" }, avatarEl(r, 28), tag(who, r)), view.el);
-  const cols = h("div", { class: "wf-pair" }, col("a", p.a, va), col("b", p.b, vb));
-  // One scale for both people, so a longer run means a bigger share.
-  const max = Math.max(1, ...rows.a.map((r) => r.share), ...rows.b.map((r) => r.share));
+  const va = langRows.rowsEl(rows.a, { login: handle(p.a) });
+  const vb = langRows.rowsEl(rows.b, { login: handle(p.b) });
+  // The person colours mean nothing in this scene (cells are language colours), so the header is the avatar and the login.
+  const col = (r: Recap, view: langRows.RowsView) => h("div", { class: "wf-col" }, h("div", { class: "cmp-row cmp-head" }, avatarEl(r, 28), h("span", { class: "who who-plain", text: handle(r) })), view.el);
+  const cols = h("div", { class: "wf-pair" }, col(p.a, va), col(p.b, vb));
+  // One cell size for both people: one cell is five percent everywhere.
+  const most = Math.max(1, ...[...rows.a, ...rows.b].map((r) => langRows.cellsFor(r.share)));
   return {
     id: "languages",
     label: "Languages",
@@ -224,7 +225,7 @@ function languages(p: Pair): CompareScene {
     spread: MOTION.spread.languages,
     el: section("languages", "Languages", e, head, cols),
     rank: shuffledRank(SLOTS, p.a.year),
-    targets: () => pair(langRows.langRuns(rows.a, va.tracks.map(boxOf), SLOTS, { max, compare: true }), langRows.langRuns(rows.b, vb.tracks.map(boxOf), SLOTS, { max, compare: true })),
+    targets: () => pair(langRows.langRuns(rows.a, va.tracks.map(layoutBox), SLOTS, { most }), langRows.langRuns(rows.b, vb.tracks.map(layoutBox), SLOTS, { most })),
     play() {
       riseAll([e, head], 0);
       riseAll([...va.el.children], 140, 70);

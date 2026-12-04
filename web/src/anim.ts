@@ -1,6 +1,14 @@
 // Motion tokens and small helpers. Every number the design record fixes lives
 // in MOTION, so a change to the feel of the site happens in one place.
 
+/** A headline that wraps past two lines steps down one display size, so it never swallows the scene. */
+export function fitHeadline(el: HTMLElement): void {
+  el.classList.remove("headline-sm");
+  if (!el.isConnected || el.offsetHeight === 0) return;
+  const line = parseFloat(getComputedStyle(el).lineHeight);
+  if (line > 0 && el.offsetHeight / line > 2.4) el.classList.add("headline-sm");
+}
+
 export const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 export const MOTION = {

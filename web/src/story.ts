@@ -2,7 +2,7 @@
 // The player owns the field's targets: each scene says where the days go.
 
 import type { Recap } from "./api";
-import { fadeOut, h, reduced } from "./anim";
+import { fadeOut, fitHeadline, h, reduced } from "./anim";
 import type { Field } from "./field";
 import { icon } from "./icons";
 import { themeButton } from "./theme";
@@ -78,6 +78,7 @@ export function playScenes(root: HTMLElement, { field, labels, onExit, scenes }:
 
   const retarget = (spread?: number) => {
     if (!current || disposed) return;
+    current.el.querySelectorAll<HTMLElement>(".headline").forEach(fitHeadline);
     field.to(current.targets(), { spread: spread ?? current.spread, rank: current.rank });
     current.place?.();
   };

@@ -26,6 +26,24 @@ export function boxOf(el: Element): Box {
   return { x: r.left, y: r.top, w: r.width, h: r.height };
 }
 
+/** Where an element sits ignoring transforms, so a row still rising in is measured where it will rest. */
+export function layoutBox(el: HTMLElement): Box {
+  let x = 0;
+  let y = 0;
+  let node: HTMLElement | null = el;
+  while (node) {
+    x += node.offsetLeft;
+    y += node.offsetTop;
+    const parent: Element | null = node.offsetParent;
+    if (parent) {
+      x += parent.clientLeft;
+      y += parent.clientTop;
+    }
+    node = parent as HTMLElement | null;
+  }
+  return { x: x - window.scrollX, y: y - window.scrollY, w: el.offsetWidth, h: el.offsetHeight };
+}
+
 /** A year of empty days, for screens drawn before any data arrives. */
 export function blankYear(year: number): Year {
   const calendar: Day[] = [];
