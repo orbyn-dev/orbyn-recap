@@ -105,12 +105,19 @@ export function compareControl(
   const button = h("button", { class: "link link-btn", text: "Compare two people", attrs: { type: "button", "aria-expanded": "false" } });
   const dotA = h("i", { class: "who-dot is-a", attrs: { "aria-hidden": "true" } });
   let on = false;
+  // Launch, or Compare once the second field is there, waits for every name it needs.
+  const sync = () => {
+    launch.disabled = !first.value.trim() || (on && !input.value.trim());
+  };
+  first.addEventListener("input", sync);
+  input.addEventListener("input", sync);
   button.addEventListener("click", () => {
     on = !on;
     form.classList.toggle("is-compare", on);
     button.setAttribute("aria-expanded", String(on));
     button.textContent = on ? "Just one person" : "Compare two people";
     launch.textContent = on ? "Compare" : "Launch";
+    sync();
     if (on) {
       const firstWrap = first.closest(".input-wrap");
       firstWrap?.insertAdjacentElement("afterend", wrap);
@@ -241,6 +248,13 @@ function form(host: Host, s: FormState): () => void {
   const msg = h("p", { class: "form-msg", attrs: { role: "alert" } });
   const say = (text: string) => msg.replaceChildren(...(text ? [icon("alert"), h("span", { text })] : []));
   say(s.error);
+  // Compare waits for both names.
+  const sync = () => {
+    go.disabled = !fa.input.value.trim() || !fb.input.value.trim();
+  };
+  fa.input.addEventListener("input", sync);
+  fb.input.addEventListener("input", sync);
+  sync();
   const back = h("a", { class: "link", attrs: { href: "/" }, text: "Back to one person" });
   const more = h("p", { class: "sample caption" }, back, ".");
   host.app.replaceChildren(h("div", { class: "page" }, host.header(true), h("main", { class: "land" }, title, f, msg, more), host.footer()));
