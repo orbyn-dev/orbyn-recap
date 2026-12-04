@@ -22,6 +22,8 @@ describe("vercel.json", () => {
 
   it("moves the old vercel.app address to the site's own domain, one permanent hop per page", () => {
     expect(config.redirects).toEqual([
+      // `/:path*` doesn't match the bare root on Vercel: the old home page needs its own line.
+      { source: "/", has: [{ type: "host", value: "orbyn-recap.vercel.app" }], destination: "https://githubrecap.orbyn.dev/", permanent: true },
       {
         source: "/:path*",
         has: [{ type: "host", value: "orbyn-recap.vercel.app" }],
