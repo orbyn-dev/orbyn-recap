@@ -1,8 +1,10 @@
 // Layouts: where each day of the year goes in each scene. Pure functions of the
-// recap and the boxes a scene reserved for the field, in viewport pixels.
+// recap and the boxes a scene reserved for the field, in viewport pixels. The
+// geometry functions (calendarGeom, stack, repoRuns) are also what the DOM labels
+// read, so a label always sits at the real coordinates of its cell or bar.
 
 import type { Day, Recap } from "./api";
-import type { Target, Tone } from "./field";
+import { DEFAULT_VIEW, project, type Target, type Tone, type View } from "./field";
 
 export interface Box {
   x: number;
@@ -15,6 +17,9 @@ export type Year = Pick<Recap, "calendar">;
 
 /** Ink alpha for each quartile of active days. */
 export const INK = [0.3, 0.52, 0.76, 1] as const;
+
+/** Largest grid pitch on screen, so a cell is at most about 18px. */
+const MAX_PITCH = 22;
 
 export function boxOf(el: Element): Box {
   const r = el.getBoundingClientRect();
@@ -40,27 +45,52 @@ export function levels(y: Year): number[] {
 
 const levelTone = (level: number): Tone => (level === 0 ? { ghost: true } : { ink: INK[level - 1]! });
 
-/** The calendar: 53 weeks by 7 days, centred in the box. */
-export function calendar(
-  y: Year,
-  box: Box,
-  opts: { tone?: (i: number, level: number) => Tone; zoom?: (i: number) => number } = {},
-): Target[] {
+export interface CalendarGeom {
+  pitch: number;
+  size: number;
+  /** True when the weeks run down the box, for a tall narrow slot. */
+  portrait: boolean;
+  /** Centre of day i. */
+  at(i: number): { x: number; y: number };
+  /** The rectangle the grid covers. */
+  bounds: Box;
+}
+
+/** Where each day of the calendar sits: 53 weeks by 7 days, centred in the box. */
+export function calendarGeom(y: Year, box: Box): CalendarGeom {
   const first = y.calendar[0]?.weekday ?? 0;
   const weeks = Math.ceil((y.calendar.length + first) / 7);
-  const pitch = Math.max(1, Math.min(box.w / weeks, box.h / 7));
-  const size = pitch * 0.8;
-  const ox = box.x + (box.w - pitch * weeks) / 2 + pitch / 2;
-  const oy = box.y + (box.h - pitch * 7) / 2 + pitch / 2;
+  const portrait = box.h > box.w * 1.15;
+  const cols = portrait ? 7 : weeks;
+  const rows = portrait ? weeks : 7;
+  const pitch = Math.max(1, Math.min(box.w / cols, box.h / rows, MAX_PITCH));
+  const left = box.x + (box.w - pitch * cols) / 2;
+  const top = box.y + (box.h - pitch * rows) / 2;
+  return {
+    pitch,
+    size: pitch * 0.8,
+    portrait,
+    at(i) {
+      const idx = i + first;
+      const week = Math.floor(idx / 7);
+      const day = idx % 7;
+      return portrait
+        ? { x: left + (day + 0.5) * pitch, y: top + (week + 0.5) * pitch }
+        : { x: left + (week + 0.5) * pitch, y: top + (day + 0.5) * pitch };
+    },
+    bounds: { x: left, y: top, w: pitch * cols, h: pitch * rows },
+  };
+}
+
+export function calendar(y: Year, box: Box, opts: { tone?: (i: number, level: number) => Tone; zoom?: (i: number) => number } = {}): Target[] {
+  const g = calendarGeom(y, box);
   const lv = levels(y);
   return y.calendar.map((_, i) => {
-    const idx = i + first;
     const zoom = opts.zoom?.(i) ?? 1;
     return {
-      x: ox + Math.floor(idx / 7) * pitch,
-      y: oy + (idx % 7) * pitch,
-      w: size * zoom,
-      h: size * zoom,
+      ...g.at(i),
+      w: g.size * zoom,
+      h: g.size * zoom,
       tone: opts.tone ? opts.tone(i, lv[i]!) : levelTone(lv[i]!),
       z: zoom > 1 ? 2 : 0,
     };
@@ -87,47 +117,91 @@ export function waveform(y: Year, box: Box, alpha = 1): Target[] {
   });
 }
 
+export interface Column {
+  /** Centre x of the bar. */
+  x: number;
+  /** y of the bar's top edge. */
+  top: number;
+  total: number;
+}
+
+export interface Stack {
+  targets: Target[];
+  columns: Column[];
+  base: number;
+}
+
+/** Room above the tallest bar for its total. */
+const LABEL_ROOM = 30;
+const BAR_MAX = 48;
+const MIN_SEGMENT = 2;
+
 /**
- * Stacked bars built from days. Every day sits in its group's column and is as tall
- * as its share of the busiest column, so a column's height is its group's total.
- * Empty days fade where they are.
+ * Stacked bars built from days. Each column builds bottom-up in day order and is as
+ * tall as its group's total. A day under 2px merges into its neighbour: the merged
+ * day's cell flies to the same place and fades. Empty days fade where they are.
  */
-function stacked(y: Year, box: Box, groups: number, groupOf: (day: Day) => number, best: number): Target[] {
+export function stack(y: Year, box: Box, groups: number, groupOf: (day: Day) => number, best: number): Stack {
   const sums = new Array<number>(groups).fill(0);
   for (const d of y.calendar) sums[groupOf(d)]! += d.count;
   const max = Math.max(1, ...sums);
+  const room = Math.max(10, box.h - LABEL_ROOM);
+  const unit = room / max;
   const pitch = box.w / groups;
-  const barW = Math.min(pitch * 0.56, 96);
+  const barW = Math.min(pitch * 0.56, BAR_MAX);
   const base = box.y + box.h;
-  const filled = new Array<number>(groups).fill(0);
-  return y.calendar.map((d) => {
-    const g = groupOf(d);
+  const targets: Target[] = y.calendar.map((d) => ({ x: box.x + pitch * (groupOf(d) + 0.5), y: base, w: barW, h: 0, tone: { ghost: true }, hold: true }));
+
+  for (let g = 0; g < groups; g++) {
     const x = box.x + pitch * (g + 0.5);
-    if (d.count === 0) return { x, y: base, w: barW, h: 0, tone: { ghost: true }, hold: true };
-    const full = (d.count / max) * box.h;
-    const gap = Math.min(0.6, full * 0.2);
-    const top = base - filled[g]! - full;
-    filled[g]! += full;
-    return {
-      x,
-      y: top + full / 2,
-      w: barW,
-      h: Math.max(0.4, full - gap),
-      radius: 1,
-      tone: g === best ? { hl: true } : { ink: INK[2] },
-    };
-  });
+    const tone: Tone = g === best ? { hl: true } : { ink: INK[2] };
+    type Seg = { days: number[]; h: number };
+    const segs: Seg[] = [];
+    let cur: Seg = { days: [], h: 0 };
+    y.calendar.forEach((d, i) => {
+      if (groupOf(d) !== g || d.count === 0) return;
+      cur.days.push(i);
+      cur.h += d.count * unit;
+      if (cur.h >= MIN_SEGMENT) {
+        segs.push(cur);
+        cur = { days: [], h: 0 };
+      }
+    });
+    if (cur.days.length) {
+      const last = segs[segs.length - 1];
+      if (last) {
+        last.days.push(...cur.days);
+        last.h += cur.h;
+      } else segs.push(cur);
+    }
+    let floor = base;
+    segs.forEach((seg, k) => {
+      const topmost = k === segs.length - 1;
+      const drawn = topmost ? seg.h : Math.max(0.5, seg.h - 1); // 1px gap between segments
+      const yTop = floor - seg.h;
+      seg.days.forEach((i, j) => {
+        targets[i] = {
+          x,
+          y: yTop + drawn / 2,
+          w: barW,
+          h: drawn,
+          radius: 0,
+          top: topmost ? Math.min(4, drawn / 2) : 0,
+          tone,
+          alpha: j === 0 ? 1 : 0,
+        };
+      });
+      floor -= seg.h;
+    });
+  }
+  const columns = sums.map((total, g) => ({ x: box.x + pitch * (g + 0.5), top: base - total * unit, total }));
+  return { targets, columns, base };
 }
 
 export const argmax = (xs: number[]): number => (xs.length ? xs.indexOf(Math.max(...xs)) : 0);
 
-export function weekdays(r: Recap, box: Box): Target[] {
-  return stacked(r, box, 7, (d) => d.weekday, argmax(r.weekdays));
-}
-
-export function months(r: Recap, box: Box): Target[] {
-  return stacked(r, box, 12, (d) => Number(d.date.slice(5, 7)) - 1, argmax(r.months));
-}
+export const weekdayStack = (r: Recap, box: Box): Stack => stack(r, box, 7, (d) => d.weekday, argmax(r.weekdays));
+export const monthStack = (r: Recap, box: Box): Stack => stack(r, box, 12, (d) => Number(d.date.slice(5, 7)) - 1, argmax(r.months));
 
 /** The calendar with the longest streak in full ink and the busiest day lit and enlarged. */
 export function streak(r: Recap, box: Box): Target[] {
@@ -161,6 +235,19 @@ export function shares(parts: number[], total: number): number[] {
 
 /** A waffle: the days regroup into solid blocks of language colour, column by column. */
 export function waffle(r: Recap, box: Box): Target[] {
+  return waffleLayout(r, box).targets;
+}
+
+/** Where each language's block is: its centre x and the bottom of the whole waffle. */
+export function waffleLabels(r: Recap, box: Box): { x: number; bottom: number }[] {
+  const { targets, owner, bottom } = waffleLayout(r, box);
+  return r.languages.map((_, li) => {
+    const xs = targets.filter((_, i) => owner[i] === li).map((t) => t.x);
+    return { x: xs.length ? (Math.min(...xs) + Math.max(...xs)) / 2 : box.x, bottom };
+  });
+}
+
+function waffleLayout(r: Recap, box: Box): { targets: Target[]; owner: number[]; bottom: number } {
   const n = r.calendar.length;
   const langs = r.languages;
   const counts = langs.length ? shares(langs.map((l) => l.share), n) : [];
@@ -168,12 +255,12 @@ export function waffle(r: Recap, box: Box): Target[] {
   counts.forEach((c, li) => {
     for (let k = 0; k < c; k++) owner.push(li);
   });
-  // The grid shape that gives the largest cells for this box.
+  // The grid shape that gives the largest cells for this box, up to the cell cap.
   let rows = 1;
   let best = 0;
   for (let k = 1; k <= n; k++) {
-    const p = Math.min(box.w / Math.ceil(n / k), box.h / k);
-    if (p > best) {
+    const p = Math.min(box.w / Math.ceil(n / k), box.h / k, MAX_PITCH);
+    if (p > best + 0.01) {
       best = p;
       rows = k;
     }
@@ -182,7 +269,7 @@ export function waffle(r: Recap, box: Box): Target[] {
   const pitch = Math.max(1, best);
   const ox = box.x + (box.w - pitch * cols) / 2 + pitch / 2;
   const oy = box.y + (box.h - pitch * rows) / 2 + pitch / 2;
-  return r.calendar.map((_, i) => {
+  const targets = r.calendar.map((_, i): Target => {
     const color = langs[owner[i] ?? langs.length - 1]?.color;
     return {
       x: ox + Math.floor(i / rows) * pitch,
@@ -192,23 +279,43 @@ export function waffle(r: Recap, box: Box): Target[] {
       tone: color ? { hex: color } : { ghost: true },
     };
   });
+  return { targets, owner, bottom: oy + (rows - 0.5) * pitch };
 }
 
-/** Horizontal bars, one per repository, each a run of day cells. Spare cells fade. */
-export function repoBars(r: Recap, rows: Box[]): Target[] {
-  const out: Target[] = r.calendar.map(() => ({ x: 0, y: 0, w: 0, h: 0, tone: { ghost: true }, hold: true }));
+export interface RepoRun {
+  /** Centre y of the row. */
+  y: number;
+  /** Where the run of cells ends; the commit count sits just after it. */
+  end: number;
+}
+
+const COUNT_ROOM = 72;
+
+/** One run of day cells per repository, longest for the most commits. */
+export function repoRuns(r: Recap, rows: Box[]): (RepoRun & { x0: number; size: number; pitch: number; cells: number })[] {
   const max = Math.max(1, ...r.top_repos.map((repo) => repo.commits));
-  let next = 0;
+  const out: (RepoRun & { x0: number; size: number; pitch: number; cells: number })[] = [];
   r.top_repos.forEach((repo, ri) => {
     const row = rows[ri];
     if (!row) return;
     const size = Math.max(2, Math.min(row.h * 0.7, 14));
     const pitch = size * 1.28;
-    const cap = Math.max(1, Math.floor(row.w / pitch));
-    const run = Math.max(1, Math.round((repo.commits / max) * cap));
+    const cap = Math.max(1, Math.floor(Math.max(pitch, row.w - COUNT_ROOM) / pitch));
+    const cells = Math.max(1, Math.round((repo.commits / max) * cap));
+    out.push({ x0: row.x, y: row.y + row.h / 2, size, pitch, cells, end: row.x + cells * pitch });
+  });
+  return out;
+}
+
+/** Horizontal bars, one per repository, each a run of day cells. Spare cells fade. */
+export function repoBars(r: Recap, rows: Box[]): Target[] {
+  const out: Target[] = r.calendar.map(() => ({ x: 0, y: 0, w: 0, h: 0, tone: { ghost: true }, hold: true }));
+  let next = 0;
+  repoRuns(r, rows).forEach((run, ri) => {
+    const repo = r.top_repos[ri]!;
     const tone: Tone = repo.color ? { hex: repo.color } : { ink: INK[2] };
-    for (let j = 0; j < run && next < out.length; j++, next++) {
-      out[next] = { x: row.x + pitch * (j + 0.5), y: row.y + row.h / 2, w: size, h: size, tone };
+    for (let j = 0; j < run.cells && next < out.length; j++, next++) {
+      out[next] = { x: run.x0 + run.pitch * (j + 0.5), y: run.y, w: run.size, h: run.size, tone };
     }
   });
   return out;
@@ -220,8 +327,8 @@ export function ring(y: Year, box: Box): Target[] {
   const m = Math.min(box.w, box.h);
   const cx = box.x + box.w / 2;
   const cy = box.y + box.h / 2;
-  const inner = m * 0.34;
-  const lift = m * 0.035;
+  const inner = m * 0.38;
+  const lift = m * 0.028;
   const width = Math.max(1, ((Math.PI * 2 * inner) / n) * 0.7);
   const lv = levels(y);
   return y.calendar.map((_, i) => {
@@ -251,4 +358,60 @@ export function line(n: number, box: Box): Target[] {
     radius: 0.5,
     tone: { ink: INK[1] } as Tone,
   }));
+}
+
+/** Tallest column, in grid pitches. */
+const DEPTH_RISE = 8;
+
+/**
+ * The year as columns on a tilted ground plane. Each day stands on its calendar cell
+ * and is as tall as √(count / max); the busiest day is lit. `max` lets two years share
+ * one height scale. The pitch is chosen so the default view fills the box.
+ */
+export function depthTargets(y: Year & { busiest_day?: Day | null }, box: Box, opts: { max?: number; view?: View } = {}): Target[] {
+  const view = opts.view ?? DEFAULT_VIEW;
+  const first = y.calendar[0]?.weekday ?? 0;
+  const weeks = Math.ceil((y.calendar.length + first) / 7);
+  const max = Math.max(1, opts.max ?? Math.max(...y.calendar.map((d) => d.count)));
+  // In a tall narrow box the weeks run along the depth axis so the year fills it.
+  const portrait = box.h > box.w * 1.15;
+  const across = portrait ? 7 : weeks;
+  const deep = portrait ? weeks : 7;
+  // Everything scales with the pitch, so measure the projected extent at pitch 1 and divide.
+  let x0 = Infinity;
+  let x1 = -Infinity;
+  let y0 = Infinity;
+  let y1 = -Infinity;
+  for (const gx of [-across / 2, across / 2]) {
+    for (const gy of [-deep / 2, deep / 2]) {
+      for (const gz of [0, DEPTH_RISE]) {
+        const [px, py] = project(view, gx, gy, gz);
+        x0 = Math.min(x0, px);
+        x1 = Math.max(x1, px);
+        y0 = Math.min(y0, py);
+        y1 = Math.max(y1, py);
+      }
+    }
+  }
+  const pitch = Math.max(1, Math.min(box.w / (x1 - x0), box.h / (y1 - y0), 30));
+  const cx = box.x + box.w / 2 - ((x0 + x1) / 2) * pitch;
+  const cy = box.y + box.h / 2 - ((y0 + y1) / 2) * pitch;
+  const busy = y.busiest_day?.date;
+  return y.calendar.map((d, i) => {
+    const idx = i + first;
+    const week = Math.floor(idx / 7);
+    const day = idx % 7;
+    const gx = ((portrait ? day : week) + 0.5 - across / 2) * pitch;
+    const gy = ((portrait ? week : day) + 0.5 - deep / 2) * pitch;
+    const tone: Tone = d.count === 0 ? { ghost: true } : d.date === busy ? { hl: true } : { ink: 1 };
+    const [px, py] = project(view, gx, gy, 0);
+    return {
+      x: cx + px,
+      y: cy + py,
+      w: pitch * 0.8,
+      h: pitch * 0.8,
+      tone,
+      depth: { gx, gy, s: pitch * 0.8, ht: Math.sqrt(d.count / max) * DEPTH_RISE * pitch, cx, cy },
+    };
+  });
 }

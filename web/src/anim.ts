@@ -23,6 +23,8 @@ export const MOTION = {
   /** Idle shimmer period, landing page and loader only. */
   shimmerMs: 4200,
   reducedFadeMs: 150,
+  /** No transition takes longer than the longest start delay plus the spring settling, about 1.1s. */
+  maxSpread: 600,
 } as const;
 
 /** A damped spring sampled into a CSS linear() easing, fitted to a unit duration. */
@@ -85,6 +87,7 @@ export function odometer(el: HTMLElement, value: number, delayMs = 0): void {
   if (reduced()) {
     el.append(Object.assign(document.createElement("span"), { textContent: text }));
     rise(el);
+    fitFigure(el);
     return;
   }
   el.classList.add("odo");
@@ -111,6 +114,14 @@ export function odometer(el: HTMLElement, value: number, delayMs = 0): void {
       { delay: delayMs + i * 60, duration: MOTION.odometerMs, easing: SOFT, fill: "both" },
     );
   });
+  fitFigure(el);
+}
+
+/** Shrinks a figure that is wider than its column, so six digits still fit a phone. */
+function fitFigure(el: HTMLElement) {
+  el.style.fontSize = "";
+  const over = el.scrollWidth / Math.max(1, el.clientWidth);
+  if (over > 1) el.style.fontSize = `${(parseFloat(getComputedStyle(el).fontSize) / over) * 0.98}px`;
 }
 
 /** Counts a small stat up to its value. Reduced motion shows the value. */
