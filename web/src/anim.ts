@@ -1,17 +1,38 @@
-// Small motion toolkit. Everything here is our own: WAAPI keyframes,
-// spring curves rendered to linear() easing, and rAF counters.
+// Motion tokens and small helpers. Every number the design record fixes lives
+// in MOTION, so a change to the feel of the site happens in one place.
 
 export const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-/** A damped spring sampled into a CSS linear() easing string. */
-export function spring(stiffness = 170, damping = 18, samples = 40): string {
-  const points: string[] = [];
+export const MOTION = {
+  /** Field spring, integrated per cell from its presented value. */
+  spring: { stiffness: 140, damping: 22 },
+  /** Wave: a cell starts after rank × spread, rank being 0..1 in day order. */
+  spread: { default: 520, hello: 900, languages: 700, persona: 1100 },
+  /** Cells cross-fade colour and tone alpha over this long once they start. */
+  colorMs: 330,
+  text: {
+    riseMs: 420,
+    rise: 10,
+    titleRise: 18,
+    ease: "cubic-bezier(.16,1,.3,1)",
+    staggerMs: 90,
+  },
+  odometerMs: 1400,
+  countUpMs: 1000,
+  exitMs: 200,
+  /** Idle shimmer period, landing page and loader only. */
+  shimmerMs: 4200,
+  reducedFadeMs: 150,
+} as const;
+
+/** A damped spring sampled into a CSS linear() easing, fitted to a unit duration. */
+export function spring(stiffness: number, damping: number, samples = 40): string {
   const omega = Math.sqrt(stiffness);
   const zeta = damping / (2 * omega);
-  // Settle time scaled so the curve fits a unit duration.
-  const T = 6 / (zeta * omega);
+  const settle = 6 / (zeta * omega);
+  const points: string[] = [];
   for (let i = 0; i <= samples; i++) {
-    const t = (i / samples) * T;
+    const t = (i / samples) * settle;
     let v: number;
     if (zeta < 1) {
       const wd = omega * Math.sqrt(1 - zeta * zeta);
@@ -24,127 +45,84 @@ export function spring(stiffness = 170, damping = 18, samples = 40): string {
   return `linear(${points.join(", ")})`;
 }
 
-export const EASE = {
-  out: "cubic-bezier(.16,1,.3,1)",
-  inOut: "cubic-bezier(.65,0,.35,1)",
-  pop: spring(220, 14),
-  soft: spring(120, 20),
-};
+const SOFT = spring(120, 20);
 
-export function animate(
-  el: Element,
-  frames: Keyframe[],
-  opts: KeyframeAnimationOptions = {},
-): Animation {
-  const o: KeyframeAnimationOptions = { duration: 700, easing: EASE.out, fill: "both", ...opts };
+/** Fades a text element in, rising `rise` px. Reduced motion: a short fade, no movement. */
+export function rise(el: Element, delayMs = 0, rise: number = MOTION.text.rise): Animation {
   if (reduced()) {
-    // Keep fades, drop movement.
-    const last = frames[frames.length - 1] ?? {};
-    const first = frames[0] ?? {};
-    return el.animate(
-      [{ opacity: first.opacity ?? 0 }, { opacity: last.opacity ?? 1 }],
-      { ...o, duration: Math.min(Number(o.duration) || 300, 300), delay: 0 },
-    );
+    return el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: MOTION.reducedFadeMs, fill: "both" });
   }
-  return el.animate(frames, o);
-}
-
-/** Splits text into spans so letters can move on their own. */
-export function splitLetters(el: HTMLElement): HTMLSpanElement[] {
-  const text = el.textContent ?? "";
-  el.textContent = "";
-  el.setAttribute("aria-label", text);
-  const spans: HTMLSpanElement[] = [];
-  for (const word of text.split(/(\s+)/)) {
-    if (/^\s+$/.test(word)) {
-      el.append(document.createTextNode(" "));
-      continue;
-    }
-    const w = document.createElement("span");
-    w.className = "word";
-    w.setAttribute("aria-hidden", "true");
-    for (const ch of word) {
-      const s = document.createElement("span");
-      s.className = "ch";
-      s.textContent = ch;
-      w.append(s);
-      spans.push(s);
-    }
-    el.append(w);
-  }
-  return spans;
-}
-
-/** Letters rise out of a mask with a stagger. */
-export function riseLetters(el: HTMLElement, delay = 0, stagger = 28): void {
-  const spans = splitLetters(el);
-  spans.forEach((s, i) =>
-    animate(
-      s,
-      [
-        { transform: "translateY(110%) rotate(8deg)", opacity: 0 },
-        { transform: "translateY(0) rotate(0)", opacity: 1 },
-      ],
-      { delay: delay + i * stagger, duration: 900, easing: EASE.pop },
-    ),
+  return el.animate(
+    [
+      { opacity: 0, transform: `translateY(${rise}px)` },
+      { opacity: 1, transform: "none" },
+    ],
+    { delay: delayMs, duration: MOTION.text.riseMs, easing: MOTION.text.ease, fill: "both" },
   );
 }
 
-/** Odometer: each digit is a rolling column of 0-9. */
-export function odometer(el: HTMLElement, value: number, delay = 0, duration = 1800): void {
+/** Rises a list of elements with the standard stagger; the first starts at `startMs`. */
+export function riseAll(els: Element[], startMs = 0, staggerMs: number = MOTION.text.staggerMs): void {
+  els.forEach((el, i) => rise(el, startMs + i * staggerMs));
+}
+
+/** Fades an element out in place, with no movement. Resolves when it is gone. */
+export function fadeOut(el: Element): Promise<void> {
+  const ms = reduced() ? MOTION.reducedFadeMs : MOTION.exitMs;
+  const a = el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms, fill: "forwards", easing: "linear" });
+  return a.finished.then(
+    () => undefined,
+    () => undefined,
+  );
+}
+
+/** Odometer: each digit is a rolling column of 0 to 9. Reduced motion shows the number. */
+export function odometer(el: HTMLElement, value: number, delayMs = 0): void {
   const text = value.toLocaleString("en-US");
   el.textContent = "";
   el.setAttribute("aria-label", text);
+  el.setAttribute("role", "text");
+  if (reduced()) {
+    el.append(Object.assign(document.createElement("span"), { textContent: text }));
+    rise(el);
+    return;
+  }
   el.classList.add("odo");
-  const digits = [...text];
-  digits.forEach((ch, i) => {
+  const chars = [...text];
+  chars.forEach((ch, i) => {
     if (!/\d/.test(ch)) {
-      const sep = document.createElement("span");
-      sep.className = "odo-sep";
-      sep.textContent = ch;
-      sep.setAttribute("aria-hidden", "true");
-      el.append(sep);
+      el.append(Object.assign(document.createElement("span"), { className: "odo-sep", textContent: ch }));
       return;
     }
-    const d = Number(ch);
+    const target = Number(ch);
+    // Higher places spin less: the last digit rolls two turns, the first only to its value.
+    const turns = Math.min(2, chars.length - i - 1);
+    const steps = 10 * turns + target;
     const cell = document.createElement("span");
     cell.className = "odo-cell";
     cell.setAttribute("aria-hidden", "true");
     const col = document.createElement("span");
     col.className = "odo-col";
-    // Two full spins plus the target, so higher places spin less.
-    const spins = Math.max(0, digits.length - i - 1);
-    const steps = 10 * Math.min(spins, 2) + d;
-    for (let n = 0; n <= steps; n++) {
-      const s = document.createElement("span");
-      s.textContent = String(n % 10);
-      col.append(s);
-    }
+    for (let n = 0; n <= steps; n++) col.append(Object.assign(document.createElement("span"), { textContent: String(n % 10) }));
     cell.append(col);
     el.append(cell);
-    animate(
-      col,
+    col.animate(
       [{ transform: "translateY(0)" }, { transform: `translateY(-${(steps / (steps + 1)) * 100}%)` }],
-      { delay: delay + i * 60, duration, easing: EASE.soft },
+      { delay: delayMs + i * 60, duration: MOTION.odometerMs, easing: SOFT, fill: "both" },
     );
   });
 }
 
-/** Plain count-up for small labels. */
-export function countUp(el: HTMLElement, to: number, delay = 0, duration = 1200, decimals = 0): void {
-  const fmt = (n: number) =>
-    n.toLocaleString("en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
-  if (reduced()) {
-    el.textContent = fmt(to);
-    return;
-  }
-  el.textContent = fmt(0);
-  const start = performance.now() + delay;
+/** Counts a small stat up to its value. Reduced motion shows the value. */
+export function countUp(el: HTMLElement, to: number, delayMs = 0, durationMs: number = MOTION.countUpMs): void {
+  const fmt = (n: number) => Math.round(n).toLocaleString("en-US");
+  el.textContent = fmt(reduced() ? to : 0);
+  if (reduced() || to === 0) return;
+  const start = performance.now() + delayMs;
   const tick = (now: number) => {
-    const t = Math.min(1, Math.max(0, (now - start) / duration));
-    const eased = 1 - Math.pow(1 - t, 4);
-    el.textContent = fmt(to * eased);
-    if (t < 1) requestAnimationFrame(tick);
+    const t = Math.min(1, Math.max(0, (now - start) / durationMs));
+    el.textContent = fmt(to * (1 - Math.pow(1 - t, 4)));
+    if (t < 1 && el.isConnected) requestAnimationFrame(tick);
   };
   requestAnimationFrame(tick);
 }
@@ -159,16 +137,6 @@ export function h<K extends keyof HTMLElementTagNameMap>(
   if (props.text !== undefined) el.textContent = props.text;
   for (const [k, v] of Object.entries(props.attrs ?? {})) el.setAttribute(k, v);
   el.append(...children);
-  return el;
-}
-
-export const SVG_NS = "http://www.w3.org/2000/svg";
-export function svg<K extends keyof SVGElementTagNameMap>(
-  tag: K,
-  attrs: Record<string, string | number> = {},
-): SVGElementTagNameMap[K] {
-  const el = document.createElementNS(SVG_NS, tag);
-  for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v));
   return el;
 }
 

@@ -38,7 +38,32 @@ export interface Recap {
   persona: { id: string; title: string; line: string };
 }
 
-export class RecapError extends Error {}
+export type ErrorKind = "not-found" | "rate-limited" | "no-token" | "invalid" | "network" | "other";
+
+/** What the person sees for each failure. The server's own wording is only a fallback. */
+export const ERROR_COPY: Record<Exclude<ErrorKind, "other">, string> = {
+  "not-found": "We couldn't find that GitHub user.",
+  "rate-limited": "GitHub is asking us to slow down. Try again in a few minutes.",
+  "no-token": "This server can't reach GitHub right now. Try the sample.",
+  invalid: "Use a GitHub username: letters, numbers and single hyphens.",
+  network: "We couldn't reach the server. Check your connection.",
+};
+
+export class RecapError extends Error {
+  constructor(
+    readonly kind: ErrorKind,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+const KIND_BY_STATUS: Record<number, ErrorKind> = {
+  400: "invalid",
+  404: "not-found",
+  429: "rate-limited",
+  503: "no-token",
+};
 
 export async function loadRecap(login: string | null, year: number | null, signal?: AbortSignal): Promise<Recap> {
   const params = year ? `?year=${year}` : "";
@@ -48,10 +73,13 @@ export async function loadRecap(login: string | null, year: number | null, signa
     res = await fetch(url, { signal });
   } catch (e) {
     if ((e as Error).name === "AbortError") throw e;
-    throw new RecapError("We couldn't reach the server. Check your connection.");
+    throw new RecapError("network", ERROR_COPY.network);
   }
   const body = await res.json().catch(() => null);
-  if (!res.ok) throw new RecapError(body?.error ?? "Something went wrong. Try again.");
+  if (!res.ok) {
+    const kind = KIND_BY_STATUS[res.status] ?? "other";
+    throw new RecapError(kind, kind === "other" ? (body?.error ?? "Something went wrong. Try again.") : ERROR_COPY[kind]);
+  }
   return body as Recap;
 }
 
