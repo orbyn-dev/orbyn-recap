@@ -3,6 +3,19 @@
   "framework": null,
   "buildCommand": "cd web && npm ci && npm run build",
   "outputDirectory": "web/dist",
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "orbyn-recap.vercel.app"
+        }
+      ],
+      "destination": "https://githubrecap.orbyn.dev/:path*",
+      "permanent": true
+    }
+  ],
   "rewrites": [
     {
       "source": "/robots.txt",
