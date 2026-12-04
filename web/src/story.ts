@@ -6,6 +6,7 @@ import { ambient } from "./ambient";
 import { dwellFor, fadeOut, fitHeadline, h, reduced } from "./anim";
 import type { Field } from "./field";
 import { icon } from "./icons";
+import { markEl, wireMark } from "./mark";
 import { themeButton } from "./theme";
 import { sceneFactories, type Scene } from "./scenes";
 import { summaryScene } from "./summary";
@@ -53,8 +54,10 @@ export function playScenes(root: HTMLElement, { field, labels, onExit, scenes }:
   const pauseBtn = h("button", { class: "icon-btn", attrs: { type: "button", "aria-label": "Pause" } });
   const closeBtn = h("button", { class: "icon-btn", attrs: { type: "button", "aria-label": "Close story" } });
   closeBtn.append(icon("close"));
-  // The wordmark is a home link that leaves the story, the same as close.
-  const homeLink = h("a", { class: "story-home", text: "Orbyn Recap", attrs: { href: "/", "aria-label": "Orbyn Recap home" } });
+  // The mark and wordmark are a home link that leaves the story, the same as close.
+  const logo = markEl(20);
+  const homeLink = h("a", { class: "story-home", attrs: { href: "/", "aria-label": "Orbyn Recap home" } }, logo, h("span", { text: "Orbyn Recap" }));
+  wireMark(homeLink, logo);
   const top = h("div", { class: "story-top" }, bar, h("div", { class: "story-bar" }, homeLink, h("span", { class: "story-tools" }, themeButton(), pauseBtn, closeBtn)));
   const story = h("div", { class: "story" }, top, stage);
   root.replaceChildren(story);

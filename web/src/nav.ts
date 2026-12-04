@@ -1,9 +1,10 @@
-// The site's one nav bar: a floating pill with the wordmark, Compare, GitHub and the theme button.
+// The site's one nav bar: a floating pill with the Recap mark and wordmark, Compare, GitHub and the theme button.
 // Every page except the running story builds its header here. Rules: docs/design.md, "Nav bar".
 
 import { MOTION, h, reduced } from "./anim";
 import { icon } from "./icons";
 import { LOGOS } from "./poster/logos";
+import { markEl, wireMark } from "./mark";
 import { themeButton } from "./theme";
 
 export const REPO_URL = "https://github.com/orbyn-dev/orbyn-recap";
@@ -29,7 +30,9 @@ export function siteNav(current?: NavPage): HTMLElement {
     if (current === page) a.setAttribute("aria-current", "page");
     return a;
   };
-  const home = h("a", { class: "nav-home", attrs: { href: "/", "aria-label": "Orbyn Recap home" } }, h("span", { class: "wordmark", text: "Orbyn Recap" }));
+  const logo = markEl(24);
+  const home = h("a", { class: "nav-home", attrs: { href: "/", "aria-label": "Orbyn Recap home" } }, logo, h("span", { class: "wordmark", text: "Orbyn Recap" }));
+  wireMark(home, logo);
   const gh = h("a", { class: "icon-btn nav-gh", attrs: { href: REPO_URL, target: "_blank", rel: "noopener", "aria-label": "Orbyn Recap on GitHub", title: "GitHub" } }, githubIcon());
 
   const menu = h("button", { class: "icon-btn nav-menu", attrs: { type: "button", "aria-label": "Menu", "aria-expanded": "false", "aria-haspopup": "true" } }, icon("menu"));

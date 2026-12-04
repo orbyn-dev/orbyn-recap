@@ -269,7 +269,24 @@ export class Field {
       hi = Math.max(hi, t.x);
     }
     if (hi > lo) this.shimmerX = [lo, hi];
+    this.announce();
     this.kick();
+  }
+
+  /** The box the cells are heading for, or null when there are none. The ambient grid keeps out of it. */
+  private announce() {
+    let l = Infinity;
+    let t = Infinity;
+    let r = -Infinity;
+    let b = -Infinity;
+    for (const c of this.cells) {
+      if (c.goal.a <= 0 || c.goal.w <= 0 || c.goal.h <= 0) continue;
+      l = Math.min(l, c.goal.x - c.goal.w / 2);
+      r = Math.max(r, c.goal.x + c.goal.w / 2);
+      t = Math.min(t, c.goal.y - c.goal.h / 2);
+      b = Math.max(b, c.goal.y + c.goal.h / 2);
+    }
+    document.dispatchEvent(new CustomEvent("recap:field", { detail: { field: this, box: r > l ? { left: l, top: t, right: r, bottom: b } : null } }));
   }
 
   private snapCell(c: Cell) {

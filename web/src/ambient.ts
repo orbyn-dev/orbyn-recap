@@ -11,6 +11,8 @@ import type { Year } from "./layouts";
 import { levels as levelsOf } from "./layouts";
 import { reduced } from "./anim";
 
+type Box = { left: number; top: number; right: number; bottom: number };
+
 /** Pages tell the ambient field what is on show through these events, so no page imports it. */
 export const AMBIENT_EVENTS = {
   /** detail: Year[]; the calendars the wave takes its levels from (one, or both people). */
@@ -19,6 +21,8 @@ export const AMBIENT_EVENTS = {
   loading: "recap:loading",
   /** detail: { x, y }; a scene changed, the ring starts at this point. */
   scene: "recap:scene",
+  /** detail: { field, box }; a field gave its cells new targets, and box is where they are going. */
+  field: "recap:field",
 } as const;
 
 const WAVE_EVERY_MS = 9000;
@@ -97,6 +101,10 @@ export function startAmbient(): Ambient {
   let peak: number = ALPHA.light.peak;
   let sprites: { ink: HTMLCanvasElement; hl: HTMLCanvasElement } | null = null;
   let quiet = new Uint8Array(0);
+  /** Cells inside the box of a field's own cells or within one pitch of it: the field draws there, so the grid is not. */
+  let hole = new Uint8Array(0);
+  /** Where each field's cells are going. The field draws its own cells there, so the grid keeps one pitch away from them. */
+  const fieldBoxes = new Map<object, Box | null>();
   let sources: Source[] = [];
   let years: Year[] = [];
   const waves: Wave[] = [];
@@ -141,14 +149,21 @@ export function startAmbient(): Ambient {
     const boxes = [...document.querySelectorAll<HTMLElement>(QUIET)]
       .map((e) => e.getBoundingClientRect())
       .filter((r) => r.width > 0 && r.height > 0);
-    quiet = new Uint8Array(cols * rows);
+    const slots = [...fieldBoxes.values()].filter((b): b is Box => b !== null);
+    const nextQuiet = new Uint8Array(cols * rows);
+    const nextHole = new Uint8Array(cols * rows);
     for (let c = 0; c < cols; c++) {
       const x = c * pitch + size / 2;
       for (let r = 0; r < rows; r++) {
         const y = r * pitch + size / 2;
-        if (boxes.some((b) => x >= b.left - CLEAR_PAD && x <= b.right + CLEAR_PAD && y >= b.top - CLEAR_PAD && y <= b.bottom + CLEAR_PAD)) quiet[c * rows + r] = 1;
+        if (boxes.some((b) => x >= b.left - CLEAR_PAD && x <= b.right + CLEAR_PAD && y >= b.top - CLEAR_PAD && y <= b.bottom + CLEAR_PAD)) nextQuiet[c * rows + r] = 1;
+        if (slots.some((b) => x >= b.left - pitch && x <= b.right + pitch && y >= b.top - pitch && y <= b.bottom + pitch)) nextHole[c * rows + r] = 1;
       }
     }
+    const changed = nextQuiet.length !== quiet.length || nextQuiet.some((v, i) => v !== quiet[i]) || nextHole.some((v, i) => v !== hole[i]);
+    quiet = nextQuiet;
+    hole = nextHole;
+    return changed;
   };
 
   /** Marks a 3x3 block of cells around (c, r). */
@@ -244,6 +259,7 @@ export function startAmbient(): Ambient {
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     for (let c = 0; c < cols; c++) {
       for (let r = 0; r < rows; r++) {
+        if (hole[c * rows + r]) continue;
         g.globalAlpha = ghost;
         g.drawImage(sprites.ink, c * pitch, r * pitch, size, size);
       }
@@ -252,7 +268,7 @@ export function startAmbient(): Ambient {
 
   const dot = (i: number, a: number, useHl: boolean) => {
     if (!sprites) return;
-    if (quiet[i] === 1) return; // under content the grid stays at rest: waves, the flash and the lift skip it
+    if (quiet[i] === 1 || hole[i] === 1) return; // under content the grid stays at rest: waves, the flash and the lift skip it
     // Squares barely above the still grid's own alpha would not show; leave them out.
     if (a <= ghost * 1.15) return;
     ctx.globalAlpha = a;
@@ -358,19 +374,29 @@ export function startAmbient(): Ambient {
   };
 
   // ---- Wiring ----
+  document.addEventListener(AMBIENT_EVENTS.field, (e) => {
+    const d = (e as CustomEvent<{ field: object; box: Box | null }>).detail;
+    fieldBoxes.set(d.field, d.box);
+    remeasure();
+  });
   // The clear boxes follow the layout: re-measured when the page scrolls or its content changes.
   let remeasureTimer = 0;
   const remeasure = () => {
     cancelAnimationFrame(remeasureTimer);
     remeasureTimer = requestAnimationFrame(() => {
-      measureQuiet();
+      if (!measureQuiet() && still) return;
       drawStill();
       paint(performance.now());
     });
   };
   window.addEventListener("scroll", remeasure, { capture: true, passive: true });
   const app = document.getElementById("app");
-  if (app) new MutationObserver(() => window.setTimeout(remeasure, 150)).observe(app, { childList: true });
+  // A scene's slot appears deeper than #app's own children, so the whole page is watched and the measure is debounced.
+  let mutTimer = 0;
+  if (app) new MutationObserver(() => {
+    clearTimeout(mutTimer);
+    mutTimer = window.setTimeout(remeasure, 120);
+  }).observe(app, { childList: true, subtree: true });
   window.addEventListener("resize", () => {
     resize();
   });

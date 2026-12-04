@@ -106,7 +106,9 @@ button { cursor: pointer; }
 .nav.is-tight { height: 48px; }
 /* The card token is translucent in Dark and Dim: it is laid over the page colour so the bar stays opaque. */
 .nav::before, .nav-pop::before { content: ""; position: absolute; inset: -1px; z-index: -1; border-radius: inherit; background: var(--th-card-bg); pointer-events: none; }
-.nav-home { display: inline-flex; align-items: center; height: 40px; padding: 0 14px; border-radius: 999px; color: var(--th-text-title); text-decoration: none; transition: background-color 150ms; }
+.mark-logo { display: inline-flex; flex: none; }
+.mark-logo svg { display: block; }
+.nav-home { display: inline-flex; align-items: center; gap: 10px; height: 40px; padding: 0 14px 0 10px; border-radius: 999px; color: var(--th-text-title); text-decoration: none; transition: background-color 150ms; }
 .nav-home:hover { background: var(--th-on-06); }
 .wordmark { font-weight: 500; font-size: 15px; letter-spacing: -0.01em; color: var(--th-text-title); }
 .nav-right { display: flex; align-items: center; gap: 4px; }
@@ -191,7 +193,7 @@ html.doc-scroll .studio-panel { overflow: visible; min-height: auto; }
 .seg i { background: var(--th-text-title); transform: scaleX(0); transform-origin: left; }
 .story-bar { display: flex; align-items: center; justify-content: space-between; gap: 4px; margin-top: 2px; }
 .story-tools { display: inline-flex; gap: 4px; }
-.story-home { display: inline-flex; align-items: center; height: 36px; padding: 0 12px 0 0; border-radius: 999px; color: var(--th-text-title); font-weight: 500; font-size: 14px; letter-spacing: -0.01em; text-decoration: none; }
+.story-home { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px 0 0; border-radius: 999px; color: var(--th-text-title); font-weight: 500; font-size: 14px; letter-spacing: -0.01em; text-decoration: none; }
 .stage { position: relative; display: grid; flex: 1; min-height: 0; grid-template-columns: minmax(0, var(--stage)); justify-content: center; touch-action: manipulation; user-select: none; }
 
 /* Scenes: eyebrow, one statement, the field, one caption. Nothing scrolls, nothing has a box. */
