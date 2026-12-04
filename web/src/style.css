@@ -105,30 +105,14 @@ button { cursor: pointer; }
 }
 .nav.is-tight { height: 48px; }
 /* The card token is translucent in Dark and Dim: it is laid over the page colour so the bar stays opaque. */
-.nav::before, .nav-pop::before { content: ""; position: absolute; inset: -1px; z-index: -1; border-radius: inherit; background: var(--th-card-bg); pointer-events: none; }
+.nav::before { content: ""; position: absolute; inset: -1px; z-index: -1; border-radius: inherit; background: var(--th-card-bg); pointer-events: none; }
 .mark-logo { display: inline-flex; flex: none; }
 .mark-logo svg { display: block; }
 .nav-home { display: inline-flex; align-items: center; gap: 10px; height: 40px; padding: 0 14px 0 10px; border-radius: 999px; color: var(--th-text-title); text-decoration: none; transition: background-color 150ms; }
 .nav-home:hover { background: var(--th-on-06); }
 .wordmark { font-weight: 500; font-size: 15px; letter-spacing: -0.01em; color: var(--th-text-title); }
 .nav-right { display: flex; align-items: center; gap: 4px; }
-.nav-link { display: inline-flex; align-items: center; height: 36px; padding: 0 12px; border-radius: 999px; color: var(--th-text-body); font-size: 14px; text-decoration: none; transition: color 150ms, background-color 150ms; }
-.nav-link:hover { background: var(--th-on-06); color: var(--th-text-heading); }
-.nav-link[aria-current="page"], .nav-item[aria-current="page"] { color: var(--th-text-title); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; }
 .nav-gh { border-radius: 999px; }
-.nav-menu-wrap { position: relative; display: none; }
-.nav-menu { border-radius: 999px; }
-.nav-pop {
-  position: absolute; top: calc(100% + 8px); right: 0; z-index: 4; display: flex; flex-direction: column; min-width: 176px; padding: 8px;
-  isolation: isolate; background-color: var(--th-bg-page); border: 1px solid var(--th-bd-default); border-radius: 16px;
-}
-.nav-pop[hidden] { display: none; }
-.nav-item { display: flex; align-items: center; height: 40px; padding: 0 12px; border-radius: 8px; color: var(--th-text-body); text-decoration: none; }
-.nav-item:hover { background: var(--th-on-06); color: var(--th-text-heading); }
-@media (max-width: 639px) {
-  .nav-link, .nav-gh { display: none; }
-  .nav-menu-wrap { display: block; }
-}
 @media (prefers-reduced-motion: reduce) { .nav { transition: none; } }
 .foot {
   display: flex; flex: none; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px;

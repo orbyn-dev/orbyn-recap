@@ -352,11 +352,9 @@ Every page except the running story has one floating nav bar.
   - The ambient field stays clear around it.
 - **Left:** the Recap mark at 24px, then the wordmark "Orbyn Recap" (Geist 500, 15px). Together they are one link to `/` with `aria-label="Orbyn Recap home"`. Hover shows `--th-on-6` behind the link at radius 999, and focus is the standard ring.
 - **Right, in order:**
-  - A text link "Compare" (opens the landing page in compare mode with the first name focused), in `--th-text-body` at 14px.
   - A GitHub icon link to `https://github.com/orbyn-dev/orbyn-recap`.
   - The theme button.
-  - The current page's link is `--th-text-title` with a 2px underline offset 6px.
-- **Phones (under 640px):** the wordmark stays, and Compare and GitHub fold into a 36px icon button with a menu: a small opaque popover with radius 16, holding the Compare and GitHub links, closed with Escape or a tap outside. The theme button stays.
+- **Phones:** the same bar: the wordmark, then GitHub and the theme button. No menu.
 - **Story:** the bar is replaced by the story chrome. The chrome's left side gets the Recap mark at 20px and the wordmark "Orbyn Recap" (Geist 500, 14px) as a home link, which exits the story (same as close).
 - **Card and summary pages:** the bar sits above the studio. The studio panel scrolls under it, with no overlap: content starts below the bar plus 16px.
 - **Motion:** the bar fades in with the first text, over 330ms. On scroll down past 80px, the pill tightens to 48px over 200ms. Under reduced motion it doesn't tighten.
