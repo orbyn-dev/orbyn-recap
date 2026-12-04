@@ -1,6 +1,6 @@
 // The field: one cell per day of the year, drawn on a single canvas.
 // Every scene gives the cells new targets and they travel there on springs,
-// so the same days become the calendar, the bars, the waffle and the ring.
+// so the same days become the calendar, the bars, the waffle and the sorted year.
 // The canvas only draws while something moves.
 
 import { MOTION, reduced } from "./anim";

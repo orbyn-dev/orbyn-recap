@@ -11,6 +11,30 @@ import { summaryScene } from "./summary";
 const HOLD_MS = 220;
 
 export function playStory(root: HTMLElement, recap: Recap, field: Field, onExit: () => void): () => void {
+  const labels = ["Hello", "Total", "In depth", "By weekday", "By month", "Longest streak", "Languages", "With others", "Repositories", "Persona", "Summary"];
+  const player = playScenes(root, {
+    field,
+    labels,
+    onExit,
+    scenes: (go) => [
+      ...sceneFactories(recap, field),
+      () => summaryScene(recap, { replay: { label: "Watch again", run: () => go(0, true) }, restart: onExit }),
+    ],
+  });
+  return player.stop;
+}
+
+export interface PlayOptions {
+  field: Field;
+  /** Accessible names of the progress segments, one per scene. */
+  labels: string[];
+  onExit: () => void;
+  /** The scene factories; `go` lets a scene send the player to another scene. */
+  scenes: (go: (index: number, force?: boolean) => void) => (() => Scene)[];
+}
+
+/** The player for any list of scenes on any field: the story and the comparison both use it. */
+export function playScenes(root: HTMLElement, { field, labels, onExit, scenes }: PlayOptions): { stop(): void; refresh(): void } {
   let current: Scene | null = null;
   let index = -1;
   let startedAt = 0;
@@ -28,11 +52,7 @@ export function playStory(root: HTMLElement, recap: Recap, field: Field, onExit:
   const story = h("div", { class: "story" }, top, stage);
   root.replaceChildren(story);
 
-  const factories: (() => Scene)[] = [
-    ...sceneFactories(recap, field),
-    () => summaryScene(recap, { replay: { label: "Watch again", run: () => go(0, true) }, restart: onExit }),
-  ];
-  const labels = ["Hello", "Total", "In depth", "By weekday", "By month", "Longest streak", "Languages", "With others", "Repositories", "Persona", "Summary"];
+  const factories = scenes((i, force) => go(i, force));
   bar.replaceChildren(
     ...factories.map((_, i) => {
       const seg = h("button", { class: "seg", attrs: { type: "button", "aria-label": `Scene ${i + 1}: ${labels[i] ?? ""}` } }, h("i"));
@@ -57,7 +77,7 @@ export function playStory(root: HTMLElement, recap: Recap, field: Field, onExit:
 
   const retarget = (spread?: number) => {
     if (!current || disposed) return;
-    field.to(current.targets(), { spread: spread ?? current.spread });
+    field.to(current.targets(), { spread: spread ?? current.spread, rank: current.rank });
     current.place?.();
   };
 
@@ -159,12 +179,15 @@ export function playStory(root: HTMLElement, recap: Recap, field: Field, onExit:
   go(0);
   raf = requestAnimationFrame(tick);
 
-  return () => {
-    disposed = true;
-    cancelAnimationFrame(raf);
-    clearTimeout(holdTimer);
-    watch.disconnect();
-    window.removeEventListener("keydown", onKey);
-    document.removeEventListener("visibilitychange", onHide);
+  return {
+    refresh: () => retarget(0),
+    stop() {
+      disposed = true;
+      cancelAnimationFrame(raf);
+      clearTimeout(holdTimer);
+      watch.disconnect();
+      window.removeEventListener("keydown", onKey);
+      document.removeEventListener("visibilitychange", onHide);
+    },
   };
 }

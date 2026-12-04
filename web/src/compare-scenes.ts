@@ -3,7 +3,7 @@
 // Person A is ink and person B is the highlight in every scene; each name sits next to its colour.
 
 import type { Recap } from "./api";
-import { MOTION, WEEKDAYS, MONTHS, countUp, prettyDate, h, odometer, rise, riseAll } from "./anim";
+import { MOTION, WEEKDAYS, MONTHS, prettyDate, h, odometer, rise, riseAll } from "./anim";
 import { DEFAULT_VIEW, type Field, type Target } from "./field";
 import { argmax, boxOf } from "./layouts";
 import { mark, marksLayer, slot, type Scene } from "./scenes";
@@ -20,14 +20,12 @@ import {
   type Person,
   type ScoreRow,
 } from "./compare-data";
-import { SLOTS, calendars, columns, monthGridPair, pairedWeekdays, scoreBars, waffles } from "./compare-layouts";
+import { SLOTS, calendars, columns, monthGridPair, pairedWeekdays, scoreBars, scoreEnds, waffles } from "./compare-layouts";
 import { renderComparePoster } from "./compare-poster";
 import { themeSwitch } from "./theme";
 
 /** What the player needs beyond a story scene. */
 export interface CompareScene extends Scene {
-  /** Wave order of each cell; defaults to day order within each person's year. */
-  rank?: (i: number) => number;
 }
 
 export interface FinalActions {
@@ -60,7 +58,6 @@ function moreLine(p: Pair, row: ScoreRow, noun: string): HTMLElement {
 }
 
 function faceoff(p: Pair): CompareScene {
-  const e = eyebrow("Orbyn Recap");
   const names = h(
     "h1",
     { class: "headline cmp-names" },
@@ -85,7 +82,7 @@ function faceoff(p: Pair): CompareScene {
     label: "Face-off",
     duration: 5600,
     spread: MOTION.spread.hello,
-    el: section("faceoff", "Face-off", e, names, l, sets, c, marks),
+    el: section("faceoff", "Face-off", names, l, sets, c, marks),
     rank: dayRank,
     targets: () => monthGridPair(p, lv, boxOf(sa), boxOf(sb)).targets,
     place() {
@@ -94,10 +91,9 @@ function faceoff(p: Pair): CompareScene {
       for (const blocks of [g.a, g.b]) blocks.forEach((b, m) => mark(marks, MONTHS[m]!, b.x, b.y + 2, { anchor: "l" }));
     },
     play() {
-      rise(e, 0);
-      rise(names, 90, MOTION.text.titleRise);
-      riseAll([l, c], 200);
-      rise(sets, 200, 0); // the slots inside must not move, or the cells would land 10px off
+      rise(names, 0, MOTION.text.titleRise);
+      riseAll([l, c], 110);
+      rise(sets, 110, 0); // the slots inside must not move, or the cells would land 10px off
     },
   };
 }
@@ -292,41 +288,36 @@ function scoreboard(p: Pair): CompareScene {
   const head = headline("The year in six numbers.");
   const list = h("ol", { class: "score" });
   const bars: { a: HTMLElement; b: HTMLElement }[] = [];
-  const nums: [HTMLElement, number][] = [];
   for (const row of rows) {
     const barA = h("div", { class: "row-bar", attrs: { "aria-hidden": "true" } });
     const barB = h("div", { class: "row-bar", attrs: { "aria-hidden": "true" } });
     bars.push({ a: barA, b: barB });
-    const va = h("span", { class: "score-val mono is-a" });
-    const vb = h("span", { class: "score-val mono is-b" });
-    nums.push([va, row.a], [vb, row.b]);
     const who = leader(row);
     const more = who ? h("span", { class: "caption" }, "More: ", tag(who, who === "a" ? p.a : p.b)) : h("span", { class: "caption", text: "Level" });
-    list.append(
-      h(
-        "li",
-        { class: "score-row" },
-        h("div", { class: "score-head" }, h("span", { class: "score-label", text: row.label }), more),
-        h("div", { class: "score-line" }, va, barA, barB, vb),
-      ),
-    );
+    const said = h("span", { class: "sr-only", text: `${handle(p.a)} ${fmt(row.a)}, ${handle(p.b)} ${fmt(row.b)}` });
+    list.append(h("li", { class: "score-row" }, h("div", { class: "score-head" }, h("span", { class: "score-label", text: row.label }), more), h("div", { class: "score-line" }, barA, barB), said));
   }
+  const marks = marksLayer();
+  const boxes = () => bars.map((b) => ({ a: boxOf(b.a), b: boxOf(b.b) }));
   return {
     id: "scorecard",
     label: "Scorecard",
     duration: 6200,
     spread: MOTION.spread.default,
-    el: section("scorecard", "Scorecard", e, head, list),
+    el: section("scorecard", "Scorecard", e, head, list, marks),
     rank: dayRank,
-    targets: () =>
-      scoreBars(
-        bars.map((b) => ({ a: boxOf(b.a), b: boxOf(b.b) })),
-        rows,
-      ),
+    targets: () => scoreBars(boxes(), rows),
+    // Each number sits at the end of its own run of cells.
+    place() {
+      marks.replaceChildren();
+      scoreEnds(boxes(), rows).forEach((end, i) => {
+        mark(marks, fmt(rows[i]!.a), end.a.x - 8, end.a.y - 8, { anchor: "r", cls: "strong" });
+        mark(marks, fmt(rows[i]!.b), end.b.x + 8, end.b.y - 8, { anchor: "l", cls: "strong" });
+      });
+    },
     play() {
       riseAll([e, head], 0);
       [...list.children].forEach((row, i) => rise(row, 140 + i * 70, 0));
-      nums.forEach(([el, v], i) => countUp(el, v, 200 + Math.floor(i / 2) * 70));
     },
   };
 }

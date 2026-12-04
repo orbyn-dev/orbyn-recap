@@ -165,7 +165,15 @@ export interface BarRow {
   b: Box; // B's bar slot; the bar grows to the right from its left edge
 }
 
-/** Scorecard bars from day cells. Each row's larger side fills its slot; the other is in proportion. */
+/** How many cells a row's bar holds on one side, and their pitch. The larger side fills the slot. */
+function runOf(box: Box, value: number, top: number, rows: number): { run: number; pitch: number; size: number } {
+  const size = Math.max(2, Math.min(box.h * 0.7, 14));
+  const pitch = size * 1.28;
+  const cap = Math.max(1, Math.min(Math.floor(box.w / pitch), Math.floor(SLOTS / rows)));
+  return { run: value <= 0 ? 0 : Math.max(1, Math.round((value / top) * cap)), pitch, size };
+}
+
+/** Scorecard bars from day cells: A grows left from the centre, B grows right. */
 export function scoreBars(rows: BarRow[], values: Pick<ScoreRow, "a" | "b">[]): Target[] {
   const out = { a: [] as Target[], b: [] as Target[] };
   rows.forEach((row, ri) => {
@@ -174,11 +182,7 @@ export function scoreBars(rows: BarRow[], values: Pick<ScoreRow, "a" | "b">[]): 
     const top = Math.max(v.a, v.b, 1);
     for (const who of ["a", "b"] as const) {
       const box = row[who];
-      const size = Math.max(2, Math.min(box.h * 0.7, 14));
-      const pitch = size * 1.28;
-      const cap = Math.max(1, Math.min(Math.floor(box.w / pitch), Math.floor(SLOTS / rows.length)));
-      const value = v[who];
-      const run = value <= 0 ? 0 : Math.max(1, Math.round((value / top) * cap));
+      const { run, pitch, size } = runOf(box, v[who], top, rows.length);
       for (let j = 0; j < run; j++) {
         const x = who === "a" ? box.x + box.w - pitch * (j + 0.5) : box.x + pitch * (j + 0.5);
         out[who].push({ x, y: box.y + box.h / 2, w: size, h: size, ...inkAt(who, 1) });
@@ -186,6 +190,20 @@ export function scoreBars(rows: BarRow[], values: Pick<ScoreRow, "a" | "b">[]): 
     }
   });
   return pair(out.a, out.b);
+}
+
+/** Where each person's run of cells ends, for the number that sits there. */
+export function scoreEnds(rows: BarRow[], values: Pick<ScoreRow, "a" | "b">[]): { a: { x: number; y: number }; b: { x: number; y: number } }[] {
+  return rows.map((row, ri) => {
+    const v = values[ri] ?? { a: 0, b: 0 };
+    const top = Math.max(v.a, v.b, 1);
+    const ra = runOf(row.a, v.a, top, rows.length);
+    const rb = runOf(row.b, v.b, top, rows.length);
+    return {
+      a: { x: row.a.x + row.a.w - ra.run * ra.pitch, y: row.a.y + row.a.h / 2 },
+      b: { x: row.b.x + rb.run * rb.pitch, y: row.b.y + row.b.h / 2 },
+    };
+  });
 }
 
 /** Two rows of small squares for the loader: A over B. */

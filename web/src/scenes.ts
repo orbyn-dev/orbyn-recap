@@ -17,6 +17,8 @@ export interface Scene {
   duration: number;
   /** Wave spread for the cells, in ms. */
   spread: number;
+  /** Wave order of each cell, 0 to 1; defaults to day order. */
+  rank?: (i: number) => number;
   el: HTMLElement;
   /** Where each day goes, from the slots' current rectangles. */
   targets(): Target[];
