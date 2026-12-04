@@ -82,6 +82,33 @@ async fn graphql(
         return Json(json!({ "data": { "user": null } })).into_response();
     }
     if is_recap {
+        let login = body["variables"]["login"].as_str().unwrap_or_default();
+        let (total, days) = match login {
+            "rhythm" => (
+                53,
+                json!([
+                    { "date": "2024-01-01", "contributionCount": 50, "weekday": 1 },
+                    { "date": "2024-01-02", "contributionCount": 1, "weekday": 2 },
+                    { "date": "2024-01-03", "contributionCount": 0, "weekday": 3 },
+                    { "date": "2024-01-09", "contributionCount": 1, "weekday": 2 },
+                    { "date": "2024-02-05", "contributionCount": 1, "weekday": 1 },
+                    { "date": "2024-02-06", "contributionCount": 1, "weekday": 2 },
+                    { "date": "2024-03-03", "contributionCount": 0, "weekday": 0 }
+                ]),
+            ),
+            "quiet" => (
+                0,
+                json!([{ "date": "2024-01-01", "contributionCount": 0, "weekday": 1 }]),
+            ),
+            _ => (
+                5,
+                json!([
+                    { "date": "2024-01-01", "contributionCount": 2, "weekday": 1 },
+                    { "date": "2024-01-02", "contributionCount": 3, "weekday": 2 },
+                    { "date": "2024-01-03", "contributionCount": 0, "weekday": 3 }
+                ]),
+            ),
+        };
         Json(json!({ "data": { "user": {
             "login": "octocat",
             "name": "The Octocat",
@@ -95,12 +122,8 @@ async fn graphql(
                 "restrictedContributionsCount": 0,
                 "totalRepositoriesWithContributedCommits": 1,
                 "contributionCalendar": {
-                    "totalContributions": 5,
-                    "weeks": [{ "contributionDays": [
-                        { "date": "2024-01-01", "contributionCount": 2, "weekday": 1 },
-                        { "date": "2024-01-02", "contributionCount": 3, "weekday": 2 },
-                        { "date": "2024-01-03", "contributionCount": 0, "weekday": 3 }
-                    ] }]
+                    "totalContributions": total,
+                    "weeks": [{ "contributionDays": days }]
                 },
                 "commitContributionsByRepository": [{
                     "contributions": { "totalCount": 4 },
@@ -414,4 +437,82 @@ async fn a_missing_user_is_not_answered_from_the_cache() {
     assert_eq!(h.get(&path).await.status(), 200);
     h.fake.vanished.store(true, SeqCst);
     assert_eq!(h.get(&path).await.status(), 404);
+}
+
+#[tokio::test]
+async fn a_copy_older_than_the_stale_limit_is_not_served() {
+    let h = Harness::start(Duration::ZERO, |c| {
+        c.cache_ttl = Duration::ZERO;
+        c.stale_max = Duration::ZERO;
+    })
+    .await;
+    let path = format!("/api/recap/octocat?year={YEAR}");
+    assert_eq!(h.get(&path).await.status(), 200);
+    h.fake.fail_with.store(500, SeqCst);
+    assert_eq!(
+        h.get(&path).await.status(),
+        502,
+        "the old copy must not cover an outage"
+    );
+}
+
+fn sum(v: &Value) -> u64 {
+    v.as_array()
+        .unwrap()
+        .iter()
+        .map(|n| n.as_u64().unwrap())
+        .sum()
+}
+
+#[tokio::test]
+async fn active_days_are_counted_apart_from_contributions() {
+    let h = Harness::plain().await;
+    let body: Value = h
+        .get(&format!("/api/recap/rhythm?year={YEAR}"))
+        .await
+        .json()
+        .await
+        .unwrap();
+    // Monday has the most contributions, Tuesday the most active days.
+    assert_eq!(body["weekdays"], json!([0, 51, 3, 0, 0, 0, 0]));
+    assert_eq!(body["weekday_active_days"], json!([0, 2, 3, 0, 0, 0, 0]));
+    assert_eq!(body["months"], json!([52, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]));
+    assert_eq!(
+        body["month_active_days"],
+        json!([3, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
+    );
+}
+
+#[tokio::test]
+async fn a_quiet_year_has_no_active_days() {
+    let h = Harness::plain().await;
+    let body: Value = h
+        .get(&format!("/api/recap/quiet?year={YEAR}"))
+        .await
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(body["weekday_active_days"], json!(vec![0; 7]));
+    assert_eq!(body["month_active_days"], json!(vec![0; 12]));
+}
+
+#[tokio::test]
+async fn active_day_counts_agree_with_the_calendar_for_recaps_and_the_sample() {
+    let h = Harness::plain().await;
+    for path in [
+        format!("/api/recap/rhythm?year={YEAR}"),
+        format!("/api/demo?year={YEAR}"),
+    ] {
+        let body: Value = h.get(&path).await.json().await.unwrap();
+        let active = body["calendar"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|d| d["count"].as_u64().unwrap() > 0)
+            .count() as u64;
+        assert!(active > 0, "{path}");
+        assert_eq!(sum(&body["weekday_active_days"]), active, "{path}");
+        assert_eq!(sum(&body["month_active_days"]), active, "{path}");
+        assert_eq!(body["active_days"], active, "{path}");
+    }
 }

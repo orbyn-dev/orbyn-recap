@@ -3,13 +3,34 @@
 ## Request flow
 
 1. The browser asks `GET /api/recap/{login}?year=YYYY`. `GET /api/demo` returns a fixed sample.
-2. The rate limit runs first, per client (a token bucket; IPv6 clients count by /64). Over the limit the answer is 429 with `Retry-After` and `Cache-Control: no-store`. The client is the connecting address, or with `TRUST_PROXY=1` the last `X-Forwarded-For` entry. Only `/api/recap` is limited.
+2. The rate limit runs first, per client (a token bucket; IPv6 clients count by /64). Over the limit the answer is 429 with `Retry-After` and `Cache-Control: no-store`. The client is the connecting address, or with `TRUST_PROXY=1` the last `X-Forwarded-For` entry (a port or brackets are accepted, and an IPv4-mapped IPv6 address counts as its IPv4 address). Only `/api/recap` is limited.
 3. The server checks the login (GitHub's rules) and the year (2008 to now), then looks in a 15-minute in-memory cache.
 4. On a miss it joins the fetch already running for that login and year, or starts one. Concurrent requests share one result, success or error, and a client that disconnects does not cancel it. The fetch sends two GraphQL queries to `GITHUB_API_URL` in parallel: the year's contributions collection, and the user's stars, newest first, until they leave the year (at most 10 pages).
 5. `recap::build` turns the raw data into the recap. It is pure and tested without the network. The result goes into the cache.
 6. If GitHub fails or rate-limits and the cache holds an expired copy (kept up to 24 hours), the server serves that copy and logs a warning. That answer is cacheable for 30 seconds; an unknown user (404) is never answered from the cache.
 7. Caching headers: successful answers carry `public, max-age=300`, stale answers `public, max-age=30`, every error `no-store`, so a CDN never keeps a 404 or an outage.
 8. Everything else is the built site, with `index.html` as the fallback so `/{login}` works.
+
+## Profile pictures
+
+`GET /api/avatar/{login}?s=<px>` serves a GitHub avatar from our own origin, so the canvas can read its pixels and the viewer's IP never reaches GitHub.
+
+- The login follows the same rules as a recap. `s` is clamped to 32 to 512 and defaults to 256.
+- The server fetches `{AVATAR_BASE_URL}/{login}.png?size={s}` (github.com by default: the documented avatar URL, 404 for an unknown login, redirecting to the CDN). It follows at most 2 redirects, gives up after 10 seconds and accepts only `image/png`, `image/jpeg`, `image/webp` and `image/gif` up to 1 MB. The client has no credentials, so the GitHub token never reaches it.
+- Success carries the image's content type, `Cache-Control: public, max-age=86400` and `X-Content-Type-Options: nosniff`. No image: 404. Any upstream failure, including a wrong type, an oversize image or too many redirects: 502. Both are `no-store`.
+- Images are cached in memory for 24 hours per login and size, capped at 32 MB in total, oldest out first. Concurrent requests for one key share one upstream fetch, the same mechanism as recaps (`flight.rs`). Failures are not cached.
+- Pictures have their own rate-limit buckets, twice the recap allowance, so loading a story's pictures never spends the recap budget.
+
+## Response shape
+
+`recap::Recap` is the JSON of `/api/recap` and `/api/demo`. The rhythm fields:
+
+- `weekdays` (7, Sunday first) and `months` (12, January first): contributions per weekday and per month. The busiest weekday and month are the ones with the most of these.
+- `weekday_active_days` (7) and `month_active_days` (12): days with at least one contribution, in the same order. They come from the calendar, so the sample has them too. A quiet year is all zeros. Each array sums to `active_days`.
+
+## Errors
+
+Every error body is `{"error": "<message>"}`. A 400 also carries `"code"`, so a client can tell the causes apart: `invalid_login` (a login that breaks GitHub's rules, on recaps and avatars) or `invalid_year` (a year outside 2008 to now, on recaps and the sample). Other errors have no code; use the status.
 
 ## Rules
 
