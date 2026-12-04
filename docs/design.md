@@ -250,7 +250,12 @@ Motion tokens live in one place (`web/src/anim.ts`):
 - **Text:** rise 10px and fade in over 420ms, `cubic-bezier(.16,1,.3,1)`. The display title rises 18px. Stagger is 60 to 120ms. No letter-by-letter animation.
 - **Figures:** an odometer rolls each digit column, 1200 to 1500ms, with a soft spring. Small stats count up over 900 to 1100ms.
 - **Scene exit:** the old text fades out over 200ms with no movement. The field carries the transition.
-- **Idle shimmer:** only on the landing page and the loader.
+- **Idle shimmer and loader scan:** only on the landing page and the loader. One linear sweep every 4200ms. The band is 7 columns of flat alpha steps, 0.16, 0.28, 0.42, 0.56, 0.42, 0.28, 0.16, moving one column at a time, with no gradient. The loader scan reveals each cell's level as the band's centre passes, with a 330ms cross-fade, and fades back to ghost over the last 330ms of the loop.
+- **Spring mass:** 1.
+- **Story dwell:** each scene fills its segment linearly over 6000ms, or 8000ms when its text runs to two lines or more on a phone. Press and hold pauses the fill, and the segment dims to 40%. Tap the right 70% to go forward, the left 30% to go back.
+- **Weekdays:** the old columns lower first, then the cells regroup.
+- **Error:** a 150ms linear opacity fade. No shake, no movement, no colour pulse.
+- **Per-transition numbers:** `artifacts/recap-motion.html` in orbyn-designs (main) has the numbers table for each transition. It is the source for the timings this section doesn't give, including inventions I1 to I27. Where it conflicts with this document, this document wins. Known differences: Hello starts from the portrait (see Portrait from days), Languages uses labelled rows (see Labels), and the ambient field is added on every page.
 - **Reduced motion:** cells snap to their targets, text fades over 150ms, no shimmer, and the story waits for input.
 - **Performance:** one canvas, drawn only while something moves. Hold 60fps with 366 cells at 2× DPR.
 
@@ -292,3 +297,7 @@ Every page has a quiet background made of days. It is the same idea as the scene
 - **Cost:** one canvas, devicePixelRatio capped at 2. Draw only while a wave, ripple or pointer lift is active, and idle otherwise with no requestAnimationFrame loop. Pause on `visibilitychange`. Each frame takes at most 2ms on a mid laptop.
 - **Reduced motion:** the static ghost grid only, with no wave, ripple or pointer lift.
 - **Where:** landing, loader, story, card and summary pages, the compare pages and the error states.
+
+## Share logos
+
+The Post to buttons use each network's own mark, never a stand-in icon: X (the X logo, not a close cross), LinkedIn ("in"), Bluesky (the butterfly) and Threads (the @-like mark). Take the paths from the Simple Icons set (CC0) at a pinned version. Where a mark is missing there (Simple Icons has dropped some brands, LinkedIn among them), use the brand's official downloadable asset. Vendor each as SVG path data, with its source and version noted in a comment. No runtime dependency. Draw them in one colour, `currentColor`, 16px, which the brands allow for monochrome share buttons. Do not redraw, recolour per brand, or distort them. Each button's label is the network's name.
