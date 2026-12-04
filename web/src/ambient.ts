@@ -88,8 +88,8 @@ export function startAmbient(): Ambient {
   let rows = 0;
   let ink = "#000";
   let hl = "#cf0";
-  let ghost = ALPHA.light.rest;
-  let peak = ALPHA.light.peak;
+  let ghost: number = ALPHA.light.rest;
+  let peak: number = ALPHA.light.peak;
   let sprites: { ink: HTMLCanvasElement; hl: HTMLCanvasElement } | null = null;
   let quiet = new Uint8Array(0);
   let sources: Source[] = [];
