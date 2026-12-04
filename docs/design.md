@@ -404,3 +404,25 @@ The username field is a search box too, so you can find someone by name instead 
 - **Surface:** the list is an opaque popover, `--th-card-bg` over the page with a 1px `--th-bd-default` border and radius 12. Rows are 44px tall, and the active row gets `--th-on-6`. No shadow and no blur. On phones it is full width, with at most 5 rows.
 - **Fields:** this applies to every username field: the landing form, both compare fields and the summary's compare field. Picking the same person in both compare fields gives "Pick two different people."
 - **Reduced motion:** the list appears without its 150ms fade.
+
+## Guess your year
+
+A way to watch the story as a game: before a scene reveals a fact, you guess it. The scene then plays as usual and shows how close you were. The plain story stays the default.
+
+- **Start:** on the landing page, next to Launch, a quiet second button "Guess first" (same height, ghost style). It goes to `/{login}?guess` (with `&year=` when a past year is picked). Opening that URL directly also starts the game. The final page's "Watch again" keeps the mode it was played in. Compare pages have no game.
+- **Rounds:** one question card before each of these scenes, in story order. A round is skipped when its data can't make a fair question.
+  1. Total: "How many contributions did you make in {year}?" Slider, log scale from 0 to 50,000, with the number shown live above the thumb in the figure style. Skipped when the total is 0.
+  2. Weekdays: "Which day of the week were you busiest?" Seven choices, Sun to Sat.
+  3. Months: "Which month was your busiest?" Twelve choices, Jan to Dec, in a 4×3 grid (6×2 on desktop).
+  4. Streak: "How many days in a row was your longest streak?" Slider, linear from 0 to the days in the year. Skipped when the streak is 0.
+  5. Languages: "What was your top language?" Four choices: the real one, then the person's next languages, filled up from a fixed list (TypeScript, Python, JavaScript, Go, Rust, Java), in a shuffled order seeded by the login, so a replay asks the same question. Skipped when there are no languages.
+  6. Repositories: "Which repository got most of your commits?" Up to four of the person's top public repositories, shuffled the same way. Skipped with fewer than two public ones.
+- **Card:** the card takes the scene's place: eyebrow "Guess 2 of 6", the question as a headline, the control, then one primary button "Lock it in" (Enter also locks it in). The story is held while a card is up: the progress bar doesn't run, and tap-to-advance and the arrow keys are off, but Escape still exits. A slider has keyboard steps (arrows; Page Up and Page Down move ten times as far). Choices are a radio group with arrow keys. The field shows the ghost grid behind the card, with no shimmer.
+- **Scoring:** 100 points a round.
+  - Choices: 100 for the right answer, 0 otherwise. Weekdays and months give 50 for a neighbour (the day or month either side, wrapping round).
+  - Sliders: `round(100 × max(0, 1 − |ln(guess + 1) − ln(actual + 1)| / ln 4))`. Within a factor of 4 scores something, and exact scores 100.
+- **Reveal:** the scene then plays as usual, with one result line under its caption, in `--th-text-body`: "You guessed 12,000 · 82 points" or "You picked Python · 0 points". On an exact or right answer the points are `--hl`. No confetti, no shake.
+- **Final:** the summary shows a score row above the share studio: "Guess score 412 / 600", with each round as a small square that is filled by its points (ink alpha = points / 100). The share text gets " · I scored 412/600 guessing my year" when played. The best score per login and year is kept in localStorage (try/catch; nothing breaks without it) and shown as "Best 455" when the new score is lower.
+- **Reduced motion:** the same rounds, with no slider spring or number roll.
+- **Code:** the scoring and the question set are pure functions in `web/src/guess-score.ts` (no DOM), tested in `tests/guess.test.ts`. The cards and the flow live in `web/src/guess.ts`, wired into the story player.
+- **Data:** everything comes from the recap already loaded. Nothing new is sent to the server, and guesses are never sent anywhere.
