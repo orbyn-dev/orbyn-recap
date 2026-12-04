@@ -3,7 +3,7 @@
 ## Request flow
 
 1. The browser asks `GET /api/recap/{login}?year=YYYY`. `GET /api/demo` returns a fixed sample.
-2. The rate limit runs first, per client (a token bucket; IPv6 clients count by /64). Over the limit the answer is 429 with `Retry-After` and `Cache-Control: no-store`. The client is the connecting address, or with `TRUST_PROXY=1` the last `X-Forwarded-For` entry. Only `/api/recap` is limited.
+2. The rate limit runs first, per client (a token bucket; IPv6 clients count by /64). Over the limit the answer is 429 with `Retry-After` and `Cache-Control: no-store`. The client is the connecting address, or with `TRUST_PROXY=1` the last `X-Forwarded-For` entry (a port or brackets are accepted, and an IPv4-mapped IPv6 address counts as its IPv4 address). Only `/api/recap` is limited.
 3. The server checks the login (GitHub's rules) and the year (2008 to now), then looks in a 15-minute in-memory cache.
 4. On a miss it joins the fetch already running for that login and year, or starts one. Concurrent requests share one result, success or error, and a client that disconnects does not cancel it. The fetch sends two GraphQL queries to `GITHUB_API_URL` in parallel: the year's contributions collection, and the user's stars, newest first, until they leave the year (at most 10 pages).
 5. `recap::build` turns the raw data into the recap. It is pure and tested without the network. The result goes into the cache.
@@ -20,6 +20,10 @@
 - Success carries the image's content type, `Cache-Control: public, max-age=86400` and `X-Content-Type-Options: nosniff`. No image: 404. Any upstream failure, including a wrong type, an oversize image or too many redirects: 502. Both are `no-store`.
 - Images are cached in memory for 24 hours per login and size, capped at 32 MB in total, oldest out first. Concurrent requests for one key share one upstream fetch, the same mechanism as recaps (`flight.rs`). Failures are not cached.
 - Pictures have their own rate-limit buckets, twice the recap allowance, so loading a story's pictures never spends the recap budget.
+
+## Errors
+
+Every error body is `{"error": "<message>"}`. A 400 also carries `"code"`, so a client can tell the causes apart: `invalid_login` (a login that breaks GitHub's rules, on recaps and avatars) or `invalid_year` (a year outside 2008 to now, on recaps and the sample). Other errors have no code; use the status.
 
 ## Rules
 

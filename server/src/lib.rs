@@ -36,7 +36,7 @@ use tower_http::{
 
 const CACHE_MAX: usize = 1_000;
 /// How long an expired entry is kept to answer when GitHub fails.
-const STALE_MAX: Duration = Duration::from_secs(24 * 60 * 60);
+const DEFAULT_STALE_MAX: Duration = Duration::from_secs(24 * 60 * 60);
 const FIRST_YEAR: i32 = 2008;
 
 /// Everything the app reads from its environment.
@@ -54,6 +54,8 @@ pub struct Config {
     pub static_dir: String,
     /// How long a recap is served without asking GitHub again.
     pub cache_ttl: Duration,
+    /// How old a cached recap may be and still answer when GitHub fails.
+    pub stale_max: Duration,
     /// Requests one client may send at once. `0` turns the limit off.
     pub rate_limit_burst: u32,
     /// Requests per minute a client earns back.
@@ -71,6 +73,7 @@ impl Default for Config {
             avatar_cache_bytes: avatar::DEFAULT_CACHE_BYTES,
             static_dir: "../web/dist".into(),
             cache_ttl: Duration::from_secs(15 * 60),
+            stale_max: DEFAULT_STALE_MAX,
             rate_limit_burst: 20,
             rate_limit_per_minute: 30,
             trust_proxy: false,
@@ -96,6 +99,7 @@ impl Config {
             avatar_cache_bytes: d.avatar_cache_bytes,
             static_dir: std::env::var("STATIC_DIR").unwrap_or(d.static_dir),
             cache_ttl: Duration::from_secs(env_number("CACHE_TTL_SECS", d.cache_ttl.as_secs())),
+            stale_max: d.stale_max,
             rate_limit_burst: env_number("RATE_LIMIT_BURST", d.rate_limit_burst),
             rate_limit_per_minute: env_number("RATE_LIMIT_PER_MINUTE", d.rate_limit_per_minute),
             trust_proxy: std::env::var("TRUST_PROXY").is_ok_and(|v| v == "1"),
@@ -124,6 +128,7 @@ struct AppState {
     flights: Arc<Flights<Key, Outcome>>,
     avatars: Arc<Avatars>,
     cache_ttl: Duration,
+    stale_max: Duration,
 }
 
 /// One rate-limit bucket set, shared by the routes it guards.
@@ -137,12 +142,36 @@ struct YearQuery {
     year: Option<i32>,
 }
 
+impl AppState {
+    /// A cached recap no older than `max_age`. The lock is released before the
+    /// caller serialises anything.
+    fn cached(&self, key: &Key, max_age: Duration) -> Option<(Duration, Arc<Recap>)> {
+        let cache = self.cache.lock().expect("cache lock");
+        let (at, recap) = cache.get(key)?;
+        let age = at.elapsed();
+        (age < max_age).then(|| (age, recap.clone()))
+    }
+}
+
 fn current_year() -> i32 {
     time::OffsetDateTime::now_utc().year()
 }
 
 fn error(status: StatusCode, message: &str) -> Response {
     (status, Json(json!({ "error": message }))).into_response()
+}
+
+/// A 400 that clients can tell apart: `code` is `invalid_login` or `invalid_year`.
+fn bad_request(code: &str, message: &str) -> Response {
+    (
+        StatusCode::BAD_REQUEST,
+        Json(json!({ "error": message, "code": code })),
+    )
+        .into_response()
+}
+
+fn invalid_login() -> Response {
+    bad_request("invalid_login", "That isn't a valid GitHub username.")
 }
 
 /// GitHub logins: 1 to 39 letters, digits or single hyphens, no leading or trailing hyphen.
@@ -164,8 +193,8 @@ fn resolve_year(q: &YearQuery) -> Result<i32, Response> {
     if (FIRST_YEAR..=now).contains(&year) {
         Ok(year)
     } else {
-        Err(error(
-            StatusCode::BAD_REQUEST,
+        Err(bad_request(
+            "invalid_year",
             &format!("Pick a year from {FIRST_YEAR} to {now}."),
         ))
     }
@@ -175,19 +204,40 @@ fn resolve_year(q: &YearQuery) -> Result<i32, Response> {
 /// `X-Forwarded-For` entry, the one the proxy itself added; earlier entries
 /// are whatever the client claimed.
 fn client_ip(req: &Request, trust_proxy: bool) -> IpAddr {
-    if trust_proxy
+    let ip = if trust_proxy
         && let Some(ip) = req
             .headers()
             .get("x-forwarded-for")
             .and_then(|v| v.to_str().ok())
             .and_then(|v| v.rsplit(',').next())
-            .and_then(|v| v.trim().parse().ok())
+            .and_then(forwarded_ip)
     {
-        return ip;
+        ip
+    } else {
+        req.extensions()
+            .get::<ConnectInfo<SocketAddr>>()
+            .map_or(IpAddr::V4(Ipv4Addr::UNSPECIFIED), |c| c.0.ip())
+    };
+    canonical(ip)
+}
+
+/// One `X-Forwarded-For` entry: an address, optionally with a port
+/// (`1.2.3.4:80`, `[::1]:80`) or in brackets (`[::1]`).
+fn forwarded_ip(entry: &str) -> Option<IpAddr> {
+    let entry = entry.trim();
+    entry
+        .parse::<IpAddr>()
+        .or_else(|_| entry.parse::<SocketAddr>().map(|a| a.ip()))
+        .or_else(|_| entry.trim_matches(['[', ']']).parse::<IpAddr>())
+        .ok()
+}
+
+/// An IPv4-mapped IPv6 address (`::ffff:1.2.3.4`) is the same client as the IPv4 one.
+fn canonical(ip: IpAddr) -> IpAddr {
+    match ip {
+        IpAddr::V6(v6) => v6.to_ipv4_mapped().map_or(ip, IpAddr::V4),
+        v4 => v4,
     }
-    req.extensions()
-        .get::<ConnectInfo<SocketAddr>>()
-        .map_or(IpAddr::V4(Ipv4Addr::UNSPECIFIED), |c| c.0.ip())
 }
 
 /// Successful answers may be cached by a CDN for five minutes; anything else
@@ -228,10 +278,7 @@ async fn recap_handler(
     Query(q): Query<YearQuery>,
 ) -> Response {
     if !valid_login(&login) {
-        return error(
-            StatusCode::BAD_REQUEST,
-            "That isn't a valid GitHub username.",
-        );
+        return invalid_login();
     }
     let year = match resolve_year(&q) {
         Ok(y) => y,
@@ -239,9 +286,7 @@ async fn recap_handler(
     };
     let key = (login.to_ascii_lowercase(), year);
 
-    if let Some((at, hit)) = state.cache.lock().expect("cache lock").get(&key)
-        && at.elapsed() < state.cache_ttl
-    {
+    if let Some((_, hit)) = state.cached(&key, state.cache_ttl) {
         return Json(hit.as_ref()).into_response();
     }
 
@@ -258,11 +303,11 @@ async fn recap_handler(
             // A missing user is an answer, not an outage; anything else may be
             // covered by an older copy.
             if !matches!(e, FetchError::NotFound)
-                && let Some((at, old)) = state.cache.lock().expect("cache lock").get(&key)
+                && let Some((age, old)) = state.cached(&key, state.stale_max)
             {
                 tracing::warn!(
                     "serving a recap {}s old for {}/{}: {e}",
-                    at.elapsed().as_secs(),
+                    age.as_secs(),
                     key.0,
                     key.1
                 );
@@ -306,7 +351,7 @@ async fn fetch_and_cache(state: &AppState, key: &Key, login: &str) -> Outcome {
     let recap = Arc::new(recap::build(user, year, stars));
     let mut cache = state.cache.lock().expect("cache lock");
     if cache.len() >= CACHE_MAX {
-        cache.retain(|_, (at, _)| at.elapsed() < STALE_MAX);
+        cache.retain(|_, (at, _)| at.elapsed() < state.stale_max);
         if cache.len() >= CACHE_MAX {
             cache.clear();
         }
@@ -326,10 +371,7 @@ async fn avatar_handler(
     Query(q): Query<AvatarQuery>,
 ) -> Response {
     if !valid_login(&login) {
-        return error(
-            StatusCode::BAD_REQUEST,
-            "That isn't a valid GitHub username.",
-        );
+        return invalid_login();
     }
     state
         .avatars
@@ -382,6 +424,7 @@ pub fn app(config: Config) -> Router {
             config.avatar_cache_bytes,
         )),
         cache_ttl: config.cache_ttl,
+        stale_max: config.stale_max,
     });
     let gate = |burst: u32, per_minute: u32| {
         middleware::from_fn_with_state(
@@ -421,7 +464,7 @@ pub fn app(config: Config) -> Router {
 
 #[cfg(test)]
 mod tests {
-    use super::valid_login;
+    use super::*;
 
     #[test]
     fn logins() {
@@ -440,5 +483,32 @@ mod tests {
         ] {
             assert!(!valid_login(bad), "{bad}");
         }
+    }
+
+    #[test]
+    fn forwarded_entries() {
+        let ip = |s: &str| forwarded_ip(s).map(|i| canonical(i).to_string());
+        for (raw, want) in [
+            ("1.2.3.4", Some("1.2.3.4")),
+            (" 1.2.3.4 ", Some("1.2.3.4")),
+            ("1.2.3.4:5678", Some("1.2.3.4")),
+            ("::1", Some("::1")),
+            ("[::1]", Some("::1")),
+            ("[::1]:80", Some("::1")),
+            ("2001:db8::7", Some("2001:db8::7")),
+            ("::ffff:1.2.3.4", Some("1.2.3.4")),
+            ("[::ffff:1.2.3.4]:80", Some("1.2.3.4")),
+            ("unknown", None),
+            ("", None),
+            ("1.2.3.4:99999", None),
+        ] {
+            assert_eq!(ip(raw).as_deref(), want, "{raw:?}");
+        }
+    }
+
+    #[test]
+    fn a_mapped_address_shares_the_ipv4_bucket() {
+        let mapped = canonical("::ffff:203.0.113.9".parse().unwrap());
+        assert_eq!(mapped, "203.0.113.9".parse::<IpAddr>().unwrap());
     }
 }

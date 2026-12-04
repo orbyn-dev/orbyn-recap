@@ -415,3 +415,20 @@ async fn a_missing_user_is_not_answered_from_the_cache() {
     h.fake.vanished.store(true, SeqCst);
     assert_eq!(h.get(&path).await.status(), 404);
 }
+
+#[tokio::test]
+async fn a_copy_older_than_the_stale_limit_is_not_served() {
+    let h = Harness::start(Duration::ZERO, |c| {
+        c.cache_ttl = Duration::ZERO;
+        c.stale_max = Duration::ZERO;
+    })
+    .await;
+    let path = format!("/api/recap/octocat?year={YEAR}");
+    assert_eq!(h.get(&path).await.status(), 200);
+    h.fake.fail_with.store(500, SeqCst);
+    assert_eq!(
+        h.get(&path).await.status(),
+        502,
+        "the old copy must not cover an outage"
+    );
+}
