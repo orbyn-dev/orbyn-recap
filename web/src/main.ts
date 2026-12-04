@@ -151,7 +151,7 @@ function home(prefill = "", error = "", kind = "", pickedYear: number | null = n
   };
   input.addEventListener("input", syncLaunch);
   syncLaunch();
-  const form = h("form", { class: "launcher", attrs: { novalidate: "" } }, h("label", { class: "input-wrap" }, h("span", { class: "at mono", text: "@" }), input), year, launch);
+  const form = h("form", { class: "launcher", attrs: { novalidate: "" } }, h("label", { class: "input-wrap" }, h("span", { class: "at mono", text: "@" }), input), h("span", { class: "select" }, year, icon("chevron")), launch);
   const msg = h("p", { class: "form-msg", attrs: { role: "alert" } });
   const showError = (text: string) => {
     msg.replaceChildren(...(text ? [icon("alert"), h("span", { text })] : []));

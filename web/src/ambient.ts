@@ -48,7 +48,7 @@ const LIFT_RADIUS = 96;
 const LIFT_FALL_MS = 600;
 const FRAME_BUDGET_MS = 2;
 /** What counts as content or a control: no square is drawn under these boxes or within CLEAR_PAD of them. */
-const QUIET = ".nav, .slot, .tpl-grid, button, a, input, select, label, .btn, .chip, .tpl, .post-grid, .studio-bar, .land-actions, .headline, .display, .lede, .eyebrow, .caption, .stats, .lang-rows, .score, .studio-frame, .studio-panel, .landing-title, .loader-who, .story-bar, .persona-words, .persona-field, .figure, .stat, .tag, .marks > *";
+const QUIET = ".nav, .story-top, .slot, .tpl-grid, button, a, input, select, label, .btn, .chip, .tpl, .post-grid, .studio-bar, .land-actions, .headline, .display, .lede, .eyebrow, .caption, .stats, .lang-rows, .score, .studio-frame, .studio-panel, .landing-title, .loader-who, .story-bar, .persona-words, .persona-field, .figure, .stat, .tag, .marks > *";
 
 const tell = <T>(name: string, detail: T) => document.dispatchEvent(new CustomEvent(name, { detail }));
 /** What the pages call: no page needs to know the ambient field exists. */

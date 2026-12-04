@@ -157,11 +157,15 @@ button { cursor: pointer; }
 .input-wrap input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: none; color: var(--th-input-text); font-size: 16px; }
 .input-wrap input::placeholder { color: var(--th-input-placeholder); }
 .at { color: var(--th-text-muted); }
+/* The year select: our own 16px chevron in currentColor, the native arrow off. 14px from the edge to the text, 12px from the chevron to the other edge. */
+.select { position: relative; display: inline-flex; height: var(--control-input); color: var(--th-text-muted); }
+.select .icon { position: absolute; top: 50%; right: 12px; transform: translateY(-50%); pointer-events: none; }
 .year {
-  height: var(--control-input); padding: 0 12px; background: var(--th-input-bg); color: var(--th-input-text);
-  border: 1px solid var(--th-input-bd); border-radius: var(--radius); font-family: var(--font-mono);
+  appearance: none; -webkit-appearance: none; height: 100%; margin: 0; padding: 2px 36px 0 14px; background: var(--th-input-bg); color: var(--th-input-text);
+  border: 1px solid var(--th-input-bd); border-radius: var(--radius); font-family: var(--font-mono); font-size: 16px; line-height: 1;
 }
-.launcher .btn { height: var(--control-input); }
+/* The text sits 1px low in the input (Geist), so the select and Launch drop 1px to share its baseline. */
+.launcher .btn { height: var(--control-input); padding-top: 2px; }
 .form-msg { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 22px; margin: 0; color: var(--st-danger-fg); }
 .sample { margin: 0; }
 .loading { display: flex; flex: 1; flex-direction: column; justify-content: center; gap: 24px; min-height: 0; text-align: center; }
@@ -174,7 +178,7 @@ html.doc-scroll #app { height: auto; min-height: 100dvh; }
 html.doc-scroll .page { height: auto; min-height: 100dvh; }
 html.doc-scroll .card-main { flex: 1 0 auto; overflow: visible; min-height: auto; }
 html.doc-scroll .story { height: auto; min-height: 100dvh; }
-html.doc-scroll .story-top { position: sticky; top: 0; z-index: 4; background: var(--th-bg-page); }
+html.doc-scroll .story-top { position: sticky; top: 0; z-index: 4; }
 html.doc-scroll .stage { flex: 1 0 auto; }
 html.doc-scroll .scene-summary { overflow: visible; }
 html.doc-scroll .studio { grid-template-rows: auto; flex: 1 0 auto; }
@@ -352,7 +356,7 @@ html.doc-scroll .studio-panel { overflow: visible; min-height: auto; }
   .tpl-grid { display: flex; overflow-x: auto; gap: 10px; padding: 7px 7px 8px; margin: -7px -7px 0; scroll-snap-type: x proximity; }
   .tpl { flex: none; width: 92px; scroll-snap-align: start; }
   .studio-panel .act-share, .studio-panel .act-save { display: none; }
-  .studio-bar { position: sticky; bottom: 0; z-index: 4; display: flex; gap: 8px; margin: 0 calc(-1 * var(--gutter)); padding: 10px var(--gutter) calc(10px + env(safe-area-inset-bottom)); background: var(--th-bg-page); border-top: 1px solid var(--th-bd-default); }
+  .studio-bar { position: sticky; bottom: 0; z-index: 4; display: flex; gap: 8px; margin: 0 calc(-1 * var(--gutter)); padding: 10px var(--gutter) calc(10px + env(safe-area-inset-bottom)); }
   .studio-bar .act { flex: 1; flex-direction: column; align-items: stretch; gap: 2px; }
   .studio-bar .confirm { flex: none; min-height: 16px; text-align: center; }
 }
