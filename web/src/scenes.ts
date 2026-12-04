@@ -1,0 +1,444 @@
+// The story's scenes before the summary. Each holds at most an eyebrow, one
+// statement, the field and one caption. `targets` reads the slot's rectangle and
+// says where every day goes; `place` puts labels at the real coordinates of the
+// cells; `play` starts the text.
+
+import { isSample, type Recap } from "./api";
+import { MONTHS, MONTHS_LONG, MOTION, WEEKDAYS, countUp, fmt, plural, reduced, h, odometer, prettyDate, rise, riseAll } from "./anim";
+import { DEFAULT_VIEW, type Field, type Target } from "./field";
+import { avatarEl, avatarNow, levelsFromImage } from "./avatar";
+import { attachDepthControls } from "./depth-controls";
+import * as langRows from "./lang-rows";
+import * as layout from "./layouts";
+import { boxOf, calendarGeom, layoutBox } from "./layouts";
+
+export interface Scene {
+  id: string;
+  /** Accessible name for the progress segment. */
+  label: string;
+  /** Milliseconds before auto-advance; 0 waits for input. */
+  duration: number;
+  /** Wave spread for the cells, in ms. */
+  spread: number;
+  /** Wave order of each cell, 0 to 1; defaults to day order. */
+  rank?: (i: number) => number;
+  el: HTMLElement;
+  /** Where each day goes, from the slots' current rectangles. */
+  targets(): Target[];
+  /** Where the cells go first when the scene follows the 3D year: the columns lower to a flat grid before the regroup. */
+  lower?(): Target[];
+  /** Puts labels at cell coordinates; called after every layout change. */
+  place?(): void;
+  play(): void;
+  /** Set once the person touches an interactive field: auto-advance stops. */
+  interacted?: boolean;
+}
+
+export { fmt, plural };
+
+/** A repeatable shuffle of 0..n-1 as ranks 0..1, so the same year always regroups the same way. */
+export function shuffledRank(n: number, seed: number): (i: number) => number {
+  let s = seed >>> 0 || 1;
+  const rnd = () => {
+    s = (s + 0x6d2b79f5) >>> 0;
+    let t = s;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const order = Array.from({ length: n }, (_, i) => i);
+  for (let i = n - 1; i > 0; i--) {
+    const j = Math.floor(rnd() * (i + 1));
+    [order[i], order[j]] = [order[j]!, order[i]!];
+  }
+  const pos = new Array<number>(n);
+  order.forEach((cell, k) => (pos[cell] = k));
+  return (i) => (pos[i] ?? 0) / Math.max(1, n - 1);
+}
+
+function section(id: string, label: string, ...children: Node[]): HTMLElement {
+  return h("section", { class: `scene scene-${id}`, attrs: { "aria-label": label } }, ...children);
+}
+
+/** The element the canvas reads its rectangle from. Text never sits inside it. */
+export function slot(description: string, cls = ""): HTMLDivElement {
+  return h("div", { class: `slot ${cls}`.trim(), attrs: { role: "img", "aria-label": description } });
+}
+
+const eyebrow = (text: string) => h("p", { class: "eyebrow", text });
+const headline = (text: string) => h("h2", { class: "headline", text });
+const caption = (text: string) => h("p", { class: "caption", text });
+
+/** A layer of labels in viewport coordinates, under the field. */
+export function marksLayer(): HTMLElement {
+  return h("div", { class: "marks", attrs: { "aria-hidden": "true" } });
+}
+
+type Anchor = "c" | "l" | "r";
+
+/** `above` hangs the label up from y, so y is the edge it must clear: 8px of gap is the caller's to leave. */
+export function mark(layer: HTMLElement, text: string, x: number, y: number, opts: { anchor?: Anchor; cls?: string; above?: boolean } = {}): HTMLElement {
+  const el = h("span", { class: `mark m-${opts.anchor ?? "c"} ${opts.cls ?? ""} ${opts.above ? "up" : ""}`.trim(), text });
+  el.style.left = `${x}px`;
+  el.style.top = `${y}px`;
+  layer.append(el);
+  // A label never leaves the screen: slide it back in when its anchor would push it past an edge.
+  const r = el.getBoundingClientRect();
+  if (r.width > 0) {
+    const room = document.documentElement.clientWidth - 8;
+    if (r.right > room) el.style.left = `${x - (r.right - room)}px`;
+    else if (r.left < 8) el.style.left = `${x + (8 - r.left)}px`;
+  }
+  return el;
+}
+
+function leader(layer: HTMLElement, x: number, yFrom: number, yTo: number) {
+  const el = h("i", { class: "leader" });
+  el.style.left = `${x}px`;
+  el.style.top = `${Math.min(yFrom, yTo)}px`;
+  el.style.height = `${Math.abs(yTo - yFrom)}px`;
+  layer.append(el);
+}
+
+const empty = (r: Recap) => r.totals.contributions === 0;
+const AXIS_GAP = 8;
+
+/** How long the face holds before the days leave it for the month grids. */
+const FACE_HOLD_MS = 1400;
+const FACE_N = 19;
+
+function hello(r: Recap, field: Field): Scene {
+  const e = eyebrow(isSample(r) ? `Sample data · ${r.year}` : `@${r.login} · ${r.year} on GitHub`);
+  const title = h("h1", { class: "display", text: r.name ?? `@${r.login}` });
+  const pic = avatarEl(r, 88);
+  pic.classList.add("avatar-hello");
+  const who = h("div", { class: "hello-name" }, pic, title);
+  const s = slot("Twelve month grids like a wall calendar, one square for each day, shaded by how busy it was", "slot-fill");
+  const c = caption("Every square is one day of your year. The stronger the square, the busier the day.");
+  const marks = marksLayer();
+  // The face first, drawn in the days, when the picture is ready and motion is allowed.
+  const img = avatarNow(r);
+  const face = !reduced() && img !== undefined ? levelsFromImage(img, r, FACE_N) : null;
+  let phase: "face" | "months" = face ? "face" : "months";
+  const el = section("hello", "Hello", e, who, s, c, marks);
+  const months = () => layout.monthGrids(r, boxOf(s)).targets;
+  if (face) pic.style.opacity = "0";
+  return {
+    id: "hello",
+    label: "Hello",
+    duration: face ? 5600 + FACE_HOLD_MS : 5600,
+    spread: phase === "face" ? 520 : MOTION.spread.hello,
+    el,
+    targets: () => (phase === "face" ? layout.portrait(face!, FACE_N, boxOf(s), r.calendar.length) : months()),
+    place() {
+      marks.replaceChildren();
+      if (phase === "face") return;
+      for (const b of layout.monthGrids(r, boxOf(s)).blocks) mark(marks, MONTHS[b.month]!, b.x, b.y + 2, { anchor: "l" });
+    },
+    play() {
+      rise(e, 0);
+      rise(title, 90, MOTION.text.titleRise);
+      rise(c, 200);
+      if (!face) return void rise(marks, 300);
+      marks.style.opacity = "0";
+      window.setTimeout(() => {
+        if (!el.isConnected || el.classList.contains("leaving")) return;
+        phase = "months";
+        field.to(months(), { spread: MOTION.spread.hello });
+        this.place?.();
+        pic.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 420, fill: "both" });
+        pic.style.opacity = "";
+        marks.style.opacity = "";
+        rise(marks, 200);
+      }, FACE_HOLD_MS);
+    },
+  };
+}
+
+function total(r: Recap): Scene {
+  const fig = h("p", { class: "figure" });
+  const s = slot(`Calendar of ${r.year}, one square for each day`, "slot-calendar");
+  const c = caption(`contributions in ${r.year} · ${plural(r.active_days, "active day")} · ${plural(r.totals.commits, "commit")}`);
+  return {
+    id: "total",
+    label: "Total",
+    duration: 6200,
+    spread: MOTION.maxSpread, // the cells light in day order and finish with the odometer
+    el: section("total", "Total", fig, s, c),
+    targets: () => layout.calendar(r, boxOf(s)),
+    play() {
+      odometer(fig, r.totals.contributions, 120);
+      rise(c, 200);
+    },
+  };
+}
+
+/** The year in depth: a tilted ground plane with a column for each day. Drag, keys and hover work. */
+function depth(r: Recap, field: Field): Scene {
+  const head = headline("Your year in depth.");
+  const s = slot("The year as columns, one for each day, taller on busier days. Drag or use the arrow keys to turn it.", "slot-fill slot-depth");
+  s.tabIndex = 0;
+  s.dataset.interactive = "1";
+  const c = caption(r.busiest_day && r.busiest_day.count > 0 ? `Drag to turn it. The lit column is your busiest day, ${prettyDate(r.busiest_day.date)} · ${fmt(r.busiest_day.count)}.` : "Drag to turn it. Touch a column for its day.");
+  const tip = h("p", { class: "tip", attrs: { role: "status" } });
+  const el = section("depth", "Your year in depth", head, s, c, tip);
+  const scene: Scene = {
+    id: "depth",
+    label: "In depth",
+    duration: 6500,
+    spread: MOTION.spread.default,
+    el,
+    targets: () => layout.depthTargets(r, boxOf(s)),
+    play() {
+      field.setView(DEFAULT_VIEW);
+      rise(head, 0);
+      rise(c, 160);
+    },
+  };
+
+  attachDepthControls({
+    target: s,
+    field,
+    scene,
+    tip,
+    text: (i) => {
+      const day = r.calendar[i];
+      return day ? `${WEEKDAYS[day.weekday]!.slice(0, 3)}, ${prettyDate(day.date)} · ${fmt(day.count)}` : null;
+    },
+  });
+  return scene;
+}
+
+function bars(r: Recap, id: string, label: string, eyebrowText: string, statement: string, stackOf: (r: Recap, b: layout.Box) => layout.Stack, names: string[], best: number): Scene {
+  const e = eyebrow(eyebrowText);
+  const head = headline(empty(r) ? "Nothing to chart this year." : statement);
+  const s = slot(`${names.length} bars, built from the days in each`, "slot-fill");
+  const space = h("div", { class: "axis-space" });
+  const marks = marksLayer();
+  return {
+    id,
+    label,
+    duration: 5600,
+    spread: MOTION.spread.default,
+    el: section(id, label, e, head, s, space, marks),
+    targets: () => stackOf(r, boxOf(s)).targets,
+    lower: () => layout.calendar(r, boxOf(s)),
+    place() {
+      const b = boxOf(s);
+      const { columns } = stackOf(r, b);
+      marks.replaceChildren();
+      columns.forEach((col, i) => mark(marks, names[i]!, col.x, b.y + b.h + AXIS_GAP, { cls: i === best ? "strong" : "" }));
+      const top = columns[best];
+      if (top && !empty(r)) mark(marks, fmt(top.total), top.x, top.top - 26, { cls: "strong" });
+    },
+    play() {
+      riseAll([e, head], 0);
+      rise(marks, 300);
+    },
+  };
+}
+
+const weekdays = (r: Recap) =>
+  bars(r, "weekdays", "By weekday", "By weekday", `${WEEKDAYS[layout.argmax(r.weekdays)]}s were your busiest day.`, layout.weekdayStack, WEEKDAYS.map((d) => d.slice(0, 3)), layout.argmax(r.weekdays));
+
+const months = (r: Recap) =>
+  bars(r, "months", "By month", "By month", `${MONTHS_LONG[layout.argmax(r.months)]} was your busiest month.`, layout.monthStack, MONTHS.map((m) => m.charAt(0)), layout.argmax(r.months));
+
+function streak(r: Recap): Scene {
+  const { days, start, end } = r.longest_streak;
+  const e = eyebrow("Longest streak");
+  const fig = h("p", { class: "figure" });
+  const s = slot("The calendar with the longest streak and the busiest day lit", "slot-calendar slot-annotated");
+  let pinged = false;
+  const c = caption(days > 0 ? (days === 1 ? "day in a row" : "days in a row") : "No streak this year.");
+  const marks = marksLayer();
+  return {
+    id: "streak",
+    label: "Longest streak",
+    duration: 6000,
+    spread: MOTION.spread.default,
+    el: section("streak", "Longest streak", e, fig, s, c, marks),
+    targets: () => layout.streak(r, boxOf(s)),
+    place() {
+      marks.replaceChildren();
+      const b = boxOf(s);
+      const g = calendarGeom(r, b);
+      const idxOf = (date: string | null) => (date ? r.calendar.findIndex((d) => d.date === date) : -1);
+      const below = g.bounds.y + g.bounds.h + AXIS_GAP;
+      const i0 = idxOf(start);
+      const i1 = idxOf(end);
+      if (days > 0 && i0 >= 0 && i1 >= 0) {
+        const a = g.at(i0).x;
+        const z = g.at(i1).x;
+        const tight = z - a < 84;
+        // Dates stay inside the stage. A short streak puts its end date on a second row.
+        mark(marks, prettyDate(start!), Math.max(a, b.x), below, { anchor: tight || a - b.x < 36 ? "l" : "c", cls: "strong" });
+        if (days > 1) mark(marks, prettyDate(end!), z, below + (tight ? 22 : 0), { anchor: tight ? "l" : "c", cls: "strong" });
+      }
+      const busy = r.busiest_day;
+      const bi = busy ? idxOf(busy.date) : -1;
+      if (busy && bi >= 0) {
+        const p = g.at(bi);
+        const reach = (g.size * 1.7) / 2;
+        const x = Math.min(Math.max(p.x, b.x + 70), b.x + b.w - 70);
+        const labelY = g.bounds.y - 46;
+        mark(marks, `${prettyDate(busy.date)} · ${fmt(busy.count)}`, x, labelY, { cls: "hl" });
+        leader(marks, p.x, labelY + 24, p.y - reach);
+        if (!pinged && !reduced()) {
+          // One ping from the busiest day once the cells have landed, then it stays still.
+          pinged = true;
+          const ring = h("i", { class: "ping" });
+          ring.style.left = `${p.x}px`;
+          ring.style.top = `${p.y}px`;
+          ring.style.width = ring.style.height = `${g.size * 1.7}px`;
+          marks.append(ring);
+          ring.animate([{ opacity: 0.9, transform: "translate(-50%, -50%) scale(1)" }, { opacity: 0, transform: "translate(-50%, -50%) scale(3)" }], { delay: 1100, duration: 700, easing: "cubic-bezier(.16,1,.3,1)", fill: "both" });
+        }
+      }
+    },
+    play() {
+      rise(e, 0);
+      odometer(fig, days, 80);
+      rise(c, 160);
+      rise(marks, 360);
+    },
+  };
+}
+
+function languages(r: Recap): Scene {
+  const top = r.languages[0];
+  const e = eyebrow("Languages");
+  const head = headline(top ? `Mostly ${top.name}.` : "No language data this year.");
+  const rows = langRows.rowsOf(r);
+  const view = langRows.rowsEl(rows);
+  return {
+    id: "languages",
+    label: "Languages",
+    duration: 6200,
+    spread: MOTION.spread.languages,
+    rank: shuffledRank(r.calendar.length, r.year), // cells leave in a shuffle, so the regrouping reads as sorting
+    el: section("languages", "Languages", e, head, view.el),
+    targets: () => langRows.langRuns(rows, view.tracks.map(layoutBox), r.calendar.length),
+    play() {
+      riseAll([e, head], 0);
+      riseAll([...view.el.children], 140, 70);
+    },
+  };
+}
+
+function together(r: Recap): Scene {
+  const e = eyebrow("With others");
+  const stats = h("div", { class: "stats" });
+  const nums: [HTMLElement, number][] = [];
+  const slots: HTMLElement[] = [];
+  for (const [label, value] of [
+    ["Pull requests", r.totals.pull_requests],
+    ["Reviews", r.totals.reviews],
+    ["Issues", r.totals.issues],
+  ] as const) {
+    const num = h("p", { class: "stat-num" });
+    const grid = slot(`${label}: ${fmt(value)}, drawn as squares`, "stat-slot");
+    nums.push([num, value]);
+    slots.push(grid);
+    stats.append(h("div", { class: "stat" }, num, h("p", { class: "caption", text: label }), grid));
+  }
+  const c = caption("");
+  const counts = [r.totals.pull_requests, r.totals.reviews, r.totals.issues];
+  const unitOf = () => layout.unitGrids(counts, slots.map(boxOf), r.calendar.length);
+  return {
+    id: "together",
+    label: "With others",
+    duration: 5600,
+    spread: MOTION.spread.default,
+    el: section("together", "With others", e, stats, c),
+    targets: () => unitOf().targets,
+    place() {
+      const { unit } = unitOf();
+      c.textContent = `Each square is ${unit === 1 ? "one" : fmt(unit)} pull ${unit === 1 ? "request" : "requests"}, ${unit === 1 ? "review or issue" : "reviews or issues"}.`;
+    },
+    play() {
+      rise(e, 0);
+      riseAll([...stats.children], 60, 100);
+      nums.forEach(([el, v], i) => countUp(el, v, 200 + i * 100));
+      rise(c, 400);
+    },
+  };
+}
+
+function repositories(r: Recap): Scene {
+  const e = eyebrow("Repositories");
+  const head = headline(r.top_repos.length ? "Where your commits went." : "No repository commits this year.");
+  const list = h("ol", { class: "repos" });
+  const bars: HTMLElement[] = [];
+  for (const repo of r.top_repos) {
+    const bar = h("div", { class: "repo-bar", attrs: { "aria-hidden": "true" } });
+    bars.push(bar);
+    const name = repo.private ? "Private repository" : repo.name;
+    const meta = repo.private ? "" : [repo.language ?? "No language", plural(repo.stars, "star")].join(" · ");
+    list.append(h("li", { class: "repo" }, h("div", { class: "repo-id" }, h("span", { class: "repo-name", text: name }), h("span", { class: "caption", text: meta })), bar));
+  }
+  const marks = marksLayer();
+  return {
+    id: "repositories",
+    label: "Repositories",
+    duration: 6200,
+    spread: MOTION.spread.default,
+    el: section("repositories", "Repositories", e, head, list, marks),
+    targets: () => layout.repoBars(r, bars.map(boxOf)),
+    place() {
+      marks.replaceChildren();
+      layout.repoRuns(r, bars.map(boxOf)).forEach((run, i) => mark(marks, fmt(r.top_repos[i]!.commits), run.end + 10, run.y - 11, { anchor: "l", cls: "strong" }));
+    },
+    play() {
+      riseAll([e, head], 0);
+      riseAll([...list.children], 140, 70);
+      rise(marks, 360);
+    },
+  };
+}
+
+function persona(r: Recap): Scene {
+  const e = eyebrow(`${r.year} in one word`);
+  const title = h("h2", { class: "display", text: r.persona.title });
+  const line = h("p", { class: "persona-line", text: r.persona.line });
+  const s = slot("Every day of the year sorted from busiest to quietest in one square grid, the busiest day lit", "slot-sorted");
+  const c = caption(`Your ${r.calendar.length} days, busiest first.`);
+  const words = h("div", { class: "persona-words" }, e, title, line);
+  // A reserved line above the grid holds the busiest day's label, so it never lands on a cell.
+  const field = h("div", { class: "persona-field" }, h("div", { class: "label-line" }), s, c);
+  const marks = marksLayer();
+  // The grid fills busiest first: a cell's rank is its place in the sorted order.
+  const order = r.calendar.map((_, i) => i).sort((a, b) => r.calendar[b]!.count - r.calendar[a]!.count || a - b);
+  const place = new Array<number>(order.length);
+  order.forEach((day, k) => (place[day] = k));
+  return {
+    id: "persona",
+    label: "Persona",
+    duration: 7000,
+    spread: MOTION.spread.persona,
+    el: section("persona", "Persona", words, field, marks),
+    rank: (i) => (place[i] ?? 0) / Math.max(1, order.length - 1),
+    targets: () => layout.sorted(r, boxOf(s)),
+    place() {
+      marks.replaceChildren();
+      const busy = r.busiest_day;
+      const first = order[0];
+      if (!busy || busy.count === 0 || first === undefined) return;
+      const t = layout.sorted(r, boxOf(s))[first]!;
+      // 8px above the grid's top edge, measured from where the cells will rest.
+      const top = Math.min(...layout.sorted(r, boxOf(s)).map((c) => c.y - c.h / 2));
+      mark(marks, `${prettyDate(busy.date)} · ${fmt(busy.count)}`, t.x - t.w / 2, top - 8, { anchor: "l", cls: "hl", above: true });
+    },
+    play() {
+      rise(marks, 520);
+      rise(e, 200);
+      rise(title, 300, MOTION.text.titleRise);
+      rise(line, 420);
+      rise(c, 520);
+    },
+  };
+}
+
+export function sceneFactories(r: Recap, field: Field): (() => Scene)[] {
+  return [(x: Recap) => hello(x, field), total, (x: Recap) => depth(x, field), weekdays, months, streak, languages, together, repositories, persona].map((make) => () => make(r));
+}

@@ -1,0 +1,220 @@
+// The story player: segmented progress, tap sides or keys to move, hold to pause.
+// The player owns the field's targets: each scene says where the days go.
+
+import type { Recap } from "./api";
+import { ambient } from "./ambient";
+import { dwellFor, fadeOut, fitHeadline, h, reduced } from "./anim";
+import type { Field } from "./field";
+import { icon } from "./icons";
+import { markEl } from "./nav";
+import { themeButton } from "./theme";
+import { sceneFactories, type Scene } from "./scenes";
+import { summaryScene } from "./summary";
+
+/** The old columns lower, then the regroup starts after the spread and spring settle. */
+const LOWER_MS = 1053;
+
+const HOLD_MS = 220;
+
+export function playStory(root: HTMLElement, recap: Recap, field: Field, onExit: () => void, compareTo?: (login: string) => void): () => void {
+  const labels = ["Hello", "Total", "In depth", "By weekday", "By month", "Longest streak", "Languages", "With others", "Repositories", "Persona", "Summary"];
+  const player = playScenes(root, {
+    field,
+    labels,
+    onExit,
+    scenes: (go) => [
+      ...sceneFactories(recap, field),
+      () => summaryScene(recap, { replay: { label: "Watch again", run: () => go(0, true) }, restart: onExit, compare: compareTo }, field),
+    ],
+  });
+  return player.stop;
+}
+
+export interface PlayOptions {
+  field: Field;
+  /** Accessible names of the progress segments, one per scene. */
+  labels: string[];
+  onExit: () => void;
+  /** The scene factories; `go` lets a scene send the player to another scene. */
+  scenes: (go: (index: number, force?: boolean) => void) => (() => Scene)[];
+}
+
+/** The player for any list of scenes on any field: the story and the comparison both use it. */
+export function playScenes(root: HTMLElement, { field, labels, onExit, scenes }: PlayOptions): { stop(): void; refresh(): void } {
+  let current: Scene | null = null;
+  let index = -1;
+  let startedAt = 0;
+  let spent = 0; // ms of the scene already played before the last pause
+  let paused = false;
+  let raf = 0;
+  let disposed = false;
+
+  const stage = h("div", { class: "stage" });
+  const bar = h("div", { class: "progress", attrs: { role: "group", "aria-label": "Story progress" } });
+  const pauseBtn = h("button", { class: "icon-btn", attrs: { type: "button", "aria-label": "Pause" } });
+  const closeBtn = h("button", { class: "icon-btn", attrs: { type: "button", "aria-label": "Close story" } });
+  closeBtn.append(icon("close"));
+  // The mark is a home link that leaves the story, the same as close.
+  const homeLink = h("a", { class: "icon-btn story-home", attrs: { href: "/", "aria-label": "Orbyn Recap home" } }, markEl());
+  const top = h("div", { class: "story-top" }, bar, h("div", { class: "story-bar" }, homeLink, h("span", { class: "story-tools" }, themeButton(), pauseBtn, closeBtn)));
+  const story = h("div", { class: "story" }, top, stage);
+  root.replaceChildren(story);
+
+  const factories = scenes((i, force) => go(i, force));
+  bar.replaceChildren(
+    ...factories.map((_, i) => {
+      const seg = h("button", { class: "seg", attrs: { type: "button", "aria-label": `Scene ${i + 1}: ${labels[i] ?? ""}` } }, h("i"));
+      seg.addEventListener("click", () => go(i));
+      return seg;
+    }),
+  );
+
+  const syncPause = () => {
+    pauseBtn.replaceChildren(icon(paused ? "play" : "pause"));
+    pauseBtn.setAttribute("aria-label", paused ? "Play" : "Pause");
+  };
+
+  const setPaused = (p: boolean) => {
+    if (p === paused) return;
+    paused = p;
+    bar.classList.toggle("is-held", p);
+    if (p) spent += performance.now() - startedAt;
+    else startedAt = performance.now();
+    syncPause();
+    stage.getAnimations({ subtree: true }).forEach((a) => (p ? a.pause() : a.play()));
+  };
+
+  const retarget = (spread?: number) => {
+    if (!current || disposed) return;
+    current.el.querySelectorAll<HTMLElement>(".headline").forEach(fitHeadline);
+    field.to(current.targets(), { spread: spread ?? current.spread, rank: current.rank });
+    current.place?.();
+  };
+
+  function go(next: number, force = false) {
+    if (next < 0 || next >= factories.length || (next === index && !force)) return;
+    index = next;
+    const scene = factories[index]!();
+    const fromDepth = current?.id === "depth";
+    // With reduced motion the story only moves when asked.
+    if (reduced()) scene.duration = 0;
+    current = scene;
+    paused = false;
+    bar.classList.remove("is-held");
+    syncPause();
+    spent = 0;
+    startedAt = performance.now();
+
+    [...bar.children].forEach((seg, i) => {
+      seg.setAttribute("aria-current", String(i === index));
+      (seg.firstElementChild as HTMLElement).style.transform = `scaleX(${i < index ? 1 : 0})`;
+    });
+
+    // Old text leaves in place; the field carries the transition.
+    for (const old of stage.querySelectorAll(".scene:not(.leaving)")) {
+      old.classList.add("leaving");
+      old.getAnimations({ subtree: true }).forEach((a) => a.play());
+      void fadeOut(old).then(() => old.remove());
+    }
+    stage.append(scene.el);
+    if (scene.duration > 0) scene.duration = dwellFor(scene.el);
+    field.shimmer(false);
+    scene.play(); // text first: a figure's height moves the slot below it
+    if (fromDepth && scene.lower && !reduced()) {
+      // The old columns lower first; the regroup starts once they and the spring have settled.
+      field.to(scene.lower(), { spread: 0 });
+      scene.place?.();
+      window.setTimeout(() => current === scene && retarget(), LOWER_MS);
+    } else retarget();
+    // One ring ripples out from the middle of the scene's field slot.
+    const at = (scene.el.querySelector(".slot") ?? stage).getBoundingClientRect();
+    ambient.scene(at.left + at.width / 2, at.top + at.height / 2);
+  }
+
+  const next = () => go(index + 1);
+  const prev = () => go(index - 1);
+
+  const tick = (now: number) => {
+    const scene = current;
+    if (scene && scene.duration > 0 && !paused && !scene.interacted) {
+      const t = (spent + now - startedAt) / scene.duration;
+      const fill = bar.children[index]?.firstElementChild as HTMLElement | undefined;
+      if (fill) fill.style.transform = `scaleX(${Math.min(1, t)})`;
+      if (t >= 1) next();
+    }
+    raf = requestAnimationFrame(tick);
+  };
+
+  // Tap the right 70% to go forward, the left 30% to go back, hold to pause.
+  let downAt = 0;
+  let holdTimer = 0;
+  const onButton = (e: Event) => (e.target as HTMLElement).closest("button, a, input, select, label, form, [data-interactive]");
+  stage.addEventListener("pointerdown", (e) => {
+    if (onButton(e)) return;
+    downAt = performance.now();
+    holdTimer = window.setTimeout(() => setPaused(true), HOLD_MS);
+  });
+  stage.addEventListener("pointerup", (e) => {
+    clearTimeout(holdTimer);
+    if (onButton(e) || !downAt) return;
+    const held = performance.now() - downAt > HOLD_MS;
+    downAt = 0;
+    if (held) return setPaused(false);
+    if (e.clientX / window.innerWidth < 0.3) prev();
+    else next();
+  });
+  stage.addEventListener("pointercancel", () => {
+    clearTimeout(holdTimer);
+    downAt = 0;
+    setPaused(false);
+  });
+  pauseBtn.addEventListener("click", () => setPaused(!paused));
+  closeBtn.addEventListener("click", onExit);
+  homeLink.addEventListener("click", (e) => {
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    onExit();
+  });
+
+  const onKey = (e: KeyboardEvent) => {
+    // A control that takes keys itself keeps them: arrows in a field, Esc in a form, and so on.
+    if ((e.target as HTMLElement).closest("input, select, textarea, [role=radiogroup], button, [data-interactive]")) return;
+    if (e.key === "ArrowRight") next();
+    else if (e.key === "ArrowLeft") prev();
+    else if (e.key === " ") {
+      e.preventDefault();
+      setPaused(!paused);
+    } else if (e.key === "Escape") onExit();
+  };
+  window.addEventListener("keydown", onKey);
+  const onHide = () => {
+    if (document.hidden) setPaused(true);
+  };
+  document.addEventListener("visibilitychange", onHide);
+
+  // The slots move when the window resizes or the fonts arrive; the cells follow.
+  let lastSize = "";
+  const watch = new ResizeObserver(() => {
+    const size = `${stage.clientWidth}x${stage.clientHeight}`;
+    if (lastSize && size !== lastSize) retarget(0);
+    lastSize = size;
+  });
+  watch.observe(stage);
+  void document.fonts.ready.then(() => retarget(0));
+
+  syncPause();
+  go(0);
+  raf = requestAnimationFrame(tick);
+
+  return {
+    refresh: () => retarget(0),
+    stop() {
+      disposed = true;
+      cancelAnimationFrame(raf);
+      clearTimeout(holdTimer);
+      watch.disconnect();
+      window.removeEventListener("keydown", onKey);
+      document.removeEventListener("visibilitychange", onHide);
+    },
+  };
+}

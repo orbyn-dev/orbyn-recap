@@ -1,0 +1,334 @@
+# Design
+
+The design record for Orbyn Recap. Build to this; change it only in its own pull request.
+
+## Direction: your year, made of days
+
+The site draws a person's year as one cell per day, on one canvas. The same cells re-form for every scene: twelve month grids, the calendar, bars stacked from days, a lit streak, a language waffle, repository bars, and every day sorted. Cells stay squares on a grid. They never become thin spectrum lines. That move is the product's one memorable idea. Everything else stays quiet so it can carry the story.
+
+Checked against the swap test: rename the product and the main visual still only works for this data.
+
+## Foundations
+
+- **Tokens:** the Orbyn house style, `web/src/tokens.css`, copied unchanged from `skills/orbyn-ui-design/references/house-style/tokens.css`. Refer to `--th-*` and `--st-*` by name. Never hard-code a colour, except data colours from GitHub.
+- **Themes:** Light, Dark (pure black) and Dim (`#101010`, lime). Set `data-theme` on `<html>`. The first visit follows `prefers-color-scheme` (Light or Dark). The theme button (see Theme switch) remembers the choice in `localStorage`, with try/catch.
+- **Colour:** ink is monochrome, from `--th-text-*` and `--th-on-*`. Colour comes only from content: language and repository colours. Each theme has one highlight, `--hl`, used for the busiest group or day and the launch button:
+  - Light `oklch(62.3% 0.214 259.815)`
+  - Dark `oklch(70.5% 0.213 47.604)`
+  - Dim `hsl(82 64% 72%)`
+- **Cells:** `--cell-ink` is the theme's `--th-text-heading`. Empty days draw at `--cell-ghost-alpha` (Light 0.07, Dark 0.10, Dim 0.10). Four ink levels by quartile of active days: 0.30, 0.52, 0.76, 1.
+- **Type:** Geist 400 and 500 only; JetBrains Mono 400 for numbers in axes and tags. Headings are 500, never bold. Set `font-synthesis: none`.
+  - Display (name, persona): clamp(40px, 7vw, 84px), line height 1, letter spacing -0.035em
+  - Headline: clamp(28px, 4.6vw, 52px), line height 1.05, letter spacing -0.03em
+  - Figure (big numbers): clamp(64px, 14vw, 160px), weight 500, tabular numerals, letter spacing -0.05em
+  - Lede: 18px, `--th-text-body`
+  - Caption: 14px, `--th-text-muted`
+  - Eyebrow: 13px, sentence case, `--th-text-muted`. Not uppercase, not tracked.
+- **Surfaces:** the page is `--th-bg-page`. No cards in scenes; the type sits on the page. The summary poster is the only surface: `--th-card-bg`, radius 24px, no border, no shadow.
+- **Controls:** house buttons. Primary: `--th-btn-bg` and `--th-btn-text`, 40px tall, radius 12px. Launch is the one accent button, filled `--hl`. Ghost buttons use `--th-btn-ghost-*`. Inputs are 44px tall, `--th-input-*`, radius 12px. Icon buttons are 36px. Focus is a 2px ring offset 2px.
+- **Banned:** spectrum and audio-visualizer forms (waveforms, thin vertical lines per day, radial bars, rings of ticks), gradients on text or surfaces, `backdrop-filter`, glows and coloured shadows, starfields and particles, orbit art, uppercase tracked labels, emoji, exclamation marks.
+
+## Control rulings
+
+- **Launch** is 44px tall when it sits beside the 44px input. Other buttons stay 40px.
+- **Launch is disabled while the username is empty:** `disabled` attribute, `--th-text-hint` text, no hover state. The same applies to Compare while either name is empty.
+- **Accent fill:** hover is opacity 0.88 and pressed is 0.72. No colour shift.
+- **Focus ring:** 2px in the title ink colour (`--th-text-title`), offset 2px, on every control.
+- **No-token error:** shows its message and a ghost button, "Watch the sample".
+- **Sample:** labelled "Sample data" wherever it shows (landing link, story, summary, poster), with the handle `sample-person-example`. It is not a real account, and links never point to it on GitHub.
+
+## Layout
+
+One centred column, max 960px wide, 16px side gutters on phones. Each scene is a full-viewport stack: eyebrow, then headline or figure, then the field slot, then a caption. The field slot is a plain element; the canvas reads its rectangle. Nothing scrolls inside a scene. At 375px wide, every scene fits 375×740 with no overlap.
+
+## Screens
+
+- **Landing:** header has the wordmark "Orbyn Recap" (Geist 500) and the theme switch. The headline reads "Your year on GitHub, one day at a time." Below it, a field slot holds the sample year's calendar with an idle shimmer, a band of light sweeping across every 4.2s. Then the form: `@` prefix, username input, year select (this year and the five before) and Launch. Under the form, "Or watch a sample." The footer reads "Public GitHub data only. Nothing is stored." plus the GitHub link.
+- **Loading:** the cells line up in one row at mid-screen, with a scan shimmer. The line reads "Reading 2026 for @login".
+- **Errors:** back on the landing page with the name kept, with a message under the form:
+  - Not found: "We couldn't find that GitHub user."
+  - Rate limited: "GitHub is asking us to slow down. Try again in a few minutes."
+  - No token: "This server can't reach GitHub right now. Try the sample."
+  - Invalid name: "Use a GitHub username: letters, numbers and single hyphens."
+  - Network: "We couldn't reach the server. Check your connection."
+
+  Use `--st-danger-fg` text with an icon. No shake.
+- **Story chrome:** segmented progress (2px, `--th-on-12`, fill `--th-text-title`), a pause or play icon button and a close button. On phones, a hint row hides. Tap the right 70% to go forward, the left 30% to go back. Hold to pause. Keys: ← → Space Escape.
+
+## Scenes and field layouts
+
+| # | Scene | Words | Field |
+| --- | --- | --- | --- |
+| 1 | Hello | Display name; lede "@login · 2026 on GitHub"; caption "Every square is one day of your year." | Twelve month grids, like a wall calendar, in a 6×2 grid (3×4 on phones). Each month is a 7-column grid of its days, shaded by level. Cells assemble month by month. |
+| 2 | Total | Figure (odometer) of contributions; lede "contributions in 2026"; caption "N active days · N commits" | Calendar, 53×7, ink by quartile |
+| 3 | Weekdays | Eyebrow "By weekday"; "Sundays were your busiest day."; mono axis Sun to Sat, busiest in `--th-text-title` | Seven bars, each stacked from its days; busiest bar `--hl` |
+| 4 | Months | Eyebrow "By month"; "November was your busiest month."; axis J to D | Twelve stacked bars; busiest `--hl` |
+| 5 | Streak | Eyebrow "Longest streak"; figure of days; lede with dates; key with ink and `--hl` swatches | Calendar: streak days ink 1, busiest day `--hl` at 1.7× on top, the rest ghost |
+| 6 | Languages | Eyebrow "Languages"; "Mostly TypeScript." | Labelled rows: swatch and name, a run of cells in the language colour (one cell per 5%, at least 1), share in mono. Top 5 plus Other. See Labels. |
+| 7 | Together | Eyebrow "With others"; "The work you shared."; three stats (pull requests, reviews, issues) in a row; caption with stars, repos, followers | Three square unit grids, one under each stat, sized by count on one shared unit. The caption names the unit ("Each square is 10 pull requests"). Spare cells fade. |
+| 8 | Repositories | Eyebrow "Repositories"; "Where your commits went."; five rows: name and meta, bar slot, commit count | Each row's bar is a run of day cells in the repo's colour, length by commits; spare cells fade |
+| 9 | Persona | Left: eyebrow "2026 in one word", display title, lede line | Right: every day of the year sorted from busiest to quietest, in one square grid, read left to right and top to bottom. The busiest day is `--hl`, and the empty days end the grid as ghosts. Caption: "Your 365 days, busiest first." On phones it stacks under the words. |
+| 10 | Summary | Poster: wordmark and year, name, persona, six stats, mini calendar slot. Actions: Save image, Copy link, Watch again, Try another name | Calendar inside the poster slot |
+
+Persona titles (server copy) are plain. Each title has its line:
+
+| Persona | Line |
+| --- | --- |
+| Steady | You showed up almost every day. |
+| Reviewer | You reviewed more than you opened. |
+| Weekend builder | You did your best work when the week went quiet. |
+| Long streak | Once you started, you kept going for weeks. |
+| Big day | One day outweighed the rest. |
+| Explorer | You moved between projects and kept finding new ground. |
+| Quiet year | A quiet year. Next year is yours. |
+
+The poster PNG is 1080×1350. It uses the current theme's page and ink, Geist, the calendar in cells, and a language bar of flat segments. No stars, no gradients.
+
+## Clean
+
+Every scene holds at most four things: an eyebrow, one statement (a headline or a figure), the field, and one caption. Labels sit on the data, not in a separate legend. There are no boxes, borders or dividers inside scenes; space does the separating. A scene uses at most two text sizes besides its figure. If a scene needs more words, it is two scenes.
+
+## Composition
+
+One centred stage, max 1120px wide, side gutters clamp(16px, 5vw, 64px). The progress bar and every scene line up with it. Inside a scene, top to bottom: the words, then the field slot filling the remaining height (at least 55% of the viewport on desktop), then the caption directly under the field.
+
+Type sizes:
+
+- Headline: clamp(36px, 5.5vw, 72px)
+- Figure: clamp(96px, 18vw, 220px)
+- Display: clamp(56px, 9vw, 120px)
+- Eyebrow: 15px
+
+Story chrome is the progress bar, then on the right the theme button, pause and close.
+
+Annotations come from the layout geometry and are placed at real cell coordinates, recomputed on resize:
+
+- Axis labels sit under bar centres, and the busiest bar shows its total above it.
+- The streak shows its start and end dates under its first and last cells.
+- The busiest day gets a callout with a 1px leader line.
+- Repository counts sit at the end of each bar.
+
+## The year in depth (3D)
+
+A scene after Total: "Your year in depth." The calendar tilts into an isometric view, and every day rises into a column whose height follows √(count / max). The busiest day is `--hl`; every other column is ink. The field draws it on the same 2D canvas: three shaded faces per column (top at full tone, the two sides at 0.72 and 0.5), drawn back to front. No WebGL and no new dependency.
+
+It is a working surface, not decoration:
+
+- Drag horizontally to turn it, from yaw -60° to 60°, and vertically to tilt it, from pitch 25° to 65°. With the scene focused, the arrow keys do the same.
+- Hovering or tapping a column shows "Mon, Nov 25 · 1,060".
+- Interacting pauses the story's auto-advance until the person moves on.
+- On release, it springs to the nearest of yaw -30°, 0° and 30°.
+- It never rotates on its own.
+- With reduced motion, the view tilts without animating, and drag and hover still work.
+
+Default view: yaw -30°, pitch 45°, with the slot fitting the whole year.
+
+## Final pages
+
+- **Summary:** the last story scene: the share studio (see Final page: layout).
+- **Card page:** `/{login}/card?year=` shows the poster on its own, without the story, so a shared link opens straight on it. It has the same actions, and "Watch the story" replaces Watch again. The poster PNG and the card use the same layout.
+
+## Comparison
+
+Compare two people's years for the same year.
+
+- **Entry points:** "Compare with someone" on the final pages opens a second username field. On the landing page, "Compare two people" adds one.
+- **Route:** `/compare/{a}/{b}?year=`. Both recaps load in parallel. An error names the login that failed and keeps both names in the form.
+- **Colour:** person A is ink and person B is `--hl` in every compare scene, chart and label. The names are always shown next to their colour.
+- **Field:** the compare field holds two years of cells (2 × 366), on its own field instance.
+- **Copy:** neutral. "More contributions: @a", never winner or loser language.
+
+Scenes:
+
+| # | Scene | Words | Field |
+| --- | --- | --- | --- |
+| 1 | Face-off | Both names, with "2026 on GitHub" | Two sets of twelve month grids side by side, A in ink and B in `--hl` (stacked on phones) |
+| 2 | Totals | Two figures side by side | Two calendars stacked, A over B, on one scale |
+| 3 | In depth | "Side by side, day by day." | Two 3D years side by side on one shared height scale. The same drag turns both. |
+| 4 | Rhythm | "When you each work." | Paired weekday bars, A then B, per day |
+| 5 | Languages | Shared languages named in the headline, for example "You both write TypeScript." | Two waffles. Shared languages are in full colour; one person's own languages are at 0.4 alpha. |
+| 6 | Scorecard | Rows: contributions, active days, longest streak, pull requests, reviews, stars given. Each row has a bar extending to each side and "More: @a" in the caption. | Row bars built from cells |
+| 7 | Final | A compare poster (both names, the scorecard and both mini calendars), plus Save image, Copy link, Swap, Compare others and Back to @a. | Calendars inside the poster |
+
+The compare poster PNG is 1080×1350, in the same style as the single poster.
+
+## Profile picture
+
+- **Source:** the avatar loads through our server: `GET /api/avatar/{login}?s=<px>`, where s is 32 to 512 and defaults to 256. The server fetches it from GitHub, caches it for 24 hours, sends `Cache-Control: public, max-age=86400`, and serves it same-origin, so the canvas can read its pixels and the viewer's IP never reaches GitHub. An unknown login returns 404.
+- **Fallback:** if there is no avatar, or for the sample, show a monogram: the first letter of the name in Geist 500, `--th-text-title` on `--th-sf-05`. The sample never fetches.
+- **Shape:** always a circle, with no border or shadow.
+- **Where it shows:**
+  - Hello, 88px desktop / 64px phone, left of the display name
+  - the loader, 40px
+  - the summary poster header, 56px
+  - the card page
+  - the compare face-off, both people, 64px, next to their colour square
+  - the compare poster
+  - every PNG template
+
+## Portrait from days (Hello)
+
+Hello opens with the person's face drawn in day-cells. Sample the avatar to a 19×19 grid (361 cells; any spare days start as ghosts), map luminance to the four ink levels, and draw it as a square portrait in the field slot. After 900ms, the cells leave in day order to form the twelve month grids, taking their real levels as they land. The DOM avatar fades in beside the name as the portrait dissolves.
+
+- **Monogram fallback:** the letter is rasterised to the same grid.
+- **Reduced motion:** skip the portrait.
+
+## Theme switch
+
+One 36px icon button cycles Light → Dark → Dim. Its icon shows the current theme (sun, moon or half-disc), with `aria-label="Theme: Dark"`. It sits at the right of the landing header, and in the story and compare chrome as the first of the right-hand icons, before pause and close. Final pages and the card page use the same button in the same place. There is no segmented switch anywhere.
+
+## Final page: layout
+
+The final slide is a share studio, not a poster with buttons hanging under it.
+
+- **Desktop (≥ 960px):** two columns on the stage. On the left is the poster preview, at the exact aspect of the chosen format, scaled to fit the height. On the right is a 320px panel, top to bottom:
+  1. "Template": a grid of six template thumbnails, 3 by 2, each drawn live from the person's data, with the selected one ringed in `--th-text-title`.
+  2. "Format": chips for Post, Story, Square and Wide.
+  3. "Share": the primary button **Share…**, then Save image, Copy image and Copy link as secondary buttons.
+  4. "Post to": icon-and-label buttons for X, LinkedIn, Bluesky and Threads.
+  5. At the bottom, quiet text links: Compare with someone · Watch again · Try another name.
+- **Phone:** the poster on top at full width, then the template thumbnails as a horizontal scroller, then the format chips, then the post-to row. A sticky bottom bar holds **Share…** and Save image, and the text links sit at the end of the page.
+- **Alignment:** nothing floats. Every control lines up with the panel's left edge, and the panel's top lines up with the poster's top.
+
+## Templates and formats
+
+Six templates. Each one uses the current theme's tokens and includes the avatar:
+
+- **Calendar:** name, persona, six stats, the year calendar and the language bar.
+- **Depth:** the 3D year as a still at the default view, plus the name, the persona and three stats.
+- **Sorted:** the busiest-first grid, with the persona as the headline and the busiest day called out.
+- **Portrait:** the avatar made of day-cells, large, plus the name and contributions.
+- **Languages:** the language waffle, with the top language as the headline and the shares labelled.
+- **Rhythm:** weekday and month bars side by side, with the busiest day and month as the headline.
+
+Formats:
+
+| Format | Size | For |
+| --- | --- | --- |
+| Post | 1080×1350 | Instagram and LinkedIn feeds |
+| Story | 1080×1920 | Instagram, TikTok and Facebook stories |
+| Square | 1080×1080 | X and general use |
+| Wide | 1200×630 | link-style posts on X, LinkedIn and Bluesky |
+
+Each template lays itself out for all four formats, restacking rather than scaling. The choice drives the preview, every share action and the card page (`?t=<template>&f=<format>`), and it is remembered for the session.
+
+## Sharing
+
+- **Share…:** uses the Web Share API with the PNG file, the text and the card URL where `navigator.canShare({ files })` is true. Elsewhere it is hidden, and Save image becomes the primary button.
+- **Save image:** downloads `orbyn-recap-<login>-<year>-<template>-<format>.png`.
+- **Copy image:** writes the PNG with `navigator.clipboard.write`. It is hidden where that isn't supported.
+- **Copy link:** copies the card URL with the template and format in it.
+- **Post to:** each opens the network's own compose page in a new tab, prefilled with the text and the card URL. Nothing is posted for the person; they post it themselves.
+  - X: `https://x.com/intent/post?text=&url=`
+  - LinkedIn: `https://www.linkedin.com/sharing/share-offsite/?url=`
+  - Bluesky: `https://bsky.app/intent/compose?text=`
+  - Threads: `https://www.threads.net/intent/post?text=`
+- **Text:** "My 2026 on GitHub: 19,974 contributions, a 46-day streak, mostly TypeScript." It is built from the data in plain words, with no hashtags or emoji.
+- **Feedback:** every action confirms inline in `--th-text-muted` beside the button ("Copied", "Saved"). No toasts.
+- **Compare:** the compare final page uses the same studio with the compare poster in each format. Its templates are Scorecard and Side by side.
+- **Planned:** link previews with the image (server-rendered Open Graph images). Not built yet, and never claimed as available.
+
+## More motion
+
+All of these use the existing tokens:
+
+- **Total:** the calendar lights in day order, in step with the odometer, so the count and the cells finish together.
+- **Streak:** the busiest day sends a one-time "ping", a 1px `--hl` square outline growing 1 to 3 times its size while fading over 700ms. Then it stays still.
+- **Languages:** cells leave in a seeded shuffle rather than day order, so the regrouping reads as sorting.
+- **Persona:** the sorted grid fills busiest first.
+- **Summary:** the poster's calendar cells fly in from the field's last positions; the field hands them over.
+- **Template and format switch:** the preview cross-fades in 300ms, and the frame animates to the new aspect with the field spring, with no layout jump.
+- **Reduced motion:** none of the above; cells snap into place.
+
+## Motion
+
+Motion tokens live in one place (`web/src/anim.ts`):
+
+- **Field spring:** stiffness 140, damping 22, integrated per cell from its presented value. A retarget mid-flight continues from where the cell is.
+- **Wave:** each cell starts after `rank × spread`. Rank is day order by default, and spread is 520ms. Hello uses 900ms, Languages 700ms and Persona 1100ms.
+- **Colour:** cells cross-fade their colour and tone alpha over about 330ms once they start.
+- **Text:** rise 10px and fade in over 420ms, `cubic-bezier(.16,1,.3,1)`. The display title rises 18px. Stagger is 60 to 120ms. No letter-by-letter animation.
+- **Figures:** an odometer rolls each digit column, 1200 to 1500ms, with a soft spring. Small stats count up over 900 to 1100ms.
+- **Scene exit:** the old text fades out over 200ms with no movement. The field carries the transition.
+- **Idle shimmer and loader scan:** only on the landing page and the loader. One linear sweep every 4200ms. The band is 7 columns of flat alpha steps, 0.16, 0.28, 0.42, 0.56, 0.42, 0.28, 0.16, moving one column at a time, with no gradient. The loader scan reveals each cell's level as the band's centre passes, with a 330ms cross-fade, and fades back to ghost over the last 330ms of the loop.
+- **Spring mass:** 1.
+- **Story dwell:** each scene fills its segment linearly over 6000ms, or 8000ms when its text runs to two lines or more on a phone. Press and hold pauses the fill, and the segment dims to 40%. Tap the right 70% to go forward, the left 30% to go back.
+- **Weekdays:** the old columns lower first, then the cells regroup.
+- **Error:** a 150ms linear opacity fade. No shake, no movement, no colour pulse.
+- **Per-transition numbers:** `artifacts/recap-motion.html` in orbyn-designs (main) has the numbers table for each transition. It is the source for the timings this section doesn't give, including inventions I1 to I27. Where it conflicts with this document, this document wins. Known differences: Hello starts from the portrait (see Portrait from days), Languages uses labelled rows (see Labels), and the ambient field is added on every page.
+- **Reduced motion:** cells snap to their targets, text fades over 150ms, no shimmer, and the story waits for input.
+- **Performance:** one canvas, drawn only while something moves. Hold 60fps with 366 cells at 2× DPR.
+
+## Story length
+
+The story has ten scenes plus the Summary, so the progress bar has eleven segments. The comparison keeps its own count.
+
+## Labels
+
+Every colour that means something has its name next to it. No legend-only colour and no colour without a label. Language and repository cells are labelled rows (swatch, name, cells, share). In comparisons, shared rows sit at the top on the same row index. Only a row that just one person has carries a tag, "Only @login". The other person's column shows that row as ghost cells.
+
+## Copy confirmations
+
+Inline, in `--th-text-muted`, for 2.4s: "Link copied", "Image copied", "Image saved". Never a bare "Copied".
+
+## Poster text
+
+All poster text is at least 32px at the 1080px export (about 11px at 375 wide). If the content doesn't fit a format at that size, the template restacks for that format, for example by moving stats to two columns, dropping the language list to the top 3, or shortening the calendar to half-years. It never shrinks below 32px.
+
+## Borders and focus
+
+- **One border:** inputs, selects, ghost buttons, thumbnails and the poster frame use 1px `--th-bd-default`. Hover raises it to `--th-bd-strong`. A control never draws a thicker border.
+- **Focus:** a 2px `--th-text-title` outline with a 2px offset (`outline`, not `border` or `box-shadow`), drawn outside the control. No ancestor of a focusable control may clip it: no `overflow: hidden` within 4px of a control. The input wrapper shows focus with `:focus-within` on the wrapper, and the inner input has no ring of its own.
+- **Joined controls:** in the landing form, input, year select and Launch are separate controls with an 8px gap. A ring never overlaps its neighbour, and no border bleeds onto the next control.
+- **Selected thumbnail:** a 2px `--th-text-title` outline, offset 3px, following the thumbnail's radius (8px). The thumbnail image fills its frame edge to edge, with no grey bands inside. Unselected thumbnails have the 1px border.
+- **Radii:** inputs, selects and buttons 12px; chips are pills; thumbnails 8px; the poster preview 16px. A ring's radius is the control's radius plus its offset.
+
+## Ambient field (background motion)
+
+Every page has a quiet background made of days. It is the same idea as the scenes, never particles, stars or gradients.
+
+- **Grid:** one full-viewport canvas behind the content, `position: fixed`, `pointer-events: none`. It is a grid of square cells on a 16px pitch (12px on phones) with 10px cells (8px on phones), radius 24% of the cell. At rest every cell is ghost, at a per-theme alpha: Light 0.05, Dark 0.09, Dim 0.08. Dark and Dim need more, because light ink on a near-black page reads weaker than dark ink on white.
+- **Year wave:** every 9s, a diagonal wave crosses the grid from top left to bottom right in 2.4s. Each cell the wave passes takes the ink level of a day of the year being shown (the user's calendar, the sample on the landing page, both people alternating on compare pages), mapped by column. It rises for 300ms, holds for 600ms and falls for 1600ms. The wave is a diagonal band about 30% of the viewport wide, never the whole screen at once. The peak alpha is 0.12 in Light, 0.16 in Dark and 0.15 in Dim. It is visible, but quieter than the scene's own field. Once per wave, the busiest day flashes `--hl` at 0.35 as a single 3×3 block of cells where the band crosses its column, never a whole column of `--hl` cells.
+- **Pointer:** desktop only (`pointer: fine`). Cells within 96px of the pointer lift to the theme's wave peak × 0.8 on the spring (stiffness 140, damping 22) and fall back over 600ms. Touch does nothing.
+- **Story:** on each scene change, a ring of cells ripples out once from the centre of the field slot (700ms, peak 0.08). The scene's own field stays in front.
+- **Loader:** the wave runs every 2.4s while loading.
+- **Under content:** the grid is continuous, with no cut-outs, boxes or blank rectangles anywhere. Under text blocks, the calendar slot and controls (plus 12px around them), cells stay at the rest alpha: the wave, the `--hl` flash and the pointer lift skip them. At rest you can't see where content sits. During a wave, the band simply passes behind the content without brightening. Controls (inputs, selects, buttons, chips) have their own opaque fill, so the grid doesn't show through a control. The poster and the panel are surfaces with their own fill. Nothing else gets a fill.
+- **Theme:** colours come from `--cell-ink` and `--hl`, re-read on a theme change.
+- **Cost:** one canvas, devicePixelRatio capped at 2. Draw only while a wave, ripple or pointer lift is active, and idle otherwise with no requestAnimationFrame loop. Pause on `visibilitychange`. Each frame takes at most 2ms on a mid laptop.
+- **Reduced motion:** the static ghost grid only, with no wave, ripple or pointer lift.
+- **Where:** landing, loader, story, card and summary pages, the compare pages and the error states.
+
+## Share logos
+
+The Post to buttons use each network's own mark, never a stand-in icon: X (the X logo, not a close cross), LinkedIn ("in"), Bluesky (the butterfly) and Threads (the @-like mark). Take the paths from the Simple Icons set (CC0) at a pinned version. Where a mark is missing there (Simple Icons has dropped some brands, LinkedIn among them), use the brand's official downloadable asset. Vendor each as SVG path data, with its source and version noted in a comment. No runtime dependency. Draw them in one colour, `currentColor`, 16px, which the brands allow for monochrome share buttons. Do not redraw, recolour per brand, or distort them. Each button's label is the network's name.
+
+## Recap mark
+
+Recap joins the Orbyn product mark family, following the rules in orbyn-designs `assets/README.md`.
+
+- **Geometry:** the family ring (radius 124.5, stroke 29 on the 512 grid) and the dot (radius 31) at 4:30 (135° clockwise from 12), a free position. Around the dot, the ring is knocked out to radius 45, like the other marks.
+- **Accent:** `c2`, green: `#22c55e` light and `#4ade80` dark. It is the one accent no other app uses.
+- **Glyph:** four days, a 2×2 grid of filled rounded squares inside the ring. Each square is 44 on the 512 grid, with a gap of 20 and radius 10, centred at 256,256 (squares from 202 to 310).
+- **Files:** in `web/public/brand/`: `symbol.svg`, `symbol-dark.svg`, `symbol-mono.svg` (`currentColor`, dot `var(--logo-accent)`), a hand-set `symbol-24.svg` and `symbol-20.svg`, and `favicon.svg` (a tile with light and dark through `prefers-color-scheme`, like the family favicons). Replace the current favicon.
+- **Rules:** never recolour the dot, stretch it, or add a shadow or outline. The smallest size is 16px, and the clear space is the dot's diameter.
+- **Source:** the family kit in orbyn-designs doesn't build this mark yet. Until it does, the SVGs here are the source, with a comment naming this section.
+
+## Nav bar
+
+Every page except the running story has one floating nav bar.
+
+- **Shape:**
+  - A pill, 56px tall, radius 999px.
+  - Fill: opaque `--th-card-bg` with a 1px `--th-bd-default` border. No shadow or blur.
+  - Sticky at 12px from the top. Max width 1120px, centred, with 16px side gutters.
+  - The ambient field stays clear around it.
+- **Left:** the Recap mark at 24px, then "Orbyn Recap" (Geist 500, 15px). It is one link to `/` with `aria-label="Orbyn Recap home"`. Hover shows `--th-on-6` behind the link at radius 999, and focus is the standard ring.
+- **Right, in order:**
+  - Text links "Sample" (`/sample`) and "Compare" (opens the landing page in compare mode with the first name focused), in `--th-text-body` at 14px.
+  - A GitHub icon link to `https://github.com/orbyn-dev/orbyn-recap`.
+  - The theme button.
+  - The current page's link is `--th-text-title` with a 2px underline offset 6px.
+- **Phones (under 640px):** the mark and wordmark stay. The Sample and Compare links fold into a 36px icon button with a menu: a small opaque popover with radius 16, the two links and the GitHub link, closed with Escape or a tap outside. The theme button stays.
+- **Story:** the bar is replaced by the story chrome. The chrome's left side gets the 24px mark as a home link, which exits the story (same as close).
+- **Card and summary pages:** the bar sits above the studio. The studio panel scrolls under it, with no overlap: content starts below the bar plus 16px.
+- **Motion:** the bar fades in with the first text, over 330ms. On scroll down past 80px, the pill tightens to 48px over 200ms. Under reduced motion it doesn't tighten.
