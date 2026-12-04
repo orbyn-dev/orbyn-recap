@@ -75,6 +75,74 @@ Persona titles (server copy) are plain. Each title has its line:
 
 The poster PNG is 1080×1350. It uses the current theme's page and ink, Geist, the calendar in cells, and a language bar of flat segments. No stars, no gradients.
 
+## Clean
+
+Every scene holds at most four things: an eyebrow, one statement (a headline or a figure), the field, and one caption. Labels sit on the data, not in a separate legend. There are no boxes, borders or dividers inside scenes; space does the separating. A scene uses at most two text sizes besides its figure. If a scene needs more words, it is two scenes.
+
+## Composition
+
+One centred stage, max 1120px wide, side gutters clamp(16px, 5vw, 64px). The progress bar and every scene line up with it. Inside a scene, top to bottom: the words, then the field slot filling the remaining height (at least 55% of the viewport on desktop), then the caption directly under the field.
+
+Type sizes:
+
+- Headline: clamp(36px, 5.5vw, 72px)
+- Figure: clamp(96px, 18vw, 220px)
+- Display: clamp(56px, 9vw, 120px)
+- Eyebrow: 15px
+
+Story chrome is only the progress bar, pause and close. The theme switch lives on the landing page and the final pages.
+
+Annotations come from the layout geometry and are placed at real cell coordinates, recomputed on resize:
+
+- Axis labels sit under bar centres, and the busiest bar shows its total above it.
+- The streak shows its start and end dates under its first and last cells.
+- The busiest day gets a callout with a 1px leader line.
+- Repository counts sit at the end of each bar.
+
+## The year in depth (3D)
+
+A scene after Total: "Your year in depth." The calendar tilts into an isometric view, and every day rises into a column whose height follows √(count / max). The busiest day is `--hl`; every other column is ink. The field draws it on the same 2D canvas: three shaded faces per column (top at full tone, the two sides at 0.72 and 0.5), drawn back to front. No WebGL and no new dependency.
+
+It is a working surface, not decoration:
+
+- Drag horizontally to turn it, from yaw -60° to 60°, and vertically to tilt it, from pitch 25° to 65°. With the scene focused, the arrow keys do the same.
+- Hovering or tapping a column shows "Mon, Nov 25 · 1,060".
+- Interacting pauses the story's auto-advance until the person moves on.
+- On release, it springs to the nearest of yaw -30°, 0° and 30°.
+- It never rotates on its own.
+- With reduced motion, the view tilts without animating, and drag and hover still work.
+
+Default view: yaw -30°, pitch 45°, with the slot fitting the whole year.
+
+## Final pages
+
+- **Summary:** the last story scene. It holds the poster plus Save image, Copy link, Compare with someone, Watch again and Try another name. The theme switch is in its header.
+- **Card page:** `/{login}/card?year=` shows the poster on its own, without the story, so a shared link opens straight on it. It has the same actions, and "Watch the story" replaces Watch again. The poster PNG and the card use the same layout.
+
+## Comparison
+
+Compare two people's years for the same year.
+
+- **Entry points:** "Compare with someone" on the final pages opens a second username field. On the landing page, "Compare two people" adds one.
+- **Route:** `/compare/{a}/{b}?year=`. Both recaps load in parallel. An error names the login that failed and keeps both names in the form.
+- **Colour:** person A is ink and person B is `--hl` in every compare scene, chart and label. The names are always shown next to their colour.
+- **Field:** the compare field holds two years of cells (2 × 366), on its own field instance.
+- **Copy:** neutral. "More contributions: @a", never winner or loser language.
+
+Scenes:
+
+| # | Scene | Words | Field |
+| --- | --- | --- | --- |
+| 1 | Face-off | Both names, with "2026 on GitHub" | Mirrored waveforms: A above the axis, B below |
+| 2 | Totals | Two figures side by side | Two calendars stacked, A over B, on one scale |
+| 3 | In depth | "Side by side, day by day." | Two 3D years side by side on one shared height scale. The same drag turns both. |
+| 4 | Rhythm | "When you each work." | Paired weekday bars, A then B, per day |
+| 5 | Languages | Shared languages named in the headline, for example "You both write TypeScript." | Two waffles. Shared languages are in full colour; one person's own languages are at 0.4 alpha. |
+| 6 | Scorecard | Rows: contributions, active days, longest streak, pull requests, reviews, stars given. Each row has a bar extending to each side and "More: @a" in the caption. | Row bars built from cells |
+| 7 | Final | A compare poster (both names, the scorecard and both mini calendars), plus Save image, Copy link, Swap, Compare others and Back to @a. | Calendars inside the poster |
+
+The compare poster PNG is 1080×1350, in the same style as the single poster.
+
 ## Motion
 
 Motion tokens live in one place (`web/src/anim.ts`):
