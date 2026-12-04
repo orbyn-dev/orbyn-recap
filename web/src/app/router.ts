@@ -86,16 +86,17 @@ export const compareHost = {
 };
 
 /** The tab's title as the app moves between pages; the same wording the server writes for a fresh load (lib/seo.ts). */
-const HOME_TITLE = "Orbyn Recap: your GitHub year in review, animated";
+/** Matches the server's home title (lib/seo.ts homeMeta). */
+const homeTitle = () => `GitHub Wrapped ${state.thisYear}: your GitHub year in review · Orbyn Recap`;
 export const pageTitle = (text: string) => (document.title = `${text} · Orbyn Recap`);
 
 export function go() {
   const r = parseRoute();
   if (r === "home") {
-    document.title = HOME_TITLE;
+    document.title = homeTitle();
     home();
   } else if ("a" in r) {
-    pageTitle(r.b ? `@${r.a} and @${r.b}: ${r.year ?? state.thisYear} on GitHub, side by side` : `Compare @${r.a} on GitHub`);
+    pageTitle(r.b ? `@${r.a} vs @${r.b}: GitHub Wrapped ${r.year ?? state.thisYear}, side by side` : `Compare @${r.a} on GitHub`);
     leave();
     state.teardown = showCompare(r, compareHost);
   } else void start(r);

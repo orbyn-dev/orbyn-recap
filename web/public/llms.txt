@@ -1,6 +1,6 @@
 # Orbyn Recap
 
-> A free GitHub year in review: any GitHub user's public activity for one year, as a short animated story. No sign-in.
+> A free GitHub Wrapped and year in review: any GitHub user's public activity for one year, as a short animated story. No sign-in. Independent; not made by GitHub.
 
 - Home: https://githubrecap.orbyn.dev/ (type a username, pick a year, press Launch)
 - About and FAQ: https://githubrecap.orbyn.dev/about

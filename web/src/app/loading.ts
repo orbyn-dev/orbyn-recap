@@ -52,7 +52,7 @@ export async function start(route: Route) {
     stopFollow();
     ambient.loading(false);
     ambient.years([recap]);
-    pageTitle(`${recap.name && recap.name !== recap.login ? `${recap.name} (@${recap.login})` : `@${recap.login}`}: ${recap.year} on GitHub`);
+    pageTitle(`${recap.name && recap.name !== recap.login ? `${recap.name} (@${recap.login})` : `@${recap.login}`}: GitHub Wrapped ${recap.year}`);
     document.title = `${recap.name ?? recap.login} · ${recap.year} · Orbyn Recap`;
     const leaveToHome = () => {
       history.pushState(null, "", "/");

@@ -10,10 +10,23 @@ export const SITE_URL = (process.env.SITE_URL ?? "https://githubrecap.orbyn.dev"
 export const SITE_NAME = "Orbyn Recap";
 export const OG_IMAGE = { path: "/og.png", width: 1200, height: 630, alt: "Orbyn Recap: your GitHub year in review, one square for each day" };
 
+/**
+ * What people type into search for this: "GitHub Wrapped" and the year first, then "GitHub year in review"
+ * and "GitHub recap" (search results and launch listings, December 2026). Titles lead with those words.
+ */
+export function homeMeta(year: number): PageMeta {
+  return {
+    title: `GitHub Wrapped ${year}: your GitHub year in review · ${SITE_NAME}`,
+    description: `See your GitHub Wrapped ${year}: an animated year in review of your contributions, longest streak, busiest days, top languages and repos. Free, no sign-in.`,
+    canonical: "/",
+    robots: "index, follow",
+  };
+}
+
+/** The year-free description, for pages that have no year of their own. */
 export const HOME = {
-  title: "Orbyn Recap: your GitHub year in review, animated",
   description:
-    "See any GitHub user's year as an animated story: contributions, streaks, busiest days, languages and top repositories. Free, no sign-in, public data only.",
+    "See any GitHub user's year as an animated story, a GitHub Wrapped: contributions, streaks, busiest days, languages and top repositories. Free, no sign-in, public data only.",
 };
 
 export interface PageMeta {
@@ -54,8 +67,8 @@ export function personFacts(r: Recap): string {
 export function personMeta(r: Recap, currentYear: number, opts: { card?: boolean } = {}): PageMeta {
   const who = r.name && r.name !== r.login ? `${r.name} (@${r.login})` : `@${r.login}`;
   return {
-    title: `${who}: ${r.year} on GitHub · ${SITE_NAME}`,
-    description: `${personFacts(r)}. See @${r.login}'s year on GitHub as an animated story.`,
+    title: `${who}: GitHub Wrapped ${r.year} · ${SITE_NAME}`,
+    description: `${personFacts(r)}. See @${r.login}'s GitHub Wrapped ${r.year}, an animated year in review.`,
     canonical: personPath(r.login, r.year, currentYear),
     // The card page is the same year as a poster: the story page is the one to index.
     robots: opts.card ? "noindex, follow" : "index, follow",
@@ -64,7 +77,7 @@ export function personMeta(r: Recap, currentYear: number, opts: { card?: boolean
 
 export function compareMeta(a: string, b: string, year: number, currentYear: number): PageMeta {
   return {
-    title: `@${a} and @${b}: ${year} on GitHub, side by side · ${SITE_NAME}`,
+    title: `@${a} vs @${b}: GitHub Wrapped ${year}, side by side · ${SITE_NAME}`,
     description: `Compare @${a} and @${b} on GitHub in ${year}: contributions, streaks, weekdays, languages and more, day by day.`,
     canonical: year === currentYear ? `/compare/${a}/${b}` : `/compare/${a}/${b}?year=${year}`,
     // Every pair of people would be a page: only the people themselves are indexed.
@@ -112,15 +125,26 @@ export function personBody(r: Recap): string {
   const who = r.name ?? `@${r.login}`;
   return [
     `<div class="pre">`,
-    `<h1>${escapeHtml(who)}: ${r.year} on GitHub</h1>`,
+    `<h1>${escapeHtml(who)}: GitHub Wrapped ${r.year}</h1>`,
     `<p>${escapeHtml(`@${r.login} made ${personFacts(r)}.`)}</p>`,
-    `<p><a href="/">Make your own GitHub year in review</a> · <a href="/about">About ${SITE_NAME}</a></p>`,
+    `<p><a href="/">Make your own GitHub Wrapped</a> · <a href="/about">About ${SITE_NAME}</a></p>`,
+    `</div>`,
+  ].join("");
+}
+
+/** The home page's first text: what the landing says, plus what a recap holds. */
+export function homeBody(year: number): string {
+  return [
+    `<div class="pre">`,
+    `<h1>GitHub Wrapped ${year}: your year on GitHub, one day at a time</h1>`,
+    `<p>${SITE_NAME} turns a GitHub user's public activity for a year into a short animated year in review: total contributions on a calendar of every day, busiest weekday and month, longest streak, top languages, pull requests and reviews, and top repositories. Type a username to start. It's free, with no sign-in.</p>`,
+    `<p><a href="/about">How ${SITE_NAME} works</a></p>`,
     `</div>`,
   ].join("");
 }
 
 export function plainBody(heading: string, text: string): string {
-  return `<div class="pre"><h1>${escapeHtml(heading)}</h1><p>${escapeHtml(text)}</p><p><a href="/">${SITE_NAME}: your GitHub year in review</a> · <a href="/about">About</a></p></div>`;
+  return `<div class="pre"><h1>${escapeHtml(heading)}</h1><p>${escapeHtml(text)}</p><p><a href="/">${SITE_NAME}: your GitHub Wrapped and year in review</a> · <a href="/about">About</a></p></div>`;
 }
 
 /** Swaps the template's marked head and body blocks. A template without the markers is returned with the head prepended to </head>. */

@@ -18,7 +18,9 @@ export function home(prefill = "", error = "", pickedYear: number | null = null,
 
   // /?compare opens this page with the second name ready and the first one focused.
   const asCompare = new URLSearchParams(location.search).has("compare");
-  const title = h("h1", { class: "display landing-title", text: "Your year on GitHub, one day at a time." });
+  // The words people search for, said once above the headline: the headline itself stays ours.
+  const eyebrow = h("span", { class: "landing-eyebrow caption", text: `GitHub Wrapped ${state.thisYear} · your year in review` });
+  const title = h("h1", { class: "landing-h1" }, eyebrow, h("span", { class: "display landing-title", text: "Your year on GitHub, one day at a time." }));
   const slot = h("div", { class: "slot landing-slot", attrs: { "data-clear": "", role: "img", "aria-label": "This year's calendar, one square for each day" } });
   const input = h("input", {
     attrs: {
@@ -89,6 +91,7 @@ export function home(prefill = "", error = "", pickedYear: number | null = null,
   void serverYear().then((y) => {
     if (y === state.thisYear) return;
     state.thisYear = y;
+    eyebrow.textContent = `GitHub Wrapped ${y} · your year in review`;
     if (year.isConnected) {
       fillYears();
       refresh();

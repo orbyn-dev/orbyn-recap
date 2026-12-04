@@ -14,6 +14,16 @@
       ],
       "destination": "https://githubrecap.orbyn.dev/:path*",
       "permanent": true
+    },
+    {
+      "source": "/_app",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/_app.html",
+      "destination": "/",
+      "permanent": true
     }
   ],
   "rewrites": [
@@ -46,6 +56,10 @@
       "destination": "/api/not-found"
     },
     {
+      "source": "/",
+      "destination": "/api/page"
+    },
+    {
       "source": "/:path*",
       "destination": "/api/page"
     }
@@ -53,7 +67,7 @@
   "cleanUrls": true,
   "functions": {
     "api/page.ts": {
-      "includeFiles": "web/dist/index.html"
+      "includeFiles": "web/dist/_app.html"
     }
   }
 }
