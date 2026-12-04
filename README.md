@@ -35,9 +35,23 @@ For front-end work, run the server as above and `npm run dev` in `web/`, then op
 | Variable | Default | Meaning |
 | --- | --- | --- |
 | `GITHUB_TOKEN` | none | Token for the GitHub GraphQL API. In production, use one with public access only. |
+| `GITHUB_API_URL` | `https://api.github.com/graphql` | GraphQL endpoint. Point it at a fake for tests. |
 | `PORT` | `8787` | Port to listen on |
 | `BIND_ALL` | unset | `1` listens on every interface instead of 127.0.0.1 |
 | `STATIC_DIR` | `../web/dist` | Built front end to serve |
+| `CACHE_TTL_SECS` | `900` | How long a recap is served without asking GitHub again. An older copy is still served for up to 24 hours if GitHub fails. |
+| `RATE_LIMIT_BURST` | `20` | Recap requests one client may send at once. `0` turns the limit off. |
+| `RATE_LIMIT_PER_MINUTE` | `30` | Recap requests a client earns back each minute. Over the limit, `/api/recap` answers 429 with `Retry-After`. |
+| `TRUST_PROXY` | unset | `1` reads the client address from the last `X-Forwarded-For` entry. Set it only behind a proxy that adds that header; otherwise anyone can fake it. |
+
+## Docker
+
+```bash
+docker build -t orbyn-recap .
+docker run --rm -p 8787:8787 -e GITHUB_TOKEN=<token> orbyn-recap
+```
+
+The image builds the site with Node 24 and the server with Rust stable, then runs the server as a non-root user with `BIND_ALL=1` and `STATIC_DIR` set to the built site. Behind a reverse proxy, also pass `-e TRUST_PROXY=1`.
 
 ## Layout
 
