@@ -92,12 +92,14 @@ Every scene holds at most four things: an eyebrow, one statement (a headline or 
 
 One centred stage, max 1120px wide, side gutters clamp(16px, 5vw, 64px). The progress bar and every scene line up with it. Inside a scene, top to bottom: the words, then the field slot filling the remaining height (at least 55% of the viewport on desktop), then the caption directly under the field.
 
+**3D view:** the projected year (its on-screen bounding box, bars included) is centred in the space below the words, and scaled so its longer side fills 90% of that space.
+
 **Fit, not fill:** a field is drawn at its natural size, with the cell size its grid needs to fit the width and the height left over, capped at 28px on desktop and 14px on phones. It is not stretched to fill the slot. Then the words and the drawn field are centred together as one block in the space under the chrome:
 - The gap between the words and the field is 40px on desktop and 24px on phones.
 - No empty band taller than 64px may sit inside the block.
 - The block never starts higher than 24px below the chrome.
 
-The ambient grid's exclusion box is the drawn field plus its own labels (month names, axis labels, annotations, legends and the caption under the field), plus one ambient pitch. No ambient cell sits under any text in a scene. Month grids, waffles and unit grids keep their own gap of one cell between groups.
+The ambient grid's exclusion shape is the convex hull of the drawn cells as they appear on screen (for the 3D view, every projected base and top corner), together with the boxes of the field's own labels (month names, axis labels, annotations, legends and the caption under the field), plus one ambient pitch. No ambient cell sits under any text in a scene. Month grids, waffles and unit grids keep their own gap of one cell between groups.
 
 Type sizes:
 
