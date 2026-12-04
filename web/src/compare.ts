@@ -104,6 +104,7 @@ export function compareControl(
   });
   const wrap = h("label", { class: "input-wrap input-second" }, h("i", { class: "who-dot is-b", attrs: { "aria-hidden": "true" } }), h("span", { class: "at mono", text: "@" }), input);
   const button = h("button", { class: "link link-btn", text: "Compare two people", attrs: { type: "button", "aria-expanded": "false" } });
+  const dotA = h("i", { class: "who-dot is-a", attrs: { "aria-hidden": "true" } });
   let on = false;
   button.addEventListener("click", () => {
     on = !on;
@@ -112,10 +113,13 @@ export function compareControl(
     button.textContent = on ? "Just one person" : "Compare two people";
     launch.textContent = on ? "Compare" : "Launch";
     if (on) {
-      first.closest(".input-wrap")?.insertAdjacentElement("afterend", wrap);
+      const firstWrap = first.closest(".input-wrap");
+      firstWrap?.insertAdjacentElement("afterend", wrap);
+      firstWrap?.prepend(dotA);
       input.focus();
     } else {
       wrap.remove();
+      dotA.remove();
     }
   });
   return { button, second: () => (on ? input.value.trim().replace(/^@/, "") : null) };
@@ -180,6 +184,7 @@ export function showCompare(route: CompareRoute, host: Host): () => void {
     ].flatMap((x) => (x.result.status === "rejected" ? [{ login: x.login, error: x.result.reason as unknown }] : []));
     if (ra.status !== "fulfilled" || rb.status !== "fulfilled") {
       f.shimmer(false);
+      f.to([], { spread: 0 });
       const message = failureText(failed);
       history.replaceState(null, "", compareUrl(la, lb, route.year));
       teardown = form(host, { a: la, b: lb, year: route.year, error: message });
