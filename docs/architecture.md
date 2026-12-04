@@ -110,3 +110,37 @@ One centred stage (max 1120px). A single full-viewport canvas, `#field`, draws o
 - `api.ts`, `icons.ts`: the JSON contract and client-side error copy by HTTP status; inline icons.
 
 With reduced motion, movement becomes short fades, cells snap, and the story only moves when you ask.
+
+## Code map
+
+Code is grouped by what it does, so you can find a feature by its folder. Entry points stay at the top of `web/src`; everything else lives in an area folder. Each folder opens with a one-line comment in its main file saying what it owns.
+
+```
+api/                  one thin file per Vercel Function, each calling its handler in lib/handlers/
+lib/
+  handlers/           one file per endpoint: recap, search, user, avatar, health, page, site (robots and sitemap), not-found;
+                      shared.ts holds guarded(), loginOf(), the year and GitHub-failure helpers
+  github.ts           GitHub GraphQL and REST calls
+  recap.ts            raw GitHub data to the recap (pure)
+  seo.ts              head tags, first text, robots and sitemap (pure)
+  avatar.ts errors.ts http.ts validate.ts
+web/src/
+  main.ts             entry for index.html: theme, fields, keyboard mode, router start
+  about.ts            entry for about.html
+  app/                the page shell: router.ts (routes, URLs, titles, go), landing.ts, loading.ts (loader and errors),
+                      card.ts, follow.ts, keyboard.ts, nav.ts, theme.ts, mark.ts
+  data/               api.ts, compare-data.ts: the JSON contract and client error copy
+  field/              the canvases of day cells: field.ts, ambient.ts, depth-controls.ts, lang-rows.ts,
+                      layouts/ (calendar.ts, months.ts, bars.ts, grids.ts, depth.ts, index.ts) and compare-layouts.ts
+  story/              player.ts (playScenes, fitScene), story.ts (playStory), summary.ts,
+                      scenes/ (one file per scene, parts.ts for slot, fit, marks and shared text, index.ts for the list)
+  compare/            compare.ts, compare-scenes.ts
+  game/               guess.ts (cards and flow), guess-score.ts (pure rules)
+  share/              studio.ts and poster/
+  ui/                 anim.ts, icons.ts, avatar.ts, people.ts: pieces any page uses
+  styles/             tokens.css, base.css (type, links, buttons, inputs), app.css (nav, landing, footer, keyboard mode),
+                      story.css (chrome, scenes, fit), game.css, share.css, about.css, compare.css
+tests/                black-box tests of the handlers and the pure modules
+```
+
+Rules: a folder imports from `ui/`, `data/` and `field/` freely. `story/`, `compare/`, `game/` and `share/` never import from `app/`. Only `app/` knows about routes. No barrel files except `field/layouts/index.ts` and `story/scenes/index.ts`, which keep their callers' imports short.
