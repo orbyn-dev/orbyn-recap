@@ -23,9 +23,11 @@ export function attachDepthControls({ target, field, scene, tip, text }: DepthCo
     const at = i === null ? null : field.anchor(i);
     if (!label || !at) return hide();
     tip.textContent = label;
-    tip.style.left = `${at.x}px`;
-    tip.style.top = `${at.y - 10}px`;
     tip.classList.add("on");
+    // The tip stays inside the screen: it slides in from an edge and never rises above the screen.
+    const half = tip.offsetWidth / 2;
+    tip.style.left = `${Math.min(Math.max(at.x, half + 8), document.documentElement.clientWidth - half - 8)}px`;
+    tip.style.top = `${Math.max(at.y - 10, tip.offsetHeight + 8)}px`;
   };
 
   let drag: { x: number; y: number; moved: boolean } | null = null;

@@ -76,8 +76,9 @@ export function marksLayer(): HTMLElement {
 
 type Anchor = "c" | "l" | "r";
 
-export function mark(layer: HTMLElement, text: string, x: number, y: number, opts: { anchor?: Anchor; cls?: string } = {}): HTMLElement {
-  const el = h("span", { class: `mark m-${opts.anchor ?? "c"} ${opts.cls ?? ""}`.trim(), text });
+/** `above` hangs the label up from y, so y is the edge it must clear: 8px of gap is the caller's to leave. */
+export function mark(layer: HTMLElement, text: string, x: number, y: number, opts: { anchor?: Anchor; cls?: string; above?: boolean } = {}): HTMLElement {
+  const el = h("span", { class: `mark m-${opts.anchor ?? "c"} ${opts.cls ?? ""} ${opts.above ? "up" : ""}`.trim(), text });
   el.style.left = `${x}px`;
   el.style.top = `${y}px`;
   layer.append(el);
@@ -403,7 +404,8 @@ function persona(r: Recap): Scene {
   const s = slot("Every day of the year sorted from busiest to quietest in one square grid, the busiest day lit", "slot-sorted");
   const c = caption(`Your ${r.calendar.length} days, busiest first.`);
   const words = h("div", { class: "persona-words" }, e, title, line);
-  const field = h("div", { class: "persona-field" }, s, c);
+  // A reserved line above the grid holds the busiest day's label, so it never lands on a cell.
+  const field = h("div", { class: "persona-field" }, h("div", { class: "label-line" }), s, c);
   const marks = marksLayer();
   // The grid fills busiest first: a cell's rank is its place in the sorted order.
   const order = r.calendar.map((_, i) => i).sort((a, b) => r.calendar[b]!.count - r.calendar[a]!.count || a - b);
@@ -423,7 +425,9 @@ function persona(r: Recap): Scene {
       const first = order[0];
       if (!busy || busy.count === 0 || first === undefined) return;
       const t = layout.sorted(r, boxOf(s))[first]!;
-      mark(marks, `${prettyDate(busy.date)} · ${fmt(busy.count)}`, t.x - t.w / 2, t.y - t.h / 2 - 12, { anchor: "l", cls: "hl" });
+      // 8px above the grid's top edge, measured from where the cells will rest.
+      const top = Math.min(...layout.sorted(r, boxOf(s)).map((c) => c.y - c.h / 2));
+      mark(marks, `${prettyDate(busy.date)} · ${fmt(busy.count)}`, t.x - t.w / 2, top - 8, { anchor: "l", cls: "hl", above: true });
     },
     play() {
       rise(marks, 520);

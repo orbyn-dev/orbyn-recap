@@ -2,6 +2,7 @@
 // The player owns the field's targets: each scene says where the days go.
 
 import type { Recap } from "./api";
+import { ambient } from "./ambient";
 import { dwellFor, fadeOut, fitHeadline, h, reduced } from "./anim";
 import type { Field } from "./field";
 import { icon } from "./icons";
@@ -122,6 +123,9 @@ export function playScenes(root: HTMLElement, { field, labels, onExit, scenes }:
       scene.place?.();
       window.setTimeout(() => current === scene && retarget(), LOWER_MS);
     } else retarget();
+    // One ring ripples out from the middle of the scene's field slot.
+    const at = (scene.el.querySelector(".slot") ?? stage).getBoundingClientRect();
+    ambient.scene(at.left + at.width / 2, at.top + at.height / 2);
   }
 
   const next = () => go(index + 1);

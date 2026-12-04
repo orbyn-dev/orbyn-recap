@@ -32,7 +32,9 @@ body {
   overflow: hidden;
   overscroll-behavior: none;
 }
-#app { position: relative; height: 100dvh; }
+#app { position: relative; z-index: 1; height: 100dvh; }
+/* The ambient field: a quiet grid of days behind every page. It never takes a click. */
+#ambient { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
 /* The field sits over the page and never takes a click. Slots keep text out of its way. */
 #field { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 5; }
 button, input, select { font: inherit; color: inherit; }
@@ -163,6 +165,8 @@ button { cursor: pointer; }
 /* Labels sit under the field, at real cell coordinates */
 .marks { position: fixed; inset: 0; pointer-events: none; }
 .mark { position: absolute; white-space: nowrap; font: 400 15px/1 var(--font-mono); color: var(--th-text-muted); }
+.mark.up { margin-top: -1em; }
+.label-line { flex: none; height: 24px; }
 .m-c { transform: translateX(-50%); }
 .m-r { transform: translateX(-100%); }
 .mark.strong { color: var(--th-text-title); }

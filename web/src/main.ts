@@ -11,10 +11,13 @@ import { icon } from "./icons";
 import { blankYear, boxOf, calendar, line, type Year } from "./layouts";
 import { compareControl, compareUrl, parseCompare, showCompare, type CompareRoute } from "./compare";
 import { playStory } from "./story";
+import { ambient, startAmbient } from "./ambient";
 import { finalView, type FinalView } from "./summary";
 import { initTheme, onTheme, themeButton } from "./theme";
 
 initTheme();
+const ambientField = startAmbient();
+if (new URLSearchParams(location.search).has("ambient-cost")) (window as unknown as { __ambient: unknown }).__ambient = ambientField;
 
 const app = document.getElementById("app")!;
 // One cell for each day of a leap year; a common year leaves one cell unused.
@@ -261,7 +264,11 @@ async function start(route: Route) {
   field.to(targets(), { spread: 400 });
   field.shimmer(true);
   const stopFollow = follow(screen.slot, targets);
-  teardown = stopFollow;
+  ambient.loading(true);
+  teardown = () => {
+    stopFollow();
+    ambient.loading(false);
+  };
 
   try {
     // Hold the loader long enough that the row of days reads as a moment, not a flicker.
@@ -271,6 +278,8 @@ async function start(route: Route) {
     await Promise.race([loadAvatar(recap), new Promise((r) => setTimeout(r, 1200))]);
     if (ctl.signal.aborted) return;
     stopFollow();
+    ambient.loading(false);
+    ambient.years([recap]);
     document.title = `${recap.name ?? recap.login} · ${recap.year} · Orbyn Recap`;
     const leaveToHome = () => {
       history.pushState(null, "", "/");
@@ -281,6 +290,7 @@ async function start(route: Route) {
       ? card(recap, route, leaveToHome)
       : playStory(app, recap, field, leaveToHome, (other) => compareHost.go(compareUrl(recap.login, other, route.year)));
   } catch (e) {
+    ambient.loading(false);
     if ((e as Error).name === "AbortError") return;
     history.replaceState(null, "", "/");
     home(route.login ?? "", e instanceof RecapError ? e.message : ERROR_COPY.network, e instanceof RecapError ? e.kind : "", route.year);

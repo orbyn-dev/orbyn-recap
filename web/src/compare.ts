@@ -7,6 +7,7 @@ import { h, reduced, rise, riseAll } from "./anim";
 import { Field } from "./field";
 import { icon } from "./icons";
 import { boxOf } from "./layouts";
+import { ambient } from "./ambient";
 import { playScenes } from "./story";
 import { onTheme } from "./theme";
 import { compareHref, type Pair } from "./compare-data";
@@ -173,6 +174,7 @@ export function showCompare(route: CompareRoute, host: Host): () => void {
     const targets = () => lines(boxOf(rowA), boxOf(rowB));
     f.to(targets(), { spread: 400, rank: dayRank });
     f.shimmer(true);
+    ambient.loading(true);
     const watch = new ResizeObserver(() => f.to(targets(), { spread: 0 }));
     watch.observe(rowA);
     teardown = () => watch.disconnect();
@@ -182,6 +184,7 @@ export function showCompare(route: CompareRoute, host: Host): () => void {
       loadRecap(lb, route.year, ctl.signal),
       new Promise((r) => setTimeout(r, MIN_LOADER_MS)),
     ]);
+    ambient.loading(false);
     if (stopped) {
       f.shimmer(false);
       return;
@@ -201,6 +204,7 @@ export function showCompare(route: CompareRoute, host: Host): () => void {
       return;
     }
     const pair: Pair = { a: ra.value as Recap, b: rb.value as Recap };
+    ambient.years([pair.a, pair.b]);
     f.shimmer(false);
     document.title = `${pair.a.login} and ${pair.b.login} · ${pair.a.year} · Orbyn Recap`;
     teardown = play(host, f, pair, route.year);
