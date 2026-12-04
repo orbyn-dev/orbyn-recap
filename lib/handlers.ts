@@ -1,5 +1,7 @@
 /** The request handlers behind `api/*.ts`. Each takes a web `Request` and returns a web `Response`. */
 
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 import { AvatarError, fetchAvatar } from "./avatar.js";
 import {
   ApiError,
@@ -167,12 +169,27 @@ const PAGE_CACHE = { found: "public, max-age=0, s-maxage=3600, stale-while-reval
 const FALLBACK_TEMPLATE = '<!doctype html><html lang="en"><head><meta charset="utf-8" /><!--seo--><!--/seo--></head><body><main id="app"><!--pre--><!--/pre--></main></body></html>';
 let template: string | null = null;
 
-/** The built index.html, read once from this deployment's own static files. */
+/** Only our own index.html will do: a login wall or an error page in its place would be served as the app. */
+const isOurs = (html: string) => html.includes("<!--seo-->") && html.includes("<!--pre-->");
+
+/**
+ * The built index.html, read once. On Vercel it is bundled with the function (vercel.json `includeFiles`),
+ * so no request goes back to the deployment (previews sit behind a login). Locally, Vite serves it.
+ */
 async function pageTemplate(origin: string, fetchFn: typeof fetch): Promise<string> {
   if (template) return template;
+  if (process.env.VERCEL) {
+    try {
+      const html = await readFile(join(process.cwd(), "web/dist/index.html"), "utf8");
+      if (isOurs(html)) return (template = html);
+    } catch {
+      // fall through to a request
+    }
+  }
   try {
     const res = await fetchFn(`${origin}/index.html`);
-    if (res.ok) return (template = await res.text());
+    const html = res.ok ? await res.text() : "";
+    if (isOurs(html)) return (template = html);
   } catch {
     // fall through: the bare template still carries the right head
   }

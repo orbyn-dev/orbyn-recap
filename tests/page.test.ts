@@ -85,6 +85,16 @@ describe("pages", () => {
     expect(await robots().text()).toBe("User-agent: *\nDisallow: /\n");
   });
 
+  it("never uses someone else's page as the template", async () => {
+    // A protected preview answers the template request with a login page: the bare template is used instead.
+    const loginWall = (async () => new Response("<html><head><title>Login</title></head><body>Sign in</body></html>", { status: 200 })) as unknown as typeof fetch;
+    vi.resetModules();
+    const fresh = await import("../lib/handlers.js");
+    const html = await (await fresh.page(new Request(`https://recap.test/octocat?year=${YEAR}`), loginWall)).text();
+    expect(html).not.toContain("Sign in");
+    expect(html).toContain("<!--seo-->");
+  });
+
   it("still serves the app when GitHub fails, uncached and unindexed", async () => {
     fakes.failGraphql = 502;
     const res = await get(`/octocat?year=${YEAR}`);

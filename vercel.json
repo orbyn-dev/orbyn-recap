@@ -37,5 +37,10 @@
       "destination": "/api/page"
     }
   ],
-  "cleanUrls": true
+  "cleanUrls": true,
+  "functions": {
+    "api/page.ts": {
+      "includeFiles": "web/dist/index.html"
+    }
+  }
 }

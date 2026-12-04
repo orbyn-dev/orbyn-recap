@@ -6,6 +6,7 @@ const config = JSON.parse(readFileSync(new URL("../vercel.json", import.meta.url
   buildCommand: string;
   rewrites: { source: string; destination: string }[];
   cleanUrls: boolean;
+  functions: Record<string, { includeFiles?: string }>;
 };
 
 describe("vercel.json", () => {
@@ -14,6 +15,8 @@ describe("vercel.json", () => {
     expect(config.buildCommand).toContain("npm run build");
     // /about is about.html: one address per page, no .html duplicates.
     expect(config.cleanUrls).toBe(true);
+    // The page function reads the built app from disk, never through the (possibly protected) deployment.
+    expect(config.functions["api/page.ts"]?.includeFiles).toBe("web/dist/index.html");
   });
 
   it("keeps robots and the sitemap, the public URLs, the JSON 404, then every page through the page function", () => {
