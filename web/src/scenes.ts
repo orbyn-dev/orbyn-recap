@@ -5,9 +5,8 @@
 
 import type { Recap } from "./api";
 import { MONTHS, MONTHS_LONG, MOTION, WEEKDAYS, countUp, fmt, plural, reduced, h, odometer, prettyDate, rise, riseAll } from "./anim";
-import { DEFAULT_VIEW, type Field, type Target } from "./field";
+import type { Field, Target } from "./field";
 import { avatarEl, avatarNow, levelsFromImage } from "./avatar";
-import { attachDepthControls } from "./depth-controls";
 import * as langRows from "./lang-rows";
 import * as layout from "./layouts";
 import { boxOf, calendarGeom, layoutBox } from "./layouts";
@@ -25,8 +24,6 @@ export interface Scene {
   el: HTMLElement;
   /** Where each day goes, from the slots' current rectangles. */
   targets(): Target[];
-  /** Where the cells go first when the scene follows the 3D year: the columns lower to a flat grid before the regroup. */
-  lower?(): Target[];
   /** Puts labels at cell coordinates; called after every layout change. */
   place?(): void;
   play(): void;
@@ -62,7 +59,27 @@ function section(id: string, label: string, ...children: Node[]): HTMLElement {
 
 /** The element the canvas reads its rectangle from. Text never sits inside it. */
 export function slot(description: string, cls = ""): HTMLDivElement {
-  return h("div", { class: `slot ${cls}`.trim(), attrs: { role: "img", "aria-label": description } });
+  // A calendar or another dense grid of day cells: the ambient grid keeps out of it.
+  const clear = /\bclear\b/.test(cls);
+  return h("div", { class: `slot ${cls}`.trim(), attrs: { role: "img", "aria-label": description, ...(clear ? { "data-clear": "" } : {}) } });
+}
+
+/**
+ * Fit, not fill: the slot takes the room the words leave, then shrinks to the size its field draws at,
+ * so the words and the field centre together as one block. Called before the slot is read.
+ */
+export function fit(s: HTMLElement, natural: (room: { w: number; h: number }) => { w: number; h: number }, host?: HTMLElement): void {
+  // `host` is a wrapper that grows to the room while measuring and sits at its content's size after.
+  host?.classList.add("fit-measure");
+  s.classList.add("slot-measure");
+  s.style.width = "";
+  s.style.height = "";
+  const room = { w: s.offsetWidth, h: s.offsetHeight };
+  s.classList.remove("slot-measure");
+  host?.classList.remove("fit-measure");
+  const n = natural(room);
+  s.style.width = `${Math.round(n.w)}px`;
+  s.style.height = `${Math.round(n.h)}px`;
 }
 
 const eyebrow = (text: string) => h("p", { class: "eyebrow", text });
@@ -113,7 +130,7 @@ function hello(r: Recap, field: Field): Scene {
   const pic = avatarEl(r, 88);
   pic.classList.add("avatar-hello");
   const who = h("div", { class: "hello-name" }, pic, title);
-  const s = slot("Twelve month grids like a wall calendar, one square for each day, shaded by how busy it was", "slot-fill");
+  const s = slot("Twelve month grids like a wall calendar, one square for each day, shaded by how busy it was", "slot-fit clear");
   const c = caption("Every square is one day of your year. The stronger the square, the busier the day.");
   const marks = marksLayer();
   // The face first, drawn in the days, when the picture is ready and motion is allowed.
@@ -121,7 +138,11 @@ function hello(r: Recap, field: Field): Scene {
   const face = !reduced() && img !== undefined ? levelsFromImage(img, r, FACE_N) : null;
   let phase: "face" | "months" = face ? "face" : "months";
   const el = section("hello", "Hello", e, who, s, c, marks);
-  const months = () => layout.monthGrids(r, boxOf(s)).targets;
+  const fitSlot = () => fit(s, (room) => layout.monthMetrics(room) && { w: layout.monthMetrics(room).totalW, h: layout.monthMetrics(room).totalH });
+  const months = () => {
+    fitSlot();
+    return layout.monthGrids(r, boxOf(s)).targets;
+  };
   if (face) pic.style.opacity = "0";
   return {
     id: "hello",
@@ -129,7 +150,10 @@ function hello(r: Recap, field: Field): Scene {
     duration: face ? 5600 + FACE_HOLD_MS : 5600,
     spread: phase === "face" ? 520 : MOTION.spread.hello,
     el,
-    targets: () => (phase === "face" ? layout.portrait(face!, FACE_N, boxOf(s), r.calendar.length) : months()),
+    targets: () => {
+      const m = months(); // the slot is always the month grids' size, so the words never move when the face gives way
+      return phase === "face" ? layout.portrait(face!, FACE_N, boxOf(s), r.calendar.length) : m;
+    },
     place() {
       marks.replaceChildren();
       if (phase === "face") return;
@@ -157,7 +181,7 @@ function hello(r: Recap, field: Field): Scene {
 
 function total(r: Recap): Scene {
   const fig = h("p", { class: "figure" });
-  const s = slot(`Calendar of ${r.year}, one square for each day`, "slot-calendar");
+  const s = slot(`Calendar of ${r.year}, one square for each day`, "slot-fit clear");
   const c = caption(`contributions in ${r.year} · ${plural(r.active_days, "active day")} · ${plural(r.totals.commits, "commit")}`);
   return {
     id: "total",
@@ -165,7 +189,10 @@ function total(r: Recap): Scene {
     duration: 6200,
     spread: MOTION.maxSpread, // the cells light in day order and finish with the odometer
     el: section("total", "Total", fig, s, c),
-    targets: () => layout.calendar(r, boxOf(s)),
+    targets: () => {
+      fit(s, (room) => layout.calendarSize(r, room));
+      return layout.calendar(r, boxOf(s));
+    },
     play() {
       odometer(fig, r.totals.contributions, 120);
       rise(c, 200);
@@ -173,46 +200,10 @@ function total(r: Recap): Scene {
   };
 }
 
-/** The year in depth: a tilted ground plane with a column for each day. Drag, keys and hover work. */
-function depth(r: Recap, field: Field): Scene {
-  const head = headline("Your year in depth.");
-  const s = slot("The year as columns, one for each day, taller on busier days. Drag or use the arrow keys to turn it.", "slot-fill slot-depth");
-  s.tabIndex = 0;
-  s.dataset.interactive = "1";
-  const c = caption(r.busiest_day && r.busiest_day.count > 0 ? `Drag to turn it. The lit column is your busiest day, ${prettyDate(r.busiest_day.date)} · ${fmt(r.busiest_day.count)}.` : "Drag to turn it. Touch a column for its day.");
-  const tip = h("p", { class: "tip", attrs: { role: "status" } });
-  const el = section("depth", "Your year in depth", head, s, c, tip);
-  const scene: Scene = {
-    id: "depth",
-    label: "In depth",
-    duration: 6500,
-    spread: MOTION.spread.default,
-    el,
-    targets: () => layout.depthTargets(r, boxOf(s)),
-    play() {
-      field.setView(DEFAULT_VIEW);
-      rise(head, 0);
-      rise(c, 160);
-    },
-  };
-
-  attachDepthControls({
-    target: s,
-    field,
-    scene,
-    tip,
-    text: (i) => {
-      const day = r.calendar[i];
-      return day ? `${WEEKDAYS[day.weekday]!.slice(0, 3)}, ${prettyDate(day.date)} · ${fmt(day.count)}` : null;
-    },
-  });
-  return scene;
-}
-
 function bars(r: Recap, id: string, label: string, eyebrowText: string, statement: string, stackOf: (r: Recap, b: layout.Box) => layout.Stack, names: string[], best: number): Scene {
   const e = eyebrow(eyebrowText);
   const head = headline(empty(r) ? "Nothing to chart this year." : statement);
-  const s = slot(`${names.length} bars, built from the days in each`, "slot-fill");
+  const s = slot(`${names.length} bars, built from the days in each`, "slot-fit slot-bars");
   const space = h("div", { class: "axis-space" });
   const marks = marksLayer();
   return {
@@ -221,8 +212,10 @@ function bars(r: Recap, id: string, label: string, eyebrowText: string, statemen
     duration: 5600,
     spread: MOTION.spread.default,
     el: section(id, label, e, head, s, space, marks),
-    targets: () => stackOf(r, boxOf(s)).targets,
-    lower: () => layout.calendar(r, boxOf(s)),
+    targets: () => {
+      fit(s, (room) => ({ w: room.w, h: Math.min(room.h, Math.max(220, room.w * 0.32)) }));
+      return stackOf(r, boxOf(s)).targets;
+    },
     place() {
       const b = boxOf(s);
       const { columns } = stackOf(r, b);
@@ -248,7 +241,7 @@ function streak(r: Recap): Scene {
   const { days, start, end } = r.longest_streak;
   const e = eyebrow("Longest streak");
   const fig = h("p", { class: "figure" });
-  const s = slot("The calendar with the longest streak and the busiest day lit", "slot-calendar slot-annotated");
+  const s = slot("The calendar with the longest streak and the busiest day lit", "slot-fit slot-annotated clear");
   let pinged = false;
   const c = caption(days > 0 ? (days === 1 ? "day in a row" : "days in a row") : "No streak this year.");
   const marks = marksLayer();
@@ -258,7 +251,10 @@ function streak(r: Recap): Scene {
     duration: 6000,
     spread: MOTION.spread.default,
     el: section("streak", "Longest streak", e, fig, s, c, marks),
-    targets: () => layout.streak(r, boxOf(s)),
+    targets: () => {
+      fit(s, (room) => layout.calendarSize(r, room));
+      return layout.streak(r, boxOf(s));
+    },
     place() {
       marks.replaceChildren();
       const b = boxOf(s);
@@ -351,7 +347,13 @@ function together(r: Recap): Scene {
     duration: 5600,
     spread: MOTION.spread.default,
     el: section("together", "With others", e, stats, c),
-    targets: () => unitOf().targets,
+    targets: () => {
+      // Fit, not fill: each grid takes the height its rows need, so the caption sits right under the tallest.
+      slots.forEach((g) => (g.style.height = ""));
+      const { rows, pitch } = unitOf();
+      slots.forEach((g) => (g.style.height = `${Math.ceil(rows * pitch)}px`));
+      return unitOf().targets;
+    },
     place() {
       const { unit } = unitOf();
       c.textContent = `Each square is ${unit === 1 ? "one" : fmt(unit)} pull ${unit === 1 ? "request" : "requests"}, ${unit === 1 ? "review or issue" : "reviews or issues"}.`;
@@ -401,7 +403,7 @@ function persona(r: Recap): Scene {
   const e = eyebrow(`${r.year} in one word`);
   const title = h("h2", { class: "display", text: r.persona.title });
   const line = h("p", { class: "persona-line", text: r.persona.line });
-  const s = slot("Every day of the year sorted from busiest to quietest in one square grid, the busiest day lit", "slot-sorted");
+  const s = slot("Every day of the year sorted from busiest to quietest in one square grid, the busiest day lit", "slot-sorted clear");
   const c = caption(`Your ${r.calendar.length} days, busiest first.`);
   const words = h("div", { class: "persona-words" }, e, title, line);
   // A reserved line above the grid holds the busiest day's label, so it never lands on a cell.
@@ -440,5 +442,5 @@ function persona(r: Recap): Scene {
 }
 
 export function sceneFactories(r: Recap, field: Field): (() => Scene)[] {
-  return [(x: Recap) => hello(x, field), total, (x: Recap) => depth(x, field), weekdays, months, streak, languages, together, repositories, persona].map((make) => () => make(r));
+  return [(x: Recap) => hello(x, field), total, weekdays, months, streak, languages, together, repositories, persona].map((make) => () => make(r));
 }

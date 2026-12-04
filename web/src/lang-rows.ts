@@ -65,9 +65,12 @@ export interface RowsView {
 }
 
 /** The DOM for the rows. In a comparison, `login` tags the rows only this person has. */
-export function rowsEl(rows: LangRow[], opts: { login?: string } = {}): RowsView {
+export function rowsEl(rows: LangRow[], opts: { login?: string; most?: number } = {}): RowsView {
   const tracks: HTMLElement[] = [];
   const list = h("ol", { class: "lang-rows" });
+  // The run column is as wide as the longest run, so every share sits 16px after it, in one column.
+  const most = Math.max(1, opts.most ?? Math.max(...rows.map((r) => cellsFor(r.share))));
+  list.style.setProperty("--run", `${(most * RUN_CELL * RUN_PITCH).toFixed(2)}px`);
   for (const row of rows) {
     const track = h("div", { class: "lang-track", attrs: { "aria-hidden": "true" } });
     tracks.push(track);
@@ -79,6 +82,10 @@ export function rowsEl(rows: LangRow[], opts: { login?: string } = {}): RowsView
   }
   return { el: list, tracks };
 }
+
+/** The widest a run's cell is and the step to the next, as langRuns draws them. */
+const RUN_CELL = 14;
+const RUN_PITCH = 1.28;
 
 /** One cell per five percent, at least one for anything above zero. The same on every row. */
 export const cellsFor = (share: number): number => (share > 0 ? Math.max(1, Math.round(share / 5)) : 0);

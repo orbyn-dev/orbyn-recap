@@ -113,7 +113,7 @@ function home(prefill = "", error = "", pickedYear: number | null = null) {
   // The nav bar's Compare link opens this page with the second name ready and the first one focused.
   const asCompare = new URLSearchParams(location.search).has("compare");
   const title = h("h1", { class: "display landing-title", text: "Your year on GitHub, one day at a time." });
-  const slot = h("div", { class: "slot slot-calendar landing-slot", attrs: { role: "img", "aria-label": "This year's calendar, one square for each day" } });
+  const slot = h("div", { class: "slot landing-slot", attrs: { "data-clear": "", role: "img", "aria-label": "This year's calendar, one square for each day" } });
   const input = h("input", {
     attrs: {
       name: "login",
@@ -198,7 +198,7 @@ function home(prefill = "", error = "", pickedYear: number | null = null) {
 
 function loader(route: Route): { el: HTMLElement; slot: HTMLElement } {
   const who = `@${route.login}`;
-  const slot = h("div", { class: "slot loader-slot", attrs: { "aria-hidden": "true" } });
+  const slot = h("div", { class: "slot loader-slot", attrs: { "data-clear": "", "aria-hidden": "true" } });
   const text = h("p", { class: "lede loader-line", text: `Reading ${route.year ?? thisYear} for ${who}` });
   const line = h("div", { class: "loader-who" }, avatarEl({ login: route.login }, 40), text);
   const el = h("div", { class: "page" }, header(), h("main", { class: "loading", attrs: { role: "status" } }, slot, line), footer());

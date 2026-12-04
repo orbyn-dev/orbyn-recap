@@ -62,17 +62,23 @@ export interface MonthGrids {
  * Twelve month grids like a wall calendar: each month is a 7-column grid of its days.
  * The arrangement (6, 4 or 3 months across) is whichever gives the largest squares in the box.
  */
-export function monthGrids(who: Person, r: Recap, box: Box, lv: number[]): MonthGrids {
+/** The arrangement (6, 4 or 3 months across) that gives the largest squares in a room, with one cell of gap between months. */
+export function monthFit(room: { w: number; h: number }) {
   const fit = (cols: number) => {
     const rows = Math.ceil(12 / cols);
-    const pw = box.w / (7 * cols + 1.2 * (cols - 1));
-    const ph = (box.h - rows * MONTH_LABEL - (rows - 1) * 6) / (6 * rows);
-    return { cols, rows, p: Math.max(1, Math.min(pw, ph)) };
+    const pw = room.w / (8 * cols - 1);
+    const ph = (room.h - rows * MONTH_LABEL) / (7 * rows - 1);
+    return { cols, rows, p: Math.max(1, Math.min(pw, ph, layout.maxPitch())) };
   };
   const best = [6, 4, 3].map(fit).reduce((a, b) => (b.p > a.p ? b : a));
+  return { ...best, w: best.cols * 7 * best.p + (best.cols - 1) * best.p, h: best.rows * (MONTH_LABEL + 6 * best.p) + (best.rows - 1) * best.p };
+}
+
+export function monthGrids(who: Person, r: Recap, box: Box, lv: number[]): MonthGrids {
+  const best = monthFit(box);
   const { cols, rows, p } = best;
-  const gx = p * 1.2;
-  const gy = 6;
+  const gx = p;
+  const gy = p;
   const bw = 7 * p;
   const bh = MONTH_LABEL + 6 * p;
   const ox = box.x + (box.w - (cols * bw + (cols - 1) * gx)) / 2;

@@ -11,8 +11,6 @@ import type { Year } from "./layouts";
 import { levels as levelsOf } from "./layouts";
 import { reduced } from "./anim";
 
-type Box = { left: number; top: number; right: number; bottom: number };
-
 /** Pages tell the ambient field what is on show through these events, so no page imports it. */
 export const AMBIENT_EVENTS = {
   /** detail: Year[]; the calendars the wave takes its levels from (one, or both people). */
@@ -21,8 +19,6 @@ export const AMBIENT_EVENTS = {
   loading: "recap:loading",
   /** detail: { x, y }; a scene changed, the ring starts at this point. */
   scene: "recap:scene",
-  /** detail: { field, box }; a field gave its cells new targets, and box is where they are going. */
-  field: "recap:field",
 } as const;
 
 const WAVE_EVERY_MS = 9000;
@@ -51,6 +47,10 @@ const RING_PEAK = 0.08;
 const LIFT_RADIUS = 96;
 const LIFT_FALL_MS = 600;
 const FRAME_BUDGET_MS = 2;
+/** Calendars and other dense grids of day cells carry data-clear: the ambient grid is not drawn inside them or within one pitch, so two grids never overlap. Their labels clear the same way. */
+const CLEAR = "[data-clear]";
+const CLEAR_LABELS = ".marks > .mark";
+
 /** What counts as content or a control: no square is drawn under these boxes or within CLEAR_PAD of them. */
 const QUIET = ".nav, .story-top, .slot, .tpl-grid, button, a, input, select, label, .btn, .chip, .tpl, .post-grid, .studio-bar, .land-actions, .headline, .display, .lede, .eyebrow, .caption, .stats, .lang-rows, .score, .studio-frame, .studio-panel, .landing-title, .loader-who, .story-bar, .persona-words, .persona-field, .figure, .stat, .tag, .marks > *";
 
@@ -101,10 +101,8 @@ export function startAmbient(): Ambient {
   let peak: number = ALPHA.light.peak;
   let sprites: { ink: HTMLCanvasElement; hl: HTMLCanvasElement } | null = null;
   let quiet = new Uint8Array(0);
-  /** Cells inside the box of a field's own cells or within one pitch of it: the field draws there, so the grid is not. */
+  /** Cells inside a calendar's box (or its labels) or within one pitch of it: the calendar draws there, so the grid is not. */
   let hole = new Uint8Array(0);
-  /** Where each field's cells are going. The field draws its own cells there, so the grid keeps one pitch away from them. */
-  const fieldBoxes = new Map<object, Box | null>();
   let sources: Source[] = [];
   let years: Year[] = [];
   const waves: Wave[] = [];
@@ -149,7 +147,22 @@ export function startAmbient(): Ambient {
     const boxes = [...document.querySelectorAll<HTMLElement>(QUIET)]
       .map((e) => e.getBoundingClientRect())
       .filter((r) => r.width > 0 && r.height > 0);
-    const slots = [...fieldBoxes.values()].filter((b): b is Box => b !== null);
+    // A headline, figure or eyebrow also clears the margin to its left on its rows, so no lone square is left lit beside it.
+    for (const e of document.querySelectorAll<HTMLElement>(".scene .headline, .scene .display, .scene .figure, .scene .eyebrow")) {
+      const r = e.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0) boxes.push(new DOMRect(0, r.top, r.right, r.height));
+    }
+    const slots: { left: number; right: number; top: number; bottom: number }[] = [];
+    for (const e of document.querySelectorAll<HTMLElement>(CLEAR)) {
+      const scene = e.closest(".scene");
+      if (scene?.classList.contains("leaving")) continue;
+      const r = e.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0) slots.push(r);
+      for (const m of scene?.querySelectorAll<HTMLElement>(CLEAR_LABELS) ?? []) {
+        const q = m.getBoundingClientRect();
+        if (q.width > 0 && q.height > 0) slots.push(q);
+      }
+    }
     const nextQuiet = new Uint8Array(cols * rows);
     const nextHole = new Uint8Array(cols * rows);
     for (let c = 0; c < cols; c++) {
@@ -374,11 +387,6 @@ export function startAmbient(): Ambient {
   };
 
   // ---- Wiring ----
-  document.addEventListener(AMBIENT_EVENTS.field, (e) => {
-    const d = (e as CustomEvent<{ field: object; box: Box | null }>).detail;
-    fieldBoxes.set(d.field, d.box);
-    remeasure();
-  });
   // The clear boxes follow the layout: re-measured when the page scrolls or its content changes.
   let remeasureTimer = 0;
   const remeasure = () => {

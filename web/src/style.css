@@ -198,17 +198,16 @@ html.doc-scroll .studio-panel { overflow: visible; min-height: auto; }
 
 /* Scenes: eyebrow, one statement, the field, one caption. Nothing scrolls, nothing has a box. */
 .scene {
-  grid-area: 1 / 1; display: flex; flex-direction: column; justify-content: center; gap: clamp(12px, 2.4vh, 24px);
-  min-width: 0; min-height: 0; padding: 8px var(--gutter) 24px;
+  grid-area: 1 / 1; display: flex; flex-direction: column; justify-content: center; gap: 16px;
+  min-width: 0; min-height: 0; padding: 24px var(--gutter);
 }
 .scene.leaving { pointer-events: none; }
-.slot-fill { flex: 1 1 0; min-height: 96px; }
-.slot-calendar { flex: none; width: 100%; aspect-ratio: 53 / 7; }
-.slot-annotated { margin: 56px 0 36px; }
+/* A field slot is measured at the room the words leave, then sized to what the field draws. */
+.slot-fit { flex: none; align-self: center; margin-top: 24px; }
+.slot-fit.slot-measure { flex: 1 1 0; align-self: stretch; min-height: 0; }
+.slot-fit.slot-annotated { margin: 56px 0 36px; }
 .slot-waffle { flex: none; height: clamp(260px, 44dvh, 400px); }
 .stat-slot { height: clamp(120px, 34dvh, 340px); margin-top: 12px; }
-.slot-depth { cursor: grab; touch-action: none; border-radius: var(--radius); }
-.slot-depth:active { cursor: grabbing; }
 .axis-space { flex: none; height: 24px; }
 .labels-space { flex: none; height: 96px; }
 
@@ -249,22 +248,17 @@ html.doc-scroll .studio-panel { overflow: visible; min-height: auto; }
 .slot-sorted { flex: none; width: 100%; aspect-ratio: 20 / 19; }
 
 /* Final pages: the share studio */
+.poster-clear { position: absolute; display: none; pointer-events: none; }
 .status { min-height: 21px; }
 
-@media (min-width: 641px) {
-    .scene-streak .slot-calendar { aspect-ratio: 53 / 10; }
-}
 @media (max-width: 640px) {
   .launcher { grid-template-columns: 1fr 1fr; }
   .launcher .input-wrap { grid-column: 1 / -1; }
   .repo { grid-template-columns: minmax(0, 1fr); }
   .scene-persona { grid-template-columns: 1fr; align-content: center; gap: 16px; }
   .persona-field { justify-self: stretch; width: 100%; }
-  .scene-total .slot-calendar { flex: 1 1 0; aspect-ratio: auto; min-height: 240px; }
-  .slot-annotated { margin: 52px 0 32px; }
-}
-@media (min-width: 641px) {
-  .slot-fill { min-height: 55dvh; }
+  .slot-fit { margin-top: 8px; }
+  .slot-fit.slot-annotated { margin: 52px 0 32px; }
 }
 @media (max-height: 700px) {
   .land { gap: 16px; }
@@ -277,7 +271,7 @@ html.doc-scroll .studio-panel { overflow: visible; min-height: auto; }
 
 /* Languages as rows: swatch and name, cells, share. A colour never stands without its name. */
 .lang-rows { container-type: inline-size; display: flex; flex-direction: column; gap: clamp(8px, 2vh, 20px); margin: 0; padding: 0; list-style: none; }
-.lang-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 12px; }
+.lang-row { display: grid; grid-template-columns: minmax(0, var(--run, 1fr)) auto; justify-content: start; align-items: center; gap: 6px 16px; }
 .lang-name { display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--th-text-heading); font-weight: 500; font-size: 16px; }
 .lang-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lang-dot { flex: none; width: 10px; height: 10px; border-radius: 3px; background: var(--c, var(--th-on-30)); }
@@ -285,14 +279,14 @@ html.doc-scroll .studio-panel { overflow: visible; min-height: auto; }
 .lang-track { grid-column: 1; grid-row: 2; height: var(--lang-row); min-width: 0; }
 /* Narrow: name and tag on one line, the run and its share on the next. */
 .lang-end { display: contents; }
-.lang-end .tag { grid-column: 2; grid-row: 1; margin: 0; justify-self: end; }
+.lang-end .tag { grid-column: 2; grid-row: 1; margin: 0; justify-self: start; }
 .lang-share { grid-column: 2; grid-row: 2; }
-.lang-share { min-width: 4ch; text-align: right; color: var(--th-text-muted); font-size: 15px; }
+.lang-share { min-width: 4ch; text-align: left; color: var(--th-text-muted); font-size: 15px; }
 .lang-row.is-own .lang-name, .lang-row.is-other .lang-name { color: var(--th-text-body); }
 @container (min-width: 460px) {
-  .lang-row { grid-template-columns: minmax(0, 190px) minmax(0, 1fr) auto; gap: 16px; }
+  .lang-row { grid-template-columns: minmax(0, 190px) minmax(0, var(--run, 1fr)) auto; justify-content: start; gap: 16px; }
   .lang-track { grid-column: 2; grid-row: 1; }
-  .lang-end { display: flex; grid-column: 3; grid-row: 1; align-items: center; justify-content: flex-end; gap: 8px; }
+  .lang-end { display: flex; grid-column: 3; grid-row: 1; align-items: center; justify-content: flex-start; gap: 8px; }
   .lang-end .tag, .lang-share { grid-column: auto; grid-row: auto; }
   .lang-end .tag { order: 2; }
 }

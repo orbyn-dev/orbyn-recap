@@ -182,7 +182,7 @@ export function portraitArt(g: G, pal: Pal, r: Recap, img: HTMLImageElement | nu
   drawTargets(g, pal, layout.portrait(levelsFromImage(img, r, n), n, rect, r.calendar.length));
 }
 
-/** The year in depth as a still at the default view: columns back to front, two shaded sides and a top. */
+/** The 3D year as a still at the default view: columns back to front, two shaded sides and a top. */
 export function depthArt(g: G, pal: Pal, r: Recap, rect: Rect): void {
   const view = DEFAULT_VIEW;
   const cols = layout.depthTargets(r, rect, { view });

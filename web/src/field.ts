@@ -37,6 +37,8 @@ export interface Depth {
   /** Screen position of the world origin. */
   cx: number;
   cy: number;
+  /** Where the origin sits for a given view, so the drawn year stays centred as it turns. */
+  place?(view: View): { cx: number; cy: number };
 }
 
 export interface View {
@@ -269,24 +271,7 @@ export class Field {
       hi = Math.max(hi, t.x);
     }
     if (hi > lo) this.shimmerX = [lo, hi];
-    this.announce();
     this.kick();
-  }
-
-  /** The box the cells are heading for, or null when there are none. The ambient grid keeps out of it. */
-  private announce() {
-    let l = Infinity;
-    let t = Infinity;
-    let r = -Infinity;
-    let b = -Infinity;
-    for (const c of this.cells) {
-      if (c.goal.a <= 0 || c.goal.w <= 0 || c.goal.h <= 0) continue;
-      l = Math.min(l, c.goal.x - c.goal.w / 2);
-      r = Math.max(r, c.goal.x + c.goal.w / 2);
-      t = Math.min(t, c.goal.y - c.goal.h / 2);
-      b = Math.max(b, c.goal.y + c.goal.h / 2);
-    }
-    document.dispatchEvent(new CustomEvent("recap:field", { detail: { field: this, box: r > l ? { left: l, top: t, right: r, bottom: b } : null } }));
   }
 
   private snapCell(c: Cell) {
@@ -502,6 +487,7 @@ export class Field {
     const dep = c.depth!;
     const { x, y, w, h, d, ht } = c.v;
     const half = dep.s / 2;
+    const o = dep.place?.(this.view) ?? dep;
     const corners: [number, number][] = [
       [-half, -half],
       [half, -half],
@@ -516,7 +502,7 @@ export class Field {
     ];
     const base = corners.map(([dx, dy], k) => {
       const [px, py] = project(this.view, dep.gx + dx, dep.gy + dy, 0);
-      return [flat[k]![0] + (dep.cx + px - flat[k]![0]) * d, flat[k]![1] + (dep.cy + py - flat[k]![1]) * d] as [number, number];
+      return [flat[k]![0] + (o.cx + px - flat[k]![0]) * d, flat[k]![1] + (o.cy + py - flat[k]![1]) * d] as [number, number];
     });
     const lift = Math.max(0, ht) * Math.cos(this.view.pitch * RAD);
     const top = base.map(([px, py]) => [px, py - lift] as [number, number]);

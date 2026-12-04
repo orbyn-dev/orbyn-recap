@@ -165,8 +165,8 @@ export function showCompare(route: CompareRoute, host: Host): () => void {
 
   async function load(la: string, lb: string) {
     const f = ensureField();
-    const rowA = h("div", { class: "slot loader-row", attrs: { "aria-hidden": "true" } });
-    const rowB = h("div", { class: "slot loader-row", attrs: { "aria-hidden": "true" } });
+    const rowA = h("div", { class: "slot loader-row", attrs: { "data-clear": "", "aria-hidden": "true" } });
+    const rowB = h("div", { class: "slot loader-row", attrs: { "data-clear": "", "aria-hidden": "true" } });
     const text = h("p", { class: "lede loader-line", text: `Reading ${route.year ?? host.thisYear()} for @${la} and @${lb}` });
     const el = h("div", { class: "page" }, host.header("compare"), h("main", { class: "loading", attrs: { role: "status" } }, h("div", { class: "loader-pair" }, rowA, rowB), text), host.footer());
     host.app.replaceChildren(el);
