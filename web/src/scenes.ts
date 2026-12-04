@@ -83,7 +83,7 @@ export function fit(s: HTMLElement, natural: (room: { w: number; h: number }) =>
 }
 
 /** The two half-year labels live inside the calendar's slot, at its cell rows, so the clear area covers them. */
-function halfLabels(s: HTMLElement, y: layout.Year, halves: boolean) {
+export function halfLabels(s: HTMLElement, y: layout.Year, halves: boolean) {
   s.querySelectorAll(".half-label").forEach((n) => n.remove());
   if (!halves) return;
   const g = calendarGeom(y, { x: 0, y: 0, w: s.offsetWidth, h: s.offsetHeight }, { halves: true });
@@ -199,7 +199,8 @@ function hello(r: Recap, field: Field): Scene {
     place() {
       marks.replaceChildren();
       if (phase === "face") return;
-      for (const b of layout.monthGrids(r, boxOf(s)).blocks) mark(marks, MONTHS[b.month]!, b.x, b.y + 2, { anchor: "l" });
+      const g = layout.monthGrids(r, boxOf(s));
+      if (g.labels) for (const b of g.blocks) mark(marks, MONTHS[b.month]!, b.x, b.y + 2, { anchor: "l" });
     },
     play() {
       rise(e, 0);

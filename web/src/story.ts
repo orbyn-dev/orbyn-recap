@@ -13,6 +13,27 @@ import { summaryScene } from "./summary";
 
 const HOLD_MS = 220;
 
+/**
+ * Fit, at any screen: lays the scene out at full size, and while its words and rooms overflow the stage
+ * (or leave its field too little room), steps `--k` down so type and fixed rooms shrink together.
+ * Pages that scroll the document (the studio) are left alone.
+ */
+function fitScene<T>(el: HTMLElement, stage: HTMLElement, layout: () => T): T {
+  el.style.removeProperty("--k");
+  let out = layout();
+  if (document.documentElement.classList.contains("doc-scroll")) return out;
+  const tooTight = () => {
+    if (el.scrollHeight > stage.clientHeight + 1) return true;
+    const least = Math.min(72, stage.clientHeight * 0.16);
+    return [...el.querySelectorAll<HTMLElement>(".slot-fit")].some((s) => s.offsetHeight > 0 && s.offsetHeight < least);
+  };
+  for (let k = 0.9; k > 0.5 && tooTight(); k -= 0.1) {
+    el.style.setProperty("--k", k.toFixed(2));
+    out = layout();
+  }
+  return out;
+}
+
 export function playStory(root: HTMLElement, recap: Recap, field: Field, onExit: () => void, compareTo?: (login: string) => void): () => void {
   const labels = ["Hello", "Total", "By weekday", "By month", "Longest streak", "Languages", "With others", "Repositories", "Persona", "Summary"];
   const player = playScenes(root, {
@@ -85,8 +106,12 @@ export function playScenes(root: HTMLElement, { field, labels, onExit, scenes }:
 
   const retarget = (spread?: number) => {
     if (!current || disposed) return;
-    current.el.querySelectorAll<HTMLElement>(".headline").forEach(fitHeadline);
-    field.to(current.targets(), { spread: spread ?? current.spread, rank: current.rank });
+    const scene = current;
+    const targets = fitScene(scene.el, stage, () => {
+      scene.el.querySelectorAll<HTMLElement>(".headline").forEach(fitHeadline);
+      return scene.targets();
+    });
+    field.to(targets, { spread: spread ?? current.spread, rank: current.rank });
     current.place?.();
   };
 

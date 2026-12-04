@@ -8,11 +8,11 @@ import { avatarEl, loadAvatar } from "./avatar";
 import { MOTION, h, reduced, rise, riseAll } from "./anim";
 import { Field, type Target } from "./field";
 import { icon } from "./icons";
-import { blankYear, boxOf, calendar, line, onPhone } from "./layouts";
+import { blankYear, boxOf, calendar, line } from "./layouts";
 import { compareControl, compareUrl, parseCompare, showCompare, type CompareRoute } from "./compare";
 import { PeopleField } from "./people";
 import { playStory } from "./story";
-import { fitCalendar, fitCalendarWidth } from "./scenes";
+import { fitCalendar } from "./scenes";
 import { ambient, startAmbient } from "./ambient";
 import { finalView, type FinalView } from "./summary";
 import { initTheme, onTheme } from "./theme";
@@ -192,8 +192,8 @@ function home(prefill = "", error = "", pickedYear: number | null = null, missin
   // The hero shows this year's calendar empty, every cell a ghost, with the idle shimmer. It is nobody's data.
   const targets = () => {
     const blank = blankYear(thisYear);
-    // Phones: the two half-years take the room the words and the form leave, so the page never overflows.
-    const hv = onPhone() ? fitCalendar(slot, blank) : fitCalendarWidth(slot, blank);
+    // The calendar takes the room the words and the form leave (two half-years on phones), so the page never overflows.
+    const hv = fitCalendar(slot, blank);
     return calendar(blank, boxOf(slot), { halves: hv });
   };
   field.to(targets());
