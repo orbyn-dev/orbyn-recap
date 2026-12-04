@@ -18,10 +18,16 @@
 
 ## Front end
 
-- `main.ts`: routing (`/`, `/{login}`, `/sample`), the launcher and the loader.
-- `story.ts`: the player. Segmented progress, tap sides or arrow keys, hold or Space to pause, Escape to leave. Each visit builds the scene fresh.
-- `scenes.ts`, `summary.ts`: one function per scene. Each returns its DOM and a `play` that starts its motion.
-- `anim.ts`: spring easing sampled into CSS `linear()`, letter rises, the odometer and count-ups.
-- `fx/sky.ts`: the canvas background. Orbiting stars, a nebula tinted per scene, warp streaks between scenes, and spark bursts.
+One centred stage (max 1120px). A single full-viewport canvas, `#field`, draws one square per day of the year; every scene is a layout of those same 366 cells.
 
-With reduced motion, movement becomes fades, bursts and streaks are off, and the story only moves when you ask.
+- `main.ts`: routing (`/`, `/sample`, `/{login}`, `/{login}/card`, all with `?year=`), the centred landing with its hero calendar, the loader and the error states. `/compare` is not handled here.
+- `story.ts`: the player. Chrome is only the progress bar, pause and close. Tap sides or arrow keys, hold or Space to pause, Escape to leave. A scene the viewer is touching (the 3D year) is not auto-advanced.
+- `scenes.ts`: one factory per scene, returning its DOM, the target layout, a `place` hook that recomputes labels on resize, and a `play`. Labels live in a fixed `.marks` layer at real cell coordinates.
+- `field.ts`: the canvas. Per-cell springs over position, size, alpha, radius, rotation, 3D blend and column height, with a start delay by rank (capped at 600ms). It draws only while something moves, snaps to targets after a frame gap over 100ms or when the tab becomes visible, and snaps under reduced motion. The 3D view (yaw, pitch) has its own spring, a `snapYaw` to -30/0/30, and `pick`/`anchor` hit testing for the tooltip. Shaded isometric columns are drawn back to front on the 2D canvas.
+- `layouts.ts`: pure functions from the recap and a slot's box to targets: calendar, month grids (Hello), bars and weekday/month stacks, waffle, repository runs, unit grids (Together), the sorted year (Persona), the loader line and the 3D depth columns. The geometry helpers are shared with the labels.
+- `summary.ts`: the final page and the 1080x1350 poster, with Save image, Copy link, Compare with someone and the replay action. The card page reuses it.
+- `anim.ts`: motion tokens (`MOTION`), spring easing sampled into CSS `linear()`, text rises, the odometer and count-ups.
+- `theme.ts`, `tokens.css`, `style.css`: Light, Dark and Dim through `data-theme`. `tokens.css` is the house tokens; the theme switch shows on the landing page and the final pages only.
+- `api.ts`, `icons.ts`: the JSON contract and client-side error copy by HTTP status; inline icons.
+
+With reduced motion, movement becomes short fades, cells snap, and the story only moves when you ask.
