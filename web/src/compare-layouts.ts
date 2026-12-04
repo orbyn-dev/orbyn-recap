@@ -40,9 +40,8 @@ export function paint(who: Person, level: number): Paint {
 }
 
 /** One person's calendar in a box, painted from the shared levels. */
-export function calendarOf(who: Person, r: Recap, box: Box, lv: number[], enlarge?: string): Target[] {
-  const zoom = enlarge ? (i: number) => (r.calendar[i]?.date === enlarge ? 1.7 : 1) : undefined;
-  return layout.calendar(r, box, { zoom }).map((t, i) => ({ ...t, ...(r.calendar[i]?.date === enlarge ? inkAt(who, 1) : paint(who, lv[i] ?? 0)) }));
+export function calendarOf(who: Person, r: Recap, box: Box, lv: number[]): Target[] {
+  return layout.calendar(r, box).map((t, i) => ({ ...t, ...paint(who, lv[i] ?? 0) }));
 }
 
 /** Two calendars, A in one box and B in another, on one scale. */
@@ -50,32 +49,64 @@ export function calendars(p: Pair, lv: { a: number[]; b: number[] }, boxA: Box, 
   return pair(calendarOf("a", p.a, boxA, lv.a), calendarOf("b", p.b, boxB, lv.b));
 }
 
-/** Two calendars side by side with each person's busiest day enlarged: the flat form of "in depth". */
-export function sideBySide(p: Pair, lv: { a: number[]; b: number[] }, boxA: Box, boxB: Box): Target[] {
-  return pair(calendarOf("a", p.a, boxA, lv.a, p.a.busiest_day?.date), calendarOf("b", p.b, boxB, lv.b, p.b.busiest_day?.date));
+/** Month label band above each month block, in px. */
+export const MONTH_LABEL = 22;
+
+export interface MonthGrids {
+  targets: Target[];
+  /** Each month's block, label band included, in viewport px. */
+  blocks: Box[];
 }
 
-/** Mirrored waveforms: A grows up from the axis, B grows down, both on one height scale. */
-export function mirror(p: Pair, box: Box): Target[] {
-  const n = Math.max(p.a.calendar.length, p.b.calendar.length);
-  const pitch = box.w / n;
+/**
+ * Twelve month grids like a wall calendar: each month is a 7-column grid of its days.
+ * The arrangement (6, 4 or 3 months across) is whichever gives the largest squares in the box.
+ */
+export function monthGrids(who: Person, r: Recap, box: Box, lv: number[]): MonthGrids {
+  const fit = (cols: number) => {
+    const rows = Math.ceil(12 / cols);
+    const pw = box.w / (7 * cols + 1.2 * (cols - 1));
+    const ph = (box.h - rows * MONTH_LABEL - (rows - 1) * 6) / (6 * rows);
+    return { cols, rows, p: Math.max(1, Math.min(pw, ph)) };
+  };
+  const best = [6, 4, 3].map(fit).reduce((a, b) => (b.p > a.p ? b : a));
+  const { cols, rows, p } = best;
+  const gx = p * 1.2;
+  const gy = 6;
+  const bw = 7 * p;
+  const bh = MONTH_LABEL + 6 * p;
+  const ox = box.x + (box.w - (cols * bw + (cols - 1) * gx)) / 2;
+  const oy = box.y + (box.h - (rows * bh + (rows - 1) * gy)) / 2;
+  const blocks: Box[] = Array.from({ length: 12 }, (_, m) => ({ x: ox + (m % cols) * (bw + gx), y: oy + Math.floor(m / cols) * (bh + gy), w: bw, h: bh }));
+  const targets = r.calendar.map((d, i) => {
+    const m = Number(d.date.slice(5, 7)) - 1;
+    const dom = Number(d.date.slice(8, 10)) - 1;
+    const first = (d.weekday - (dom % 7) + 7) % 7; // weekday of the 1st
+    const block = blocks[m]!;
+    return {
+      x: block.x + d.weekday * p + p / 2,
+      y: block.y + MONTH_LABEL + Math.floor((first + dom) / 7) * p + p / 2,
+      w: p * 0.8,
+      h: p * 0.8,
+      ...paint(who, lv[i] ?? 0),
+    };
+  });
+  return { targets, blocks };
+}
+
+/** Both people's month grids, each in its own box. */
+export function monthGridPair(p: Pair, lv: { a: number[]; b: number[] }, boxA: Box, boxB: Box): { targets: Target[]; a: Box[]; b: Box[] } {
+  const a = monthGrids("a", p.a, boxA, lv.a);
+  const b = monthGrids("b", p.b, boxB, lv.b);
+  return { targets: pair(a.targets, b.targets), a: a.blocks, b: b.blocks };
+}
+
+/** Two 3D years on one height scale; A columns in ink, B columns in the highlight. */
+export function columns(p: Pair, boxA: Box, boxB: Box): Target[] {
   const max = Math.max(1, ...p.a.calendar.map((d) => d.count), ...p.b.calendar.map((d) => d.count));
-  const mid = box.y + box.h / 2;
-  const half = Math.max(4, box.h / 2 - 2);
-  const bars = (r: Recap, who: Person): Target[] =>
-    r.calendar.map((d, i) => {
-      const level = Math.sqrt(d.count / max);
-      const height = d.count === 0 ? 2 : 3 + level * (half - 3);
-      return {
-        x: box.x + pitch * (i + 0.5),
-        y: who === "a" ? mid - 2 - height / 2 : mid + 2 + height / 2,
-        w: Math.max(0.8, pitch * 0.62),
-        h: height,
-        radius: Math.max(0.4, pitch * 0.3),
-        ...(d.count === 0 ? ghost(who) : inkAt(who, 0.4 + 0.6 * level)),
-      };
-    });
-  return pair(bars(p.a, "a"), bars(p.b, "b"));
+  const one = (who: Person, r: Recap, box: Box) =>
+    layout.depthTargets({ calendar: r.calendar }, box, { max }).map((t, i) => ({ ...t, ...(r.calendar[i]!.count === 0 ? ghost(who) : inkAt(who, 1)) }));
+  return pair(one("a", p.a, boxA), one("b", p.b, boxB));
 }
 
 /** Paired weekday bars: each weekday holds A's bar then B's, each stacked from its days on one scale. */
@@ -157,8 +188,12 @@ export function scoreBars(rows: BarRow[], values: Pick<ScoreRow, "a" | "b">[]): 
   return pair(out.a, out.b);
 }
 
-/** Two rows of ticks for the loader: A over B. */
+/** Two rows of small squares for the loader: A over B. */
 export function lines(boxA: Box, boxB: Box): Target[] {
-  const row = (box: Box, who: Person) => layout.line(SLOTS, box).map((t) => ({ ...t, ...inkAt(who, INK[1]) }));
+  const row = (box: Box, who: Person): Target[] => {
+    const pitch = box.w / SLOTS;
+    const size = Math.max(1.2, Math.min(box.h, pitch * 0.8));
+    return Array.from({ length: SLOTS }, (_, i) => ({ x: box.x + pitch * (i + 0.5), y: box.y + box.h / 2, w: size, h: size, radius: size * 0.24, ...inkAt(who, INK[1]) }));
+  };
   return pair(row(boxA, "a"), row(boxB, "b"));
 }

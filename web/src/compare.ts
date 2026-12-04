@@ -2,17 +2,16 @@
 // player. It owns its own canvas and field (two years of cells) so the story's field is untouched.
 
 import "./compare.css";
-import { ERROR_COPY, RecapError, loadRecap, type Recap } from "./api";
+import { ERROR_COPY, RecapError, isLogin, loadRecap, type Recap } from "./api";
 import { fadeOut, h, reduced, rise, riseAll } from "./anim";
 import { Field } from "./field";
 import { icon } from "./icons";
 import { boxOf } from "./layouts";
-import { onTheme, themeSwitch } from "./theme";
+import { onTheme } from "./theme";
 import { compareHref, type Pair } from "./compare-data";
 import { CELLS, lines } from "./compare-layouts";
 import { compareScenes, dayRank, type CompareScene } from "./compare-scenes";
 
-const LOGIN = /^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$/;
 const MIN_LOADER_MS = 1100;
 const HOLD_MS = 220;
 
@@ -27,7 +26,7 @@ export interface Host {
   app: HTMLElement;
   /** The newest year the server offers. */
   thisYear(): number;
-  header(): HTMLElement;
+  header(withSwitch: boolean): HTMLElement;
   footer(): HTMLElement;
   /** Moves to another URL inside the site and shows it. */
   go(url: string): void;
@@ -144,7 +143,7 @@ export function showCompare(route: CompareRoute, host: Host): () => void {
 
   const a = route.a.replace(/^@/, "");
   const b = route.b?.replace(/^@/, "") ?? null;
-  const bad = [a, b].filter((x): x is string => x !== null && !LOGIN.test(x));
+  const bad = [a, b].filter((x): x is string => x !== null && !isLogin(x));
   if (b === null) {
     teardown = form(host, { a, b: "", year: route.year, error: bad.includes(a) ? invalidText(a) : "", focusSecond: true });
   } else if (bad.length) {
@@ -160,7 +159,7 @@ export function showCompare(route: CompareRoute, host: Host): () => void {
     const rowA = h("div", { class: "slot loader-row", attrs: { "aria-hidden": "true" } });
     const rowB = h("div", { class: "slot loader-row", attrs: { "aria-hidden": "true" } });
     const text = h("p", { class: "lede loader-line", text: `Reading ${route.year ?? host.thisYear()} for @${la} and @${lb}` });
-    const el = h("div", { class: "page" }, host.header(), h("main", { class: "loading", attrs: { role: "status" } }, h("div", { class: "loader-pair" }, rowA, rowB), text), host.footer());
+    const el = h("div", { class: "page" }, host.header(true), h("main", { class: "loading", attrs: { role: "status" } }, h("div", { class: "loader-pair" }, rowA, rowB), text), host.footer());
     host.app.replaceChildren(el);
     rise(text, 0);
     const targets = () => lines(boxOf(rowA), boxOf(rowB));
@@ -244,7 +243,7 @@ function form(host: Host, s: FormState): () => void {
   say(s.error);
   const back = h("a", { class: "link", attrs: { href: "/" }, text: "Back to one person" });
   const more = h("p", { class: "sample caption" }, back, ".");
-  host.app.replaceChildren(h("div", { class: "page" }, host.header(), h("main", { class: "land" }, title, f, msg, more), host.footer()));
+  host.app.replaceChildren(h("div", { class: "page" }, host.header(true), h("main", { class: "land" }, title, f, msg, more), host.footer()));
   riseAll([title, f, msg, more], 0, 80);
   if (!reduced()) (s.focusSecond || s.a ? (s.b ? fa.input : fb.input) : fa.input).focus({ preventScroll: true });
 
@@ -252,10 +251,10 @@ function form(host: Host, s: FormState): () => void {
     e.preventDefault();
     const la = fa.input.value.trim().replace(/^@/, "");
     const lb = fb.input.value.trim().replace(/^@/, "");
-    const bad = [la, lb].filter((x) => !LOGIN.test(x));
+    const bad = [la, lb].filter((x) => !isLogin(x));
     if (bad.length) {
       say(bad.map((x) => (x ? invalidText(x) : ERROR_COPY.invalid)).join(" "));
-      (LOGIN.test(la) ? fb.input : fa.input).focus();
+      (isLogin(la) ? fb.input : fa.input).focus();
       return;
     }
     if (la.toLowerCase() === lb.toLowerCase()) {
@@ -288,13 +287,12 @@ function play(host: Host, f: Field, pair: Pair, year: number | null): () => void
   const pauseBtn = h("button", { class: "icon-btn", attrs: { type: "button", "aria-label": "Pause" } });
   const closeBtn = h("button", { class: "icon-btn", attrs: { type: "button", "aria-label": "Close story" } });
   closeBtn.append(icon("close"));
-  const themeSlot = h("div", { class: "story-theme" });
-  const top = h("div", { class: "story-top" }, bar, h("div", { class: "story-bar" }, themeSlot, h("div", { class: "story-buttons" }, pauseBtn, closeBtn)));
+  const top = h("div", { class: "story-top" }, bar, h("div", { class: "story-bar" }, pauseBtn, closeBtn));
   const hint = h("p", { class: "story-hint caption", text: "Arrow keys to move. Space to pause. Escape to close." });
   const story = h("div", { class: "story" }, top, stage, hint);
   host.app.replaceChildren(story);
 
-  const factories = compareScenes(pair, {
+  const factories = compareScenes(pair, f, {
     swap: () => host.go(compareUrl(pair.b.login, pair.a.login, year)),
     others: () => host.go(`/compare/${encodeURIComponent(pair.a.login)}/`),
     back: () => host.go(`/${encodeURIComponent(pair.a.login)}${year ? `?year=${year}` : ""}`),
@@ -324,6 +322,7 @@ function play(host: Host, f: Field, pair: Pair, year: number | null): () => void
   const place = (spread?: number) => {
     if (!current || disposed) return;
     f.to(current.targets(), { spread: spread ?? current.spread, rank: current.rank ?? dayRank });
+    current.place?.();
   };
   retarget = () => place(0);
 
@@ -341,15 +340,14 @@ function play(host: Host, f: Field, pair: Pair, year: number | null): () => void
       seg.setAttribute("aria-current", String(i === index));
       (seg.firstElementChild as HTMLElement).style.transform = `scaleX(${i < index ? 1 : 0})`;
     });
-    themeSlot.replaceChildren(...(scene.theme ? [themeSwitch()] : []));
     for (const old of stage.querySelectorAll(".scene:not(.leaving)")) {
       old.classList.add("leaving");
       old.getAnimations({ subtree: true }).forEach((a) => a.play());
       void fadeOut(old).then(() => old.remove());
     }
     stage.append(scene.el);
+    scene.play(); // text first: a figure's height moves the slot below it
     place();
-    scene.play();
   }
 
   const next = () => go(index + 1);
@@ -357,7 +355,7 @@ function play(host: Host, f: Field, pair: Pair, year: number | null): () => void
 
   const tick = (now: number) => {
     const scene = current;
-    if (scene && scene.duration > 0 && !paused) {
+    if (scene && scene.duration > 0 && !paused && !scene.interacted) {
       const t = (spent + now - startedAt) / scene.duration;
       const fill = bar.children[index]?.firstElementChild as HTMLElement | undefined;
       if (fill) fill.style.transform = `scaleX(${Math.min(1, t)})`;
@@ -368,7 +366,7 @@ function play(host: Host, f: Field, pair: Pair, year: number | null): () => void
 
   let downAt = 0;
   let holdTimer = 0;
-  const onButton = (e: Event) => (e.target as HTMLElement).closest("button, a, input, select");
+  const onButton = (e: Event) => (e.target as HTMLElement).closest("button, a, input, select, label, form, [data-interactive]");
   stage.addEventListener("pointerdown", (e) => {
     if (onButton(e)) return;
     downAt = performance.now();

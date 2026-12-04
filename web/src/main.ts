@@ -159,7 +159,7 @@ function home(prefill = "", error = "") {
     const route = { login, year: picked === thisYear ? null : picked };
     const other = compare.second();
     if (other !== null) {
-      if (!LOGIN.test(other)) return showError(ERROR_COPY.invalid);
+      if (!isLogin(other)) return showError(ERROR_COPY.invalid);
       history.pushState(null, "", compareUrl(login, other, route.year));
       return void go();
     }

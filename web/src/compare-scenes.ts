@@ -3,10 +3,10 @@
 // Person A is ink and person B is the highlight in every scene; each name sits next to its colour.
 
 import type { Recap } from "./api";
-import { MOTION, WEEKDAYS, countUp, prettyDate, h, odometer, rise, riseAll } from "./anim";
-import type { Target } from "./field";
+import { MOTION, WEEKDAYS, MONTHS, countUp, prettyDate, h, odometer, rise, riseAll } from "./anim";
+import { DEFAULT_VIEW, type Field, type Target } from "./field";
 import { argmax, boxOf } from "./layouts";
-import { slot, type Scene } from "./scenes";
+import { mark, marksLayer, slot, type Scene } from "./scenes";
 import {
   display,
   fmt,
@@ -20,15 +20,14 @@ import {
   type Person,
   type ScoreRow,
 } from "./compare-data";
-import { SLOTS, calendars, mirror, sideBySide, pairedWeekdays, scoreBars, waffles } from "./compare-layouts";
+import { SLOTS, calendars, columns, monthGridPair, pairedWeekdays, scoreBars, waffles } from "./compare-layouts";
 import { renderComparePoster } from "./compare-poster";
+import { themeSwitch } from "./theme";
 
 /** What the player needs beyond a story scene. */
 export interface CompareScene extends Scene {
   /** Wave order of each cell; defaults to day order within each person's year. */
   rank?: (i: number) => number;
-  /** Show the theme switch in the chrome while this scene is up. */
-  theme?: boolean;
 }
 
 export interface FinalActions {
@@ -77,22 +76,34 @@ function faceoff(p: Pair): CompareScene {
     h("span", { class: "nm nm-b", text: display(p.b) }),
   );
   const l = lede(`${p.a.year} on GitHub`);
-  const top = h("div", { class: "cmp-row" }, tag("a", p.a));
-  const bottom = h("div", { class: "cmp-row" }, tag("b", p.b));
-  const s = slot("Two years of bars, one for each day: the first person above the line, the second below it", "slot-wave");
-  const c = h("p", { class: "caption", text: "Every mark is one day, drawn on one scale." });
+  const sa = slot(`${handle(p.a)}'s year as twelve month grids, one square for each day`, "slot-fill");
+  const sb = slot(`${handle(p.b)}'s year as twelve month grids, one square for each day`, "slot-fill");
+  const sets = h(
+    "div",
+    { class: "set-pair" },
+    h("div", { class: "set-col" }, h("div", { class: "cmp-row" }, tag("a", p.a)), sa),
+    h("div", { class: "set-col" }, h("div", { class: "cmp-row" }, tag("b", p.b)), sb),
+  );
+  const c = h("p", { class: "caption", text: "Every square is one day, shaded on one scale." });
+  const marks = marksLayer();
+  const lv = sharedLevels(p);
   return {
     id: "faceoff",
     label: "Face-off",
     duration: 5600,
     spread: MOTION.spread.hello,
-    el: section("faceoff", "Face-off", e, names, l, top, s, bottom, c),
+    el: section("faceoff", "Face-off", e, names, l, sets, c, marks),
     rank: dayRank,
-    targets: () => mirror(p, boxOf(s)),
+    targets: () => monthGridPair(p, lv, boxOf(sa), boxOf(sb)).targets,
+    place() {
+      const g = monthGridPair(p, lv, boxOf(sa), boxOf(sb));
+      marks.replaceChildren();
+      for (const blocks of [g.a, g.b]) blocks.forEach((b, m) => mark(marks, MONTHS[m]!, b.x, b.y + 2, { anchor: "l" }));
+    },
     play() {
       rise(e, 0);
       rise(names, 90, MOTION.text.titleRise);
-      riseAll([l, top, bottom, c], 200);
+      riseAll([l, sets, c], 200);
     },
   };
 }
@@ -128,43 +139,102 @@ function totals(p: Pair): CompareScene {
   };
 }
 
-/** Side by side, day by day: both years, the busiest day of each enlarged. */
-function depth(p: Pair): CompareScene {
+/** Side by side, day by day: both years as columns on one height scale. One drag turns both. */
+function depth(p: Pair, field: Field): CompareScene {
   const e = eyebrow("Day by day");
   const head = headline("Side by side, day by day.");
-  const sa = slot(`${handle(p.a)}'s year, one square for each day`, "slot-calendar");
-  const sb = slot(`${handle(p.b)}'s year, one square for each day`, "slot-calendar");
-  const cols = h(
+  const sa = slot(`${handle(p.a)}'s year as columns, one for each day`, "slot-fill slot-depth-half");
+  const sb = slot(`${handle(p.b)}'s year as columns, one for each day`, "slot-fill slot-depth-half");
+  const pairEl = h(
     "div",
-    { class: "depth-pair" },
+    { class: "depth-pair", attrs: { tabindex: "0", "data-interactive": "1", role: "group", "aria-label": "Both years as columns. Drag or use the arrow keys to turn them." } },
     h("div", { class: "depth-col" }, h("div", { class: "cmp-row" }, tag("a", p.a)), sa),
     h("div", { class: "depth-col" }, h("div", { class: "cmp-row" }, tag("b", p.b)), sb),
   );
-  const busy = (r: Recap) => (r.busiest_day ? `${prettyDate(r.busiest_day.date)}, ${fmt(r.busiest_day.count)}` : "no activity");
-  const c = h(
-    "p",
-    { class: "caption cmp-key" },
-    "Busiest day",
-    h("span", { class: "key-item" }, tag("a", p.a), busy(p.a)),
-    h("span", { class: "key-item" }, tag("b", p.b), busy(p.b)),
-  );
-  const lv = sharedLevels(p);
-  return {
+  const c = h("p", { class: "caption", text: "Drag to turn both. Touch a column for its day. One height scale." });
+  const tip = h("p", { class: "tip", attrs: { role: "status" } });
+  const scene: CompareScene = {
     id: "depth",
     label: "Day by day",
-    duration: 6200,
+    duration: 6500,
     spread: MOTION.spread.default,
-    el: section("depth", "Day by day", e, head, cols, c),
+    el: section("depth", "Day by day", e, head, pairEl, c, tip),
     rank: dayRank,
-    targets: () => sideBySide(p, lv, boxOf(sa), boxOf(sb)),
-    play: () => riseAll([e, head, cols, c], 0),
+    targets: () => columns(p, boxOf(sa), boxOf(sb)),
+    play() {
+      field.setView(DEFAULT_VIEW);
+      riseAll([e, head, c], 0);
+    },
   };
+
+  const touched = () => {
+    scene.interacted = true;
+  };
+  const show = (x: number, y: number) => {
+    const i = field.pick(x, y);
+    const who: Person = i !== null && i >= SLOTS ? "b" : "a";
+    const r = who === "a" ? p.a : p.b;
+    const day = i === null ? undefined : r.calendar[i % SLOTS];
+    const at = i === null ? null : field.anchor(i);
+    if (!day || !at) {
+      tip.classList.remove("on");
+      return;
+    }
+    tip.textContent = `${handle(r)} · ${WEEKDAYS[day.weekday]!.slice(0, 3)}, ${prettyDate(day.date)} · ${fmt(day.count)}`;
+    tip.style.left = `${at.x}px`;
+    tip.style.top = `${at.y - 10}px`;
+    tip.classList.add("on");
+  };
+
+  let drag: { x: number; y: number; moved: boolean } | null = null;
+  pairEl.addEventListener("pointerdown", (e) => {
+    drag = { x: e.clientX, y: e.clientY, moved: false };
+    pairEl.setPointerCapture(e.pointerId);
+    touched();
+  });
+  pairEl.addEventListener("pointermove", (e) => {
+    if (!drag) return show(e.clientX, e.clientY);
+    const dx = e.clientX - drag.x;
+    const dy = e.clientY - drag.y;
+    if (Math.abs(dx) + Math.abs(dy) > 4) drag.moved = true;
+    if (!drag.moved) return;
+    tip.classList.remove("on");
+    const v = field.getView();
+    field.setView({ yaw: v.yaw + dx * 0.35, pitch: v.pitch + dy * 0.25 });
+    drag.x = e.clientX;
+    drag.y = e.clientY;
+  });
+  const release = (e: PointerEvent) => {
+    if (!drag) return;
+    const tapped = !drag.moved;
+    drag = null;
+    if (tapped) show(e.clientX, e.clientY);
+    else field.snapYaw();
+  };
+  pairEl.addEventListener("pointerup", release);
+  pairEl.addEventListener("pointercancel", release);
+  pairEl.addEventListener("pointerleave", () => {
+    if (!drag) tip.classList.remove("on");
+  });
+  pairEl.addEventListener("keydown", (e) => {
+    const v = field.getView();
+    const step = 10;
+    const next =
+      e.key === "ArrowLeft" ? { yaw: v.yaw - step } : e.key === "ArrowRight" ? { yaw: v.yaw + step } : e.key === "ArrowUp" ? { pitch: v.pitch + step } : e.key === "ArrowDown" ? { pitch: v.pitch - step } : null;
+    if (!next) return;
+    e.preventDefault();
+    e.stopPropagation(); // arrows turn the view while it has focus; they do not change scene
+    touched();
+    tip.classList.remove("on");
+    field.setView(next);
+  });
+  return scene;
 }
 
 function rhythm(p: Pair): CompareScene {
   const e = eyebrow("By weekday");
   const head = headline("When you each work.");
-  const s = slot("Seven pairs of bars, one pair for each weekday, built from that weekday's days", "slot-bars");
+  const s = slot("Seven pairs of bars, one pair for each weekday, built from that weekday's days", "slot-fill");
   const best = { a: argmax(p.a.weekdays), b: argmax(p.b.weekdays) };
   const quiet = (r: Recap) => r.totals.contributions === 0;
   const day = (r: Recap, i: number) => (quiet(r) ? "no activity" : `${WEEKDAYS[i]}s`);
@@ -325,8 +395,11 @@ function final(p: Pair, actions: FinalActions): CompareScene {
     label: "Compare poster",
     duration: 0,
     spread: MOTION.spread.default,
-    theme: true,
-    el: h("section", { class: "scene scene-c scene-c-final scene-summary", attrs: { "aria-label": "Compare poster" } }, poster, bar, status),
+    el: h(
+      "section",
+      { class: "scene scene-c scene-c-final scene-summary", attrs: { "aria-label": "Compare poster" } },
+      h("div", { class: "final" }, h("div", { class: "final-theme" }, themeSwitch()), poster, bar, status),
+    ),
     rank: dayRank,
     targets: (): Target[] => calendars(p, lv, boxOf(sa), boxOf(sb)),
     play() {
@@ -338,6 +411,7 @@ function final(p: Pair, actions: FinalActions): CompareScene {
 }
 
 /** The scenes in order. */
-export function compareScenes(p: Pair, actions: FinalActions): (() => CompareScene)[] {
-  return [faceoff, totals, depth, rhythm, languages, scoreboard].map((make) => () => make(p)).concat(() => final(p, actions));
+export function compareScenes(p: Pair, field: Field, actions: FinalActions): (() => CompareScene)[] {
+  const flat = [faceoff, totals, (x: Pair) => depth(x, field), rhythm, languages, scoreboard];
+  return flat.map((make) => () => make(p)).concat(() => final(p, actions));
 }
