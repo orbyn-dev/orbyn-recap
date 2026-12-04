@@ -355,3 +355,5 @@ html.doc-scroll .studio-panel { overflow: visible; min-height: auto; }
 }
 .link-quiet { padding: 4px 0; border: 0; background: none; font: inherit; white-space: nowrap; }
 .confirm:empty { display: none; }
+
+.lede { margin: 0; color: var(--th-text-body); font-size: 18px; }

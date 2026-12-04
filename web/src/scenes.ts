@@ -286,14 +286,15 @@ function streak(r: Recap): Scene {
   const s = slot("The calendar with the longest streak and the busiest day lit", "slot-fit slot-annotated clear");
   let pinged = false;
   let halves = false;
-  const c = caption(days > 0 ? (days === 1 ? "day in a row" : "days in a row") : "No streak this year.");
+  // The lede belongs with the figure: eyebrow, the number, then what it counts, with the dates.
+  const c = h("p", { class: "lede", text: days > 0 ? `${days === 1 ? "day in a row" : "days in a row"} · ${prettyDate(start!)}${days > 1 ? ` to ${prettyDate(end!)}` : ""}` : "No streak this year." });
   const marks = marksLayer();
   return {
     id: "streak",
     label: "Longest streak",
     duration: 6000,
     spread: MOTION.spread.default,
-    el: section("streak", "Longest streak", e, fig, s, c, marks),
+    el: section("streak", "Longest streak", e, fig, c, s, marks),
     targets: () => {
       halves = fitCalendar(s, r);
       return layout.streak(r, boxOf(s), halves);
@@ -310,10 +311,15 @@ function streak(r: Recap): Scene {
       if (days > 0 && i0 >= 0 && i1 >= 0) {
         const a = g.at(i0).x;
         const z = g.at(i1).x;
-        const tight = z - a < 84;
-        // Dates stay inside the stage. A short streak puts its end date on a second row.
-        mark(marks, prettyDate(start!), Math.max(a, b.x), below, { anchor: tight || a - b.x < 36 ? "l" : "c", cls: "strong" });
-        if (days > 1) mark(marks, prettyDate(end!), z, below + (tight ? 22 : 0), { anchor: tight ? "l" : "c", cls: "strong" });
+        // Dates stay inside the stage, both on one line at their real x. The end date drops to a second row only if the two would touch.
+        const first = mark(marks, prettyDate(start!), Math.max(a, b.x), below, { anchor: a - b.x < 36 ? "l" : "c", cls: "strong" });
+        if (days > 1) {
+          const second = mark(marks, prettyDate(end!), z, below, { anchor: "c", cls: "strong" });
+          if (first.getBoundingClientRect().right + 10 > second.getBoundingClientRect().left) {
+            second.remove();
+            mark(marks, prettyDate(end!), z, below + 22, { anchor: "l", cls: "strong" });
+          }
+        }
       }
       const busy = r.busiest_day;
       const bi = busy ? idxOf(busy.date) : -1;

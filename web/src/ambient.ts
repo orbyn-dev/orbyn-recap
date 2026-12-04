@@ -170,7 +170,7 @@ export function startAmbient(): Ambient {
       for (let r = 0; r < rows; r++) {
         const y = r * pitch + size / 2;
         if (boxes.some((b) => x >= b.left - CLEAR_PAD && x <= b.right + CLEAR_PAD && y >= b.top - CLEAR_PAD && y <= b.bottom + CLEAR_PAD)) nextQuiet[c * rows + r] = 1;
-        if (slots.some((b) => x >= b.left - pitch && x <= b.right + pitch && y >= b.top - pitch && y <= b.bottom + pitch)) nextHole[c * rows + r] = 1;
+        if (slots.some((b) => x + size / 2 >= b.left - pitch && x - size / 2 <= b.right + pitch && y + size / 2 >= b.top - pitch && y - size / 2 <= b.bottom + pitch)) nextHole[c * rows + r] = 1;
       }
     }
     const changed = nextQuiet.length !== quiet.length || nextQuiet.some((v, i) => v !== quiet[i]) || nextHole.some((v, i) => v !== hole[i]);
