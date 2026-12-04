@@ -287,12 +287,12 @@ All poster text is at least 32px at the 1080px export (about 11px at 375 wide). 
 
 Every page has a quiet background made of days. It is the same idea as the scenes, never particles, stars or gradients.
 
-- **Grid:** one full-viewport canvas behind the content, `position: fixed`, `pointer-events: none`. It is a grid of square cells on a 16px pitch (12px on phones) with 10px cells (8px on phones), radius 24% of the cell. At rest every cell is ghost: `--cell-ghost-alpha × 0.5`.
-- **Year wave:** every 9s, a diagonal wave crosses the grid from top left to bottom right in 2.4s. Each cell the wave passes takes the ink level of a day of the year being shown (the user's calendar, the sample on the landing page, both people alternating on compare pages), mapped by column. It rises for 300ms, holds for 600ms and falls for 1600ms. The peak alpha is 0.10 in Light and 0.14 in Dark and Dim, so it stays far below the content. The busiest day's cells flash `--hl` at 0.35 once per wave.
-- **Pointer:** desktop only (`pointer: fine`). Cells within 96px of the pointer lift to 0.10 alpha on the spring (stiffness 140, damping 22) and fall back over 600ms. Touch does nothing.
+- **Grid:** one full-viewport canvas behind the content, `position: fixed`, `pointer-events: none`. It is a grid of square cells on a 16px pitch (12px on phones) with 10px cells (8px on phones), radius 24% of the cell. At rest every cell is ghost, at a per-theme alpha: Light 0.05, Dark 0.09, Dim 0.08. Dark and Dim need more, because light ink on a near-black page reads weaker than dark ink on white.
+- **Year wave:** every 9s, a diagonal wave crosses the grid from top left to bottom right in 2.4s. Each cell the wave passes takes the ink level of a day of the year being shown (the user's calendar, the sample on the landing page, both people alternating on compare pages), mapped by column. It rises for 300ms, holds for 600ms and falls for 1600ms. The peak alpha is 0.12 in Light, 0.24 in Dark and 0.22 in Dim. That is clearly visible, but still well below the content. The busiest day's cells flash `--hl` at 0.35 once per wave.
+- **Pointer:** desktop only (`pointer: fine`). Cells within 96px of the pointer lift to the theme's wave peak × 0.8 on the spring (stiffness 140, damping 22) and fall back over 600ms. Touch does nothing.
 - **Story:** on each scene change, a ring of cells ripples out once from the centre of the field slot (700ms, peak 0.08). The scene's own field stays in front.
 - **Loader:** the wave runs every 2.4s while loading.
-- **Under content:** cells under text blocks, the poster and the panel draw at half the alpha, so body text keeps at least 4.5:1 contrast in every theme.
+- **Under content:** cells under text blocks, the poster and the panel draw at half the alpha, so body and muted text keep at least 4.5:1 contrast in every theme. Measure this on the Dark peak.
 - **Theme:** colours come from `--cell-ink` and `--hl`, re-read on a theme change.
 - **Cost:** one canvas, devicePixelRatio capped at 2. Draw only while a wave, ripple or pointer lift is active, and idle otherwise with no requestAnimationFrame loop. Pause on `visibilitychange`. Each frame takes at most 2ms on a mid laptop.
 - **Reduced motion:** the static ghost grid only, with no wave, ripple or pointer lift.
