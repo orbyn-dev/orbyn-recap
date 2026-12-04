@@ -8,6 +8,7 @@ import { h, reduced, rise, riseAll } from "./anim";
 import { Field, type Target } from "./field";
 import { icon } from "./icons";
 import { blankYear, boxOf, calendar, line, type Year } from "./layouts";
+import { compareControl, compareUrl, parseCompare, showCompare, type CompareRoute } from "./compare";
 import { playStory } from "./story";
 import { finalView } from "./summary";
 import { initTheme, onTheme, themeSwitch } from "./theme";
@@ -33,11 +34,13 @@ let pending: AbortController | null = null;
 let thisYear = new Date().getFullYear();
 let sampleYear: Promise<Year> | null = null;
 
-function parseRoute(): Route | "home" {
+function parseRoute(): Route | CompareRoute | "home" {
   const parts = decodeURIComponent(location.pathname.replace(/^\/+|\/+$/g, "")).split("/");
   const year = Number(new URLSearchParams(location.search).get("year")) || null;
   const [first = "", second] = parts;
   if (!first) return "home";
+  const pair = parseCompare(parts.join("/"), year);
+  if (pair) return pair;
   if (parts.length === 1 && first === "sample") return { login: null, year };
   if (parts.length === 1 && isLogin(first)) return { login: first, year };
   if (parts.length === 2 && second === "card" && isLogin(first)) return { login: first, year, card: true };
@@ -121,6 +124,8 @@ function home(prefill = "", error = "") {
   showError(error);
   const sampleLink = h("a", { class: "link", attrs: { href: "/sample" }, text: "watch a sample" });
   const more = h("p", { class: "sample caption" }, "Or ", sampleLink, ".");
+  const compare = compareControl(form, input, launch);
+  more.append(" ", compare.button);
 
   app.replaceChildren(h("div", { class: "page" }, header(true), h("main", { class: "land" }, title, slot, h("div", { class: "land-actions" }, form, msg, more)), footer()));
 
@@ -152,6 +157,12 @@ function home(prefill = "", error = "") {
     }
     const picked = Number(year.value);
     const route = { login, year: picked === thisYear ? null : picked };
+    const other = compare.second();
+    if (other !== null) {
+      if (!LOGIN.test(other)) return showError(ERROR_COPY.invalid);
+      history.pushState(null, "", compareUrl(login, other, route.year));
+      return void go();
+    }
     history.pushState(null, "", urlFor(route));
     start(route);
   });
@@ -230,11 +241,26 @@ async function start(route: Route) {
   }
 }
 
-function route() {
+const compareHost = {
+  app,
+  thisYear: () => thisYear,
+  header,
+  footer,
+  go: (url: string) => {
+    history.pushState(null, "", url);
+    go();
+  },
+  clearField: () => field.to([], { spread: 0 }),
+};
+
+function go() {
   const r = parseRoute();
   if (r === "home") home();
-  else void start(r);
+  else if ("a" in r) {
+    leave();
+    teardown = showCompare(r, compareHost);
+  } else void start(r);
 }
 
-window.addEventListener("popstate", route);
-route();
+window.addEventListener("popstate", go);
+go();
