@@ -119,7 +119,7 @@ button { cursor: pointer; }
   padding: 12px 0 calc(12px + env(safe-area-inset-bottom));
 }
 .land {
-  display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center;
+  display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: safe center;
   gap: clamp(24px, 5vh, 56px); min-height: 0; text-align: center;
 }
 .landing-title { max-width: 16ch; text-wrap: balance; }
@@ -273,6 +273,14 @@ html.doc-scroll .studio-panel { overflow: visible; min-height: auto; }
   .persona-field { justify-self: stretch; width: 100%; }
   .slot-fit { margin-top: 8px; }
   .landing-slot { aspect-ratio: auto; }
+  /* While measuring, the hero calendar takes every pixel the words and the form leave; it then shrinks to its cells. */
+  .landing-slot.slot-measure { flex: 1 1 0; align-self: stretch; min-height: 0; }
+  .landing-title { font-size: clamp(40px, 12vw, 56px); }
+  /* The empty error line gives its row back to the calendar; it appears only after a launch. */
+  .land .form-msg:empty { min-height: 0; }
+  .land-actions { gap: 10px; }
+  /* GitHub is already in the nav bar: the footer keeps to one line. */
+  .foot .link { display: none; }
   /* The caption line under the field costs a row: the gaps give it back. */
   .land { gap: clamp(16px, 3vh, 28px); }
   .slot-fit.slot-annotated { margin: 52px 0 32px; }
