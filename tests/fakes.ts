@@ -15,9 +15,15 @@ export interface Fakes {
   failGraphql: number;
   /** Once set, GitHub knows no user. */
   vanished: boolean;
+  /** Every search text GitHub was asked for. */
+  searches: string[];
+  /** What GitHub's user search returns for a text. */
+  searchNodes: (q: string) => unknown[];
   /** Overrides what the avatar entry point answers for a login. */
   avatar: Record<string, () => Response>;
 }
+
+const CANONICAL: Record<string, string> = { octocat: "Octocat" };
 
 const day = (date: string, contributionCount: number, weekday: number) => ({ date, contributionCount, weekday });
 
@@ -102,6 +108,8 @@ export function installFakes(): Fakes {
     failGraphql: 0,
     vanished: false,
     avatar: {},
+    searches: [],
+    searchNodes: () => [],
   };
 
   vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
@@ -110,11 +118,28 @@ export function installFakes(): Fakes {
     fakes.calls.push({ url: url.toString(), authorization: headers.get("authorization") });
 
     if (url.origin === "https://api.github.com" && url.pathname === "/graphql") {
-      const body = JSON.parse(String(init?.body)) as { query: string; variables: { login: string } };
+      const body = JSON.parse(String(init?.body)) as { query: string; variables: { login: string; q: string } };
       const isRecap = body.query.includes("contributionsCollection");
       if (headers.get("authorization") !== `Bearer ${TOKEN}`) return new Response(null, { status: 401 });
       if (fakes.failGraphql) return new Response(null, { status: fakes.failGraphql });
-      if (body.variables.login === "ghost" || fakes.vanished) return jsonResponse({ data: { user: null } });
+      if (body.query.includes("search(")) {
+        const q = body.variables.q;
+        fakes.searches.push(q);
+        return jsonResponse({ data: { search: { nodes: fakes.searchNodes(q) } } });
+      }
+      const login = body.variables.login;
+      if (body.query.includes("repositoryOwner")) {
+        if (login === "ghost" || fakes.vanished) return jsonResponse({ data: { repositoryOwner: null } });
+        if (login === "acme") return jsonResponse({ data: { repositoryOwner: { __typename: "Organization", login: "acme" } } });
+        return jsonResponse({
+          data: { repositoryOwner: { __typename: "User", login: CANONICAL[login.toLowerCase()] ?? login, name: login === "nameless" ? null : "The Octocat", createdAt: "2011-01-25T18:44:36Z" } },
+        });
+      }
+      // GitHub answers a user lookup for an organization with a NOT_FOUND error.
+      if (login === "acme") {
+        return jsonResponse({ data: { user: null }, errors: [{ type: "NOT_FOUND", message: "Could not resolve to a User with the login of 'acme'." }] });
+      }
+      if (login === "ghost" || fakes.vanished) return jsonResponse({ data: { user: null } });
       return jsonResponse(isRecap ? recapBody(body.variables.login) : starsBody);
     }
 

@@ -8,6 +8,8 @@ The API is Node.js Vercel Functions: one file per route in `api/`, each a thin w
 | --- | --- | --- |
 | `GET /api/recap/{login}?year=YYYY` | `api/recap.ts` | `/api/recap/:login` to `/api/recap` (the login arrives as `?login=`) |
 | `GET /api/avatar/{login}?s=PX` | `api/avatar.ts` | `/api/avatar/:login` to `/api/avatar` |
+| `GET /api/user/{login}` | `api/user.ts` | `/api/user/:login` to `/api/user` |
+| `GET /api/search?q=` | `api/search.ts` | none needed (the file route); listed in `vercel.json` ahead of the catch-all |
 | `GET /api/health` | `api/health.ts` | none (the file route) |
 | any other `/api/*` | `api/not-found.ts` | `/api/:path*` to `/api/not-found` |
 | any other path | the site | `/(.*)` to `/index.html`, after static files |
@@ -33,13 +35,29 @@ Functions keep no state between requests, so caching is the CDN's job, set by re
 
 `s-maxage` is the CDN's freshness; `stale-while-revalidate` lets it serve the old recap while it fetches a new one in the background, which also covers a GitHub outage for a recap seen in the last day. Errors are never cached, so a 404 for a brand-new account or an outage clears at once.
 
+## Checking and searching people
+
+`GET /api/user/{login}` makes one GraphQL `repositoryOwner(login)` lookup (`__typename`, and on a User `login`, `name`, `createdAt`):
+
+| Result | Status and body | `Cache-Control` |
+| --- | --- | --- |
+| a person | 200 `{login, name, created_year}`; `login` is GitHub's casing, `name` can be null, `created_year` is the year the account was created (UTC) | `public, max-age=3600, s-maxage=86400` |
+| no such owner | 404 `code: "user_not_found"`, "We couldn't find that GitHub user." | `no-store` |
+| an organization | 404 `code: "is_organization"`, "That's an organization. Use a person's username." | `no-store` |
+| invalid login | 400 `code: "invalid_login"` | `no-store` |
+| no token | 503 | `no-store` |
+
+`/api/recap/{login}` returns the same two 404 codes. The recap query reads `user(login)`, which reports an organization as not found, so when it finds nothing the handler makes the `repositoryOwner` lookup to tell an organization from an unknown name. That extra call happens only on the failure path.
+
+`GET /api/search?q=` runs one GraphQL `search(query, type: USER, first: 8)` and returns `{results: [{login, name}]}`: people only (organizations dropped), at most 6, in GitHub's order, `name` null when unset. `q` is trimmed and must be 2 to 64 characters, else 400 `invalid_query`. It is cached `public, max-age=300, s-maxage=3600`; errors are `no-store`; no token is 503.
+
 ## Rate limiting
 
 The functions have no limiter: a per-instance counter would not hold across instances. The control is Vercel Firewall rate limiting on `/api/recap` and `/api/avatar`. It is not configured yet.
 
 ## Errors
 
-Every error body is `{"error": "<message>"}`. A 400 also carries `"code"`: `invalid_login` (a login that breaks GitHub's rules, on recaps and avatars) or `invalid_year` (a year outside 2008 to now). Other errors have no code; use the status.
+Every error body is `{"error": "<message>"}`. An error can also carry `"code"`, so a client can tell causes apart: `invalid_login` (a login that breaks GitHub's rules, on recaps, avatars and user checks), `invalid_year` (a year outside 2008 to now), `invalid_query` (a search text outside 2 to 64 characters), `user_not_found` or `is_organization` (both 404, on recaps and user checks). Other errors have no code; use the status.
 
 ## Response shape
 

@@ -5,6 +5,7 @@ import {
   ApiError,
   githubDown,
   githubRateLimited,
+  isOrganization,
   methodNotAllowed,
   noPicture,
   noToken,
@@ -12,10 +13,10 @@ import {
   pictureFailed,
   userNotFound,
 } from "./errors.js";
-import { FetchError } from "./github.js";
+import { FetchError, lookupOwner, searchPeople } from "./github.js";
 import { CACHE, errorResponse, json } from "./http.js";
 import { loadRecap } from "./recap.js";
-import { parseLogin, parseSize, parseYear } from "./validate.js";
+import { parseLogin, parseSearch, parseSize, parseYear } from "./validate.js";
 
 const currentYear = () => new Date().getUTCFullYear();
 
@@ -41,6 +42,15 @@ async function guarded(request: Request, run: (url: URL) => Promise<Response>): 
     if (e instanceof ApiError) return errorResponse(e);
     console.error("unexpected error:", e instanceof Error ? e.name : "unknown");
     return errorResponse(githubDown());
+  }
+}
+
+/** A recap that found no user: tell an organization from a name nobody has. */
+async function missingUser(token: string, login: string): Promise<ApiError> {
+  try {
+    return (await lookupOwner(token, login)).kind === "organization" ? isOrganization() : userNotFound();
+  } catch {
+    return userNotFound();
   }
 }
 
@@ -70,6 +80,43 @@ export function recap(request: Request): Promise<Response> {
     if (!token) throw noToken();
     try {
       return json(await loadRecap(token, login, year), CACHE.recap);
+    } catch (e) {
+      if (e instanceof FetchError) throw e.kind === "not_found" ? await missingUser(token, login) : fetchFailure(e);
+      throw e;
+    }
+  });
+}
+
+/** `GET /api/search?q=`: people whose username or name matches, for the username field. */
+export function search(request: Request): Promise<Response> {
+  return guarded(request, async (url) => {
+    const q = parseSearch(url.searchParams.get("q"));
+    if (q instanceof ApiError) throw q;
+    const token = process.env.GITHUB_TOKEN?.trim();
+    if (!token) throw noToken();
+    try {
+      return json({ results: await searchPeople(token, q) }, CACHE.search);
+    } catch (e) {
+      if (e instanceof FetchError) throw fetchFailure(e);
+      throw e;
+    }
+  });
+}
+
+/** `GET /api/user/{login}`: is this a real GitHub person, and when did they join? */
+export function user(request: Request): Promise<Response> {
+  return guarded(request, async (url) => {
+    const raw = loginOf(url, "user");
+    if (raw === null) throw notFound();
+    const login = parseLogin(raw);
+    if (login instanceof ApiError) throw login;
+    const token = process.env.GITHUB_TOKEN?.trim();
+    if (!token) throw noToken();
+    try {
+      const owner = await lookupOwner(token, login);
+      if (owner.kind === "organization") throw isOrganization();
+      if (owner.kind === "none") throw userNotFound();
+      return json({ login: owner.login, name: owner.name, created_year: owner.createdYear }, CACHE.user);
     } catch (e) {
       if (e instanceof FetchError) throw fetchFailure(e);
       throw e;

@@ -10,12 +10,16 @@ import avatar from "../api/avatar.js";
 import health from "../api/health.js";
 import notFound from "../api/not-found.js";
 import recap from "../api/recap.js";
+import search from "../api/search.js";
+import user from "../api/user.js";
 
 type Fn = { fetch: (request: Request) => Response | Promise<Response> };
 
 function route(pathname: string): Fn | null {
   if (pathname === "/api/health") return health;
   if (/^\/api\/recap\/[^/]+\/?$/.test(pathname)) return recap;
+  if (pathname === "/api/search") return search;
+  if (/^\/api\/user\/[^/]+\/?$/.test(pathname)) return user;
   if (/^\/api\/avatar\/[^/]+\/?$/.test(pathname)) return avatar;
   if (pathname === "/api" || pathname.startsWith("/api/")) return notFound;
   return null;
