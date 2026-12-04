@@ -30,7 +30,7 @@ export interface StudioSpec {
   url(template: string, format: Format): string;
   file(template: string, format: Format): string;
   links: { label: string; run(): void; hidden?: boolean }[];
-  /** "Compare with someone" for a single person. Absent for the sample and on the compare page. */
+  /** "Compare with someone" for a single person. Absent on the compare page. */
   compare?: (login: string) => void;
   /** Called when the choice changes, so the address can carry it. */
   onChoice?(template: string, format: Format): void;

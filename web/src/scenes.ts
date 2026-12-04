@@ -3,7 +3,7 @@
 // says where every day goes; `place` puts labels at the real coordinates of the
 // cells; `play` starts the text.
 
-import { isSample, type Recap } from "./api";
+import type { Recap } from "./api";
 import { MONTHS, MONTHS_LONG, MOTION, WEEKDAYS, countUp, fmt, plural, reduced, h, odometer, prettyDate, rise, riseAll } from "./anim";
 import { DEFAULT_VIEW, type Field, type Target } from "./field";
 import { avatarEl, avatarNow, levelsFromImage } from "./avatar";
@@ -108,7 +108,7 @@ const FACE_HOLD_MS = 1400;
 const FACE_N = 19;
 
 function hello(r: Recap, field: Field): Scene {
-  const e = eyebrow(isSample(r) ? `Sample data · ${r.year}` : `@${r.login} · ${r.year} on GitHub`);
+  const e = eyebrow(`@${r.login} · ${r.year} on GitHub`);
   const title = h("h1", { class: "display", text: r.name ?? `@${r.login}` });
   const pic = avatarEl(r, 88);
   pic.classList.add("avatar-hello");

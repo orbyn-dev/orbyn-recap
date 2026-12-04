@@ -1,28 +1,19 @@
-// The site's one nav bar: a floating pill with the Recap mark, the page links, GitHub and the theme button.
+// The site's one nav bar: a floating pill with the wordmark, Compare, GitHub and the theme button.
 // Every page except the running story builds its header here. Rules: docs/design.md, "Nav bar".
 
 import { MOTION, h, reduced } from "./anim";
 import { icon } from "./icons";
 import { LOGOS } from "./poster/logos";
 import { themeButton } from "./theme";
-// The 24px mark is the file in public/brand, inlined so it takes the text colour and the accent variable.
-import mark24 from "../public/brand/symbol-24.svg?raw";
 
 export const REPO_URL = "https://github.com/orbyn-dev/orbyn-recap";
 
-export type NavPage = "sample" | "compare";
+export type NavPage = "compare";
 
 let navigate: (url: string) => void = (url) => location.assign(url);
 /** The page's own router, so the links move inside the site without a reload. */
 export function onNavigate(fn: (url: string) => void): void {
   navigate = fn;
-}
-
-/** The Recap mark at 24px, as markup that can sit inside a link. */
-export function markEl(): HTMLSpanElement {
-  const el = h("span", { class: "mark-24", attrs: { "aria-hidden": "true" } });
-  el.innerHTML = mark24.replace(/<!--[\s\S]*?-->/g, "").replace(/<title>[\s\S]*?<\/title>/, "").replace(' role="img"', "");
-  return el;
 }
 
 function githubIcon(): HTMLSpanElement {
@@ -38,14 +29,13 @@ export function siteNav(current?: NavPage): HTMLElement {
     if (current === page) a.setAttribute("aria-current", "page");
     return a;
   };
-  const home = h("a", { class: "nav-home", attrs: { href: "/", "aria-label": "Orbyn Recap home" } }, markEl(), h("span", { class: "wordmark", text: "Orbyn Recap" }));
+  const home = h("a", { class: "nav-home", attrs: { href: "/", "aria-label": "Orbyn Recap home" } }, h("span", { class: "wordmark", text: "Orbyn Recap" }));
   const gh = h("a", { class: "icon-btn nav-gh", attrs: { href: REPO_URL, target: "_blank", rel: "noopener", "aria-label": "Orbyn Recap on GitHub", title: "GitHub" } }, githubIcon());
 
   const menu = h("button", { class: "icon-btn nav-menu", attrs: { type: "button", "aria-label": "Menu", "aria-expanded": "false", "aria-haspopup": "true" } }, icon("menu"));
   const pop = h(
     "div",
     { class: "nav-pop" },
-    link("nav-item", "Sample", "/sample", "sample"),
     link("nav-item", "Compare", "/?compare", "compare"),
     h("a", { class: "nav-item", text: "GitHub", attrs: { href: REPO_URL, target: "_blank", rel: "noopener" } }),
   );
@@ -55,7 +45,7 @@ export function siteNav(current?: NavPage): HTMLElement {
     "nav",
     { class: "nav", attrs: { "aria-label": "Orbyn Recap" } },
     home,
-    h("div", { class: "nav-right" }, link("nav-link", "Sample", "/sample", "sample"), link("nav-link", "Compare", "/?compare", "compare"), gh, h("span", { class: "nav-menu-wrap" }, menu, pop), themeButton()),
+    h("div", { class: "nav-right" }, link("nav-link", "Compare", "/?compare", "compare"), gh, h("span", { class: "nav-menu-wrap" }, menu, pop), themeButton()),
   );
   const bar = h("header", { class: "top" }, pill);
 

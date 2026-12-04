@@ -27,7 +27,7 @@ export interface Host {
   app: HTMLElement;
   /** The newest year the server offers. */
   thisYear(): number;
-  header(current?: "sample" | "compare"): HTMLElement;
+  header(current?: "compare"): HTMLElement;
   footer(): HTMLElement;
   /** Moves to another URL inside the site and shows it. */
   go(url: string): void;
@@ -264,7 +264,7 @@ function form(host: Host, s: FormState): () => void {
   fb.input.addEventListener("input", sync);
   sync();
   const back = h("a", { class: "link", attrs: { href: "/" }, text: "Back to one person" });
-  const more = h("p", { class: "sample caption" }, back, ".");
+  const more = h("p", { class: "land-more caption" }, back, ".");
   host.app.replaceChildren(h("div", { class: "page" }, host.header("compare"), h("main", { class: "land" }, title, f, msg, more), host.footer()));
   riseAll([title, f, msg, more], 0, 80);
   if (!reduced()) (s.focusSecond || s.a ? (s.b ? fa.input : fb.input) : fa.input).focus({ preventScroll: true });

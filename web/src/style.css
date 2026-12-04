@@ -8,17 +8,14 @@
   --cell-ink: var(--th-text-heading);
   --cell-ghost-alpha: 0.07;
   --hl: oklch(62.3% 0.214 259.815);
-  --logo-accent: #22c55e;
   color-scheme: light;
 }
 :root[data-theme="dark"] {
-  --logo-accent: #4ade80;
   --cell-ghost-alpha: 0.1;
   --hl: oklch(70.5% 0.213 47.604);
   color-scheme: dark;
 }
 :root[data-theme="dim"] {
-  --logo-accent: #4ade80;
   --cell-ghost-alpha: 0.1;
   --hl: hsl(82 64% 72%);
   color-scheme: dark;
@@ -109,10 +106,8 @@ button { cursor: pointer; }
 .nav.is-tight { height: 48px; }
 /* The card token is translucent in Dark and Dim: it is laid over the page colour so the bar stays opaque. */
 .nav::before, .nav-pop::before { content: ""; position: absolute; inset: -1px; z-index: -1; border-radius: inherit; background: var(--th-card-bg); pointer-events: none; }
-.nav-home { display: inline-flex; align-items: center; gap: 10px; height: 40px; padding: 0 14px 0 8px; border-radius: 999px; color: var(--th-text-title); text-decoration: none; transition: background-color 150ms; }
+.nav-home { display: inline-flex; align-items: center; height: 40px; padding: 0 14px; border-radius: 999px; color: var(--th-text-title); text-decoration: none; transition: background-color 150ms; }
 .nav-home:hover { background: var(--th-on-06); }
-.mark-24 { display: inline-flex; flex: none; width: 24px; height: 24px; color: var(--th-text-title); }
-.mark-24 svg { display: block; width: 24px; height: 24px; }
 .wordmark { font-weight: 500; font-size: 15px; letter-spacing: -0.01em; color: var(--th-text-title); }
 .nav-right { display: flex; align-items: center; gap: 4px; }
 .nav-link { display: inline-flex; align-items: center; height: 36px; padding: 0 12px; border-radius: 999px; color: var(--th-text-body); font-size: 14px; text-decoration: none; transition: color 150ms, background-color 150ms; }
@@ -158,16 +153,16 @@ button { cursor: pointer; }
 .input-wrap input::placeholder { color: var(--th-input-placeholder); }
 .at { color: var(--th-text-muted); }
 /* The year select: our own 16px chevron in currentColor, the native arrow off. 14px from the edge to the text, 12px from the chevron to the other edge. */
-.select { position: relative; display: inline-flex; height: var(--control-input); color: var(--th-text-muted); }
+.select { position: relative; display: flex; min-width: 0; height: var(--control-input); color: var(--th-text-muted); }
 .select .icon { position: absolute; top: 50%; right: 12px; transform: translateY(-50%); pointer-events: none; }
 .year {
-  appearance: none; -webkit-appearance: none; height: 100%; margin: 0; padding: 2px 36px 0 14px; background: var(--th-input-bg); color: var(--th-input-text);
+  appearance: none; -webkit-appearance: none; flex: 1; min-width: 0; height: 100%; margin: 0; padding: 2px 36px 0 14px; background: var(--th-input-bg); color: var(--th-input-text);
   border: 1px solid var(--th-input-bd); border-radius: var(--radius); font-family: var(--font-mono); font-size: 16px; line-height: 1;
 }
 /* The text sits 1px low in the input (Geist), so the select and Launch drop 1px to share its baseline. */
 .launcher .btn { height: var(--control-input); padding-top: 2px; }
 .form-msg { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 22px; margin: 0; color: var(--st-danger-fg); }
-.sample { margin: 0; }
+.land-more { margin: 0; }
 .loading { display: flex; flex: 1; flex-direction: column; justify-content: center; gap: 24px; min-height: 0; text-align: center; }
 .loader-slot { height: 40px; }
 .card-main { display: flex; flex: 1; align-items: flex-start; justify-content: center; min-height: 0; overflow-y: auto; }
@@ -196,7 +191,7 @@ html.doc-scroll .studio-panel { overflow: visible; min-height: auto; }
 .seg i { background: var(--th-text-title); transform: scaleX(0); transform-origin: left; }
 .story-bar { display: flex; align-items: center; justify-content: space-between; gap: 4px; margin-top: 2px; }
 .story-tools { display: inline-flex; gap: 4px; }
-.story-home { width: 36px; border-radius: 999px; text-decoration: none; }
+.story-home { display: inline-flex; align-items: center; height: 36px; padding: 0 12px 0 0; border-radius: 999px; color: var(--th-text-title); font-weight: 500; font-size: 14px; letter-spacing: -0.01em; text-decoration: none; }
 .stage { position: relative; display: grid; flex: 1; min-height: 0; grid-template-columns: minmax(0, var(--stage)); justify-content: center; touch-action: manipulation; user-select: none; }
 
 /* Scenes: eyebrow, one statement, the field, one caption. Nothing scrolls, nothing has a box. */

@@ -2,7 +2,7 @@
 
 ## Request flow
 
-1. The browser asks `GET /api/recap/{login}?year=YYYY`. `GET /api/demo` returns a fixed sample.
+1. The browser asks `GET /api/recap/{login}?year=YYYY`.
 2. The rate limit runs first, per client (a token bucket; IPv6 clients count by /64). Over the limit the answer is 429 with `Retry-After` and `Cache-Control: no-store`. The client is the connecting address, or with `TRUST_PROXY=1` the last `X-Forwarded-For` entry (a port or brackets are accepted, and an IPv4-mapped IPv6 address counts as its IPv4 address). Only `/api/recap` is limited.
 3. The server checks the login (GitHub's rules) and the year (2008 to now), then looks in a 15-minute in-memory cache.
 4. On a miss it joins the fetch already running for that login and year, or starts one. Concurrent requests share one result, success or error, and a client that disconnects does not cancel it. The fetch sends two GraphQL queries to `GITHUB_API_URL` in parallel: the year's contributions collection, and the user's stars, newest first, until they leave the year (at most 10 pages).
@@ -23,14 +23,14 @@
 
 ## Response shape
 
-`recap::Recap` is the JSON of `/api/recap` and `/api/demo`. The rhythm fields:
+`recap::Recap` is the JSON of `/api/recap`. The rhythm fields:
 
 - `weekdays` (7, Sunday first) and `months` (12, January first): contributions per weekday and per month. The busiest weekday and month are the ones with the most of these.
-- `weekday_active_days` (7) and `month_active_days` (12): days with at least one contribution, in the same order. They come from the calendar, so the sample has them too. A quiet year is all zeros. Each array sums to `active_days`.
+- `weekday_active_days` (7) and `month_active_days` (12): days with at least one contribution, in the same order. They come from the calendar. A quiet year is all zeros. Each array sums to `active_days`.
 
 ## Errors
 
-Every error body is `{"error": "<message>"}`. A 400 also carries `"code"`, so a client can tell the causes apart: `invalid_login` (a login that breaks GitHub's rules, on recaps and avatars) or `invalid_year` (a year outside 2008 to now, on recaps and the sample). Other errors have no code; use the status.
+Every error body is `{"error": "<message>"}`. A 400 also carries `"code"`, so a client can tell the causes apart: `invalid_login` (a login that breaks GitHub's rules, on recaps and avatars) or `invalid_year` (a year outside 2008 to now, on recaps). Other errors have no code; use the status.
 
 ## Rules
 
@@ -45,7 +45,7 @@ Every error body is `{"error": "<message>"}`. A 400 also carries `"code"`, so a 
 
 One centred stage (max 1120px). A single full-viewport canvas, `#field`, draws one square per day of the year; every scene is a layout of those same 366 cells.
 
-- `main.ts`: routing (`/`, `/sample`, `/{login}`, `/{login}/card`, all with `?year=`), the centred landing with its hero calendar, the loader and the error states. `/compare/{a}/{b}` and `/compare/{a}/` go to `compare.ts`.
+- `main.ts`: routing (`/`, `/{login}`, `/{login}/card`, all with `?year=`), the centred landing with its hero calendar, the loader and the error states. `/compare/{a}/{b}` and `/compare/{a}/` go to `compare.ts`.
 - `story.ts`: the player. Chrome is only the progress bar, pause and close. Tap sides or arrow keys, hold or Space to pause, Escape to leave. A scene the viewer is touching (the 3D year) is not auto-advanced.
 - `scenes.ts`: one factory per scene, returning its DOM, the target layout, a `place` hook that recomputes labels on resize, and a `play`. Labels live in a fixed `.marks` layer at real cell coordinates.
 - `field.ts`: the canvas. Per-cell springs over position, size, alpha, radius, rotation, 3D blend and column height, with a start delay by rank (capped at 600ms). It draws only while something moves, snaps to targets after a frame gap over 100ms or when the tab becomes visible, and snaps under reduced motion. The 3D view (yaw, pitch) has its own spring, a `snapYaw` to -30/0/30, and `pick`/`anchor` hit testing for the tooltip. Shaded isometric columns are drawn back to front on the 2D canvas.

@@ -162,8 +162,8 @@ export function startAmbient(): Ambient {
     return Int32Array.from(out);
   };
 
-  /** A made-up but steady year for the landing page, where no one's calendar is on show yet. */
-  const sampleYear = (): Source => {
+  /** A fixed, seeded pattern for pages with no calendar on show. It is never presented as anyone's data. */
+  const seededPattern = (): Source => {
     const level = new Uint8Array(cols * rows);
     const busy = new Uint8Array(cols * rows);
     for (let c = 0; c < cols; c++) {
@@ -208,7 +208,7 @@ export function startAmbient(): Ambient {
   };
 
   const buildSources = () => {
-    sources = years.length ? years.map(sourceOf) : [sampleYear()];
+    sources = years.length ? years.map(sourceOf) : [seededPattern()];
   };
 
   const resize = () => {
