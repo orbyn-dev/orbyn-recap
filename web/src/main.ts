@@ -11,6 +11,7 @@ import { icon } from "./icons";
 import { blankYear, boxOf, calendar, line } from "./layouts";
 import { compareControl, compareUrl, parseCompare, showCompare, type CompareRoute } from "./compare";
 import { playStory } from "./story";
+import { fitCalendarWidth } from "./scenes";
 import { ambient, startAmbient } from "./ambient";
 import { finalView, type FinalView } from "./summary";
 import { initTheme, onTheme } from "./theme";
@@ -164,7 +165,11 @@ function home(prefill = "", error = "", pickedYear: number | null = null) {
   const mine = () => stopFollow();
   teardown = mine;
   // The hero shows this year's calendar empty, every cell a ghost, with the idle shimmer. It is nobody's data.
-  const targets = () => calendar(blankYear(thisYear), boxOf(slot));
+  const targets = () => {
+    const blank = blankYear(thisYear);
+    const hv = fitCalendarWidth(slot, blank);
+    return calendar(blank, boxOf(slot), { halves: hv });
+  };
   field.to(targets());
   field.shimmer(true);
   stopFollow = follow(slot, targets);

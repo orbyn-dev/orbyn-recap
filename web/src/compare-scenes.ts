@@ -8,9 +8,8 @@ import { attachDepthControls } from "./depth-controls";
 import { avatarEl, avatarNow, loadAvatar } from "./avatar";
 import * as langRows from "./lang-rows";
 import { DEFAULT_VIEW, type Field } from "./field";
-import * as layout from "./layouts";
 import { argmax, boxOf, layoutBox } from "./layouts";
-import { fit, mark, marksLayer, shuffledRank, slot, type Scene } from "./scenes";
+import { fit, fitCalendarWidth, mark, marksLayer, shuffledRank, slot, type Scene } from "./scenes";
 import {
   compareHref,
   display,
@@ -139,14 +138,9 @@ function totals(p: Pair): CompareScene {
     el: section("totals", "Totals", cols, l, cals, c),
     rank: dayRank,
     targets: () => {
-      // A calendar's size follows its width: one cell never grows past the cap.
-      for (const [s, r] of [[sa, p.a], [sb, p.b]] as const) {
-        const w = cals.clientWidth;
-        const n = layout.calendarSize(r, { w, h: w });
-        s.style.width = `${Math.round(n.w)}px`;
-        s.style.height = `${Math.round(n.h)}px`;
-      }
-      return calendars(p, lv, boxOf(sa), boxOf(sb));
+      const halves = fitCalendarWidth(sa, p.a);
+      fitCalendarWidth(sb, p.b);
+      return calendars(p, lv, boxOf(sa), boxOf(sb), halves);
     },
     play() {
       odometer(figA, p.a.totals.contributions, 120);

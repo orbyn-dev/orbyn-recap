@@ -82,6 +82,48 @@ export function fit(s: HTMLElement, natural: (room: { w: number; h: number }) =>
   s.style.height = `${Math.round(n.h)}px`;
 }
 
+/** The two half-year labels live inside the calendar's slot, at its cell rows, so the clear area covers them. */
+function halfLabels(s: HTMLElement, y: layout.Year, halves: boolean) {
+  s.querySelectorAll(".half-label").forEach((n) => n.remove());
+  if (!halves) return;
+  const g = calendarGeom(y, { x: 0, y: 0, w: s.offsetWidth, h: s.offsetHeight }, { halves: true });
+  for (const l of g.labels) {
+    const el = h("span", { class: "half-label", text: l.text, attrs: { "aria-hidden": "true" } });
+    el.style.left = `${l.dx}px`;
+    el.style.top = `${l.dy}px`;
+    s.append(el);
+  }
+}
+
+/** A calendar slot measured against the room the words leave. On phones the year is two stacked half-years. */
+export function fitCalendar(s: HTMLElement, y: layout.Year): boolean {
+  const halves = layout.onPhone();
+  fit(s, (room) => layout.calendarSize(y, room, halves));
+  halfLabels(s, y, halves);
+  return halves;
+}
+
+/** A calendar slot sized by the width it is given (landing, compare): on phones two stacked half-years, else the CSS decides. */
+export function fitCalendarWidth(s: HTMLElement, y: layout.Year): boolean {
+  const halves = layout.onPhone();
+  if (halves) {
+    const w = (s.parentElement ?? s).clientWidth;
+    const n = layout.calendarSize(y, { w, h: 9999 }, true);
+    s.style.width = `${Math.round(n.w)}px`;
+    s.style.height = `${Math.round(n.h)}px`;
+  } else if (s.classList.contains("slot-fit")) {
+    const w = (s.parentElement ?? s).clientWidth;
+    const n = layout.calendarSize(y, { w, h: w });
+    s.style.width = `${Math.round(n.w)}px`;
+    s.style.height = `${Math.round(n.h)}px`;
+  } else {
+    s.style.width = "";
+    s.style.height = "";
+  }
+  halfLabels(s, y, halves);
+  return halves;
+}
+
 const eyebrow = (text: string) => h("p", { class: "eyebrow", text });
 const headline = (text: string) => h("h2", { class: "headline", text });
 const caption = (text: string) => h("p", { class: "caption", text });
@@ -190,8 +232,8 @@ function total(r: Recap): Scene {
     spread: MOTION.maxSpread, // the cells light in day order and finish with the odometer
     el: section("total", "Total", fig, s, c),
     targets: () => {
-      fit(s, (room) => layout.calendarSize(r, room));
-      return layout.calendar(r, boxOf(s));
+      const halves = fitCalendar(s, r);
+      return layout.calendar(r, boxOf(s), { halves });
     },
     play() {
       odometer(fig, r.totals.contributions, 120);
@@ -243,6 +285,7 @@ function streak(r: Recap): Scene {
   const fig = h("p", { class: "figure" });
   const s = slot("The calendar with the longest streak and the busiest day lit", "slot-fit slot-annotated clear");
   let pinged = false;
+  let halves = false;
   const c = caption(days > 0 ? (days === 1 ? "day in a row" : "days in a row") : "No streak this year.");
   const marks = marksLayer();
   return {
@@ -252,15 +295,16 @@ function streak(r: Recap): Scene {
     spread: MOTION.spread.default,
     el: section("streak", "Longest streak", e, fig, s, c, marks),
     targets: () => {
-      fit(s, (room) => layout.calendarSize(r, room));
-      return layout.streak(r, boxOf(s));
+      halves = fitCalendar(s, r);
+      return layout.streak(r, boxOf(s), halves);
     },
     place() {
       marks.replaceChildren();
       const b = boxOf(s);
-      const g = calendarGeom(r, b);
+      const g = calendarGeom(r, b, { halves });
       const idxOf = (date: string | null) => (date ? r.calendar.findIndex((d) => d.date === date) : -1);
       const below = g.bounds.y + g.bounds.h + AXIS_GAP;
+      const clampX = (x: number) => Math.min(Math.max(x, b.x + 72), b.x + b.w - 72);
       const i0 = idxOf(start);
       const i1 = idxOf(end);
       if (days > 0 && i0 >= 0 && i1 >= 0) {
@@ -278,8 +322,14 @@ function streak(r: Recap): Scene {
         const reach = (g.size * 1.7) / 2;
         const x = Math.min(Math.max(p.x, b.x + 70), b.x + b.w - 70);
         const labelY = g.bounds.y - 46;
-        mark(marks, `${prettyDate(busy.date)} · ${fmt(busy.count)}`, x, labelY, { cls: "hl" });
-        leader(marks, p.x, labelY + 24, p.y - reach);
+        if (halves) {
+          // Phones: the label sits in the busiest day's half-year label row, over its real column.
+          const row = g.rowTops[g.at(bi).y > g.rowTops[1]! ? 1 : 0]! - 22 + 4;
+          mark(marks, `${prettyDate(busy.date)} · ${fmt(busy.count)}`, Math.max(clampX(p.x), b.x + 120), row, { cls: "hl" });
+        } else {
+          mark(marks, `${prettyDate(busy.date)} · ${fmt(busy.count)}`, x, labelY, { cls: "hl" });
+          leader(marks, p.x, labelY + 24, p.y - reach);
+        }
         if (!pinged && !reduced()) {
           // One ping from the busiest day once the cells have landed, then it stays still.
           pinged = true;

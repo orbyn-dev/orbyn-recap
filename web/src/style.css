@@ -140,7 +140,8 @@ button { cursor: pointer; }
 }
 .landing-title { max-width: 16ch; text-wrap: balance; }
 @media (min-width: 641px) { .landing-title { font-size: clamp(56px, 7vw, 96px); } }
-.slot { min-width: 0; }
+.slot { position: relative; min-width: 0; }
+.half-label { position: absolute; color: var(--th-text-muted); font: 400 15px/22px var(--font-mono); pointer-events: none; }
 .landing-slot { flex: none; width: 100%; aspect-ratio: 53 / 7; }
 .land-actions { display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 520px; }
 .launcher { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; align-items: center; }
@@ -258,6 +259,7 @@ html.doc-scroll .studio-panel { overflow: visible; min-height: auto; }
   .scene-persona { grid-template-columns: 1fr; align-content: center; gap: 16px; }
   .persona-field { justify-self: stretch; width: 100%; }
   .slot-fit { margin-top: 8px; }
+  .landing-slot { aspect-ratio: auto; }
   .slot-fit.slot-annotated { margin: 52px 0 32px; }
 }
 @media (max-height: 700px) {

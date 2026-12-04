@@ -40,13 +40,13 @@ export function paint(who: Person, level: number): Paint {
 }
 
 /** One person's calendar in a box, painted from the shared levels. */
-export function calendarOf(who: Person, r: Recap, box: Box, lv: number[]): Target[] {
-  return layout.calendar(r, box).map((t, i) => ({ ...t, ...paint(who, lv[i] ?? 0) }));
+export function calendarOf(who: Person, r: Recap, box: Box, lv: number[], halves = false): Target[] {
+  return layout.calendar(r, box, { halves }).map((t, i) => ({ ...t, ...paint(who, lv[i] ?? 0) }));
 }
 
 /** Two calendars, A in one box and B in another, on one scale. */
-export function calendars(p: Pair, lv: { a: number[]; b: number[] }, boxA: Box, boxB: Box): Target[] {
-  return pair(calendarOf("a", p.a, boxA, lv.a), calendarOf("b", p.b, boxB, lv.b));
+export function calendars(p: Pair, lv: { a: number[]; b: number[] }, boxA: Box, boxB: Box, halves = false): Target[] {
+  return pair(calendarOf("a", p.a, boxA, lv.a, halves), calendarOf("b", p.b, boxB, lv.b, halves));
 }
 
 /** Month label band above each month block, in px. */
