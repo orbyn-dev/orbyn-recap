@@ -93,7 +93,7 @@ function footer(): HTMLElement {
   );
 }
 
-function home(prefill = "", error = "") {
+function home(prefill = "", error = "", kind = "") {
   leave();
   const years = () => Array.from({ length: 6 }, (_, i) => thisYear - i);
 
@@ -116,20 +116,34 @@ function home(prefill = "", error = "") {
   const fillYears = () => year.replaceChildren(...years().map((y) => h("option", { text: String(y), attrs: { value: String(y) } })));
   fillYears();
   const launch = h("button", { class: "btn btn-accent", text: "Launch", attrs: { type: "submit" } });
+  // Launch waits for a name: disabled while the field is empty, updated live.
+  const syncLaunch = () => {
+    launch.disabled = input.value.trim().replace(/^@/, "") === "";
+  };
+  input.addEventListener("input", syncLaunch);
+  syncLaunch();
   const form = h("form", { class: "launcher", attrs: { novalidate: "" } }, h("label", { class: "input-wrap" }, h("span", { class: "at mono", text: "@" }), input), year, launch);
   const msg = h("p", { class: "form-msg", attrs: { role: "alert" } });
   const showError = (text: string) => {
     msg.replaceChildren(...(text ? [icon("alert"), h("span", { text })] : []));
   };
   showError(error);
-  const sampleLink = h("a", { class: "link", attrs: { href: "/sample" }, text: "watch a sample" });
-  const more = h("p", { class: "sample caption" }, "Or ", sampleLink, ".");
+  // A server with no GitHub token cannot read anyone, so the error offers the sample as a button.
+  const watchSample = h("button", { class: "btn btn-ghost", text: "Watch the sample", attrs: { type: "button" } });
+  watchSample.hidden = kind !== "no-token";
+  const sampleLink = h("a", { class: "link", attrs: { href: "/sample" }, text: "Sample data" });
+  const more = h("p", { class: "sample caption" }, "Or watch ", sampleLink, ".");
   const compare = compareControl(form, input, launch);
   more.append(" ", compare.button);
 
-  app.replaceChildren(h("div", { class: "page" }, header(true), h("main", { class: "land" }, title, slot, h("div", { class: "land-actions" }, form, msg, more)), footer()));
+  app.replaceChildren(h("div", { class: "page" }, header(true), h("main", { class: "land" }, title, slot, h("div", { class: "land-actions" }, form, msg, watchSample, more)), footer()));
 
   riseAll([title, form, msg, more], 0, 80);
+  const openSample = () => {
+    history.pushState(null, "", "/sample");
+    start({ login: null, year: null });
+  };
+  watchSample.addEventListener("click", openSample);
   let stopFollow = () => {};
   const mine = () => stopFollow();
   teardown = mine;
@@ -168,13 +182,12 @@ function home(prefill = "", error = "") {
   });
   sampleLink.addEventListener("click", (e) => {
     e.preventDefault();
-    history.pushState(null, "", "/sample");
-    start({ login: null, year: null });
+    openSample();
   });
 }
 
 function loader(route: Route): { el: HTMLElement; slot: HTMLElement } {
-  const who = route.login ? `@${route.login}` : "the sample";
+  const who = route.login ? `@${route.login}` : "sample data";
   const slot = h("div", { class: "slot loader-slot", attrs: { "aria-hidden": "true" } });
   const text = h("p", { class: "lede loader-line", text: `Reading ${route.year ?? thisYear} for ${who}` });
   const el = h("div", { class: "page" }, header(false), h("main", { class: "loading", attrs: { role: "status" } }, slot, text), footer());
@@ -237,7 +250,7 @@ async function start(route: Route) {
   } catch (e) {
     if ((e as Error).name === "AbortError") return;
     history.replaceState(null, "", "/");
-    home(route.login ?? "", e instanceof RecapError ? e.message : ERROR_COPY.network);
+    home(route.login ?? "", e instanceof RecapError ? e.message : ERROR_COPY.network, e instanceof RecapError ? e.kind : "");
   }
 }
 

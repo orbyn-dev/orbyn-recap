@@ -37,7 +37,7 @@ body {
 #field { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 5; }
 button, input, select { font: inherit; color: inherit; }
 button { cursor: pointer; }
-:focus-visible { outline: 2px solid var(--th-on-60); outline-offset: 2px; }
+:focus-visible { outline: 2px solid var(--th-text-title); outline-offset: 2px; }
 .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 .icon { display: inline-flex; flex: none; }
 
@@ -74,10 +74,13 @@ button { cursor: pointer; }
   height: 40px; padding: 0 16px; border: 1px solid transparent; border-radius: var(--radius);
   font-weight: 500; transition: background-color 150ms, color 150ms, border-color 150ms;
 }
+.btn[hidden] { display: none; }
 .btn-primary { background: var(--th-btn-bg); color: var(--th-btn-text); }
 .btn-primary:hover { background: var(--th-btn-bg-hover); }
 .btn-accent { background: var(--hl); color: var(--th-btn-text); }
-.btn-accent:hover { filter: brightness(0.94); }
+.btn-accent:hover { opacity: 0.88; }
+.btn-accent:active { opacity: 0.72; }
+.btn:disabled, .btn:disabled:hover, .btn:disabled:active { opacity: 1; cursor: default; background: var(--th-input-bg); color: var(--th-text-hint); border-color: transparent; }
 .btn-ghost { background: none; border-color: var(--th-btn-ghost-bd); color: var(--th-btn-ghost-text); }
 .btn-ghost:hover { border-color: var(--th-btn-ghost-bd-hover); color: var(--th-btn-ghost-text-hover); background: var(--th-btn-ghost-bg-hover); }
 .icon-btn {
@@ -119,7 +122,7 @@ button { cursor: pointer; }
   transition: border-color 150ms; text-align: left;
 }
 /* One ring on focus: the border is for rest only. */
-.input-wrap:focus-within { border-color: transparent; background: var(--th-input-bg-focus); outline: 2px solid var(--th-on-60); outline-offset: 2px; }
+.input-wrap:focus-within { border-color: transparent; background: var(--th-input-bg-focus); outline: 2px solid var(--th-text-title); outline-offset: 2px; }
 .input-wrap input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: none; color: var(--th-input-text); font-size: 16px; }
 .input-wrap input::placeholder { color: var(--th-input-placeholder); }
 .at { color: var(--th-text-muted); }
