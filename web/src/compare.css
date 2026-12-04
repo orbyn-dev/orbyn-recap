@@ -42,6 +42,10 @@
 .wf-col { display: flex; flex-direction: column; gap: 10px; min-width: 0; min-height: 0; }
 .scene-c .wf-col > .slot { flex: 1 1 0; min-height: 64px; }
 
+.depth-pair { display: flex; flex: 1 1 0; flex-direction: column; justify-content: center; gap: 20px; min-height: 0; }
+.depth-col { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.scene-c .depth-col > .slot { flex: none; min-height: 0; aspect-ratio: 53 / 7; }
+
 /* Scorecard */
 .score { display: flex; flex: 1; flex-direction: column; justify-content: space-evenly; min-height: 0; margin: 0; padding: 0; list-style: none; }
 .score-row { display: flex; flex-direction: column; gap: 6px; padding: 8px 0; }

@@ -3,7 +3,7 @@
 // Person A is ink and person B is the highlight in every scene; each name sits next to its colour.
 
 import type { Recap } from "./api";
-import { MOTION, WEEKDAYS, countUp, h, odometer, rise, riseAll } from "./anim";
+import { MOTION, WEEKDAYS, countUp, prettyDate, h, odometer, rise, riseAll } from "./anim";
 import type { Target } from "./field";
 import { argmax, boxOf } from "./layouts";
 import { slot, type Scene } from "./scenes";
@@ -20,7 +20,7 @@ import {
   type Person,
   type ScoreRow,
 } from "./compare-data";
-import { SLOTS, calendars, mirror, pairedWeekdays, scoreBars, waffles } from "./compare-layouts";
+import { SLOTS, calendars, mirror, sideBySide, pairedWeekdays, scoreBars, waffles } from "./compare-layouts";
 import { renderComparePoster } from "./compare-poster";
 
 /** What the player needs beyond a story scene. */
@@ -125,6 +125,39 @@ function totals(p: Pair): CompareScene {
       odometer(figB, p.b.totals.contributions, 200);
       riseAll([l, c], 160);
     },
+  };
+}
+
+/** Side by side, day by day: both years, the busiest day of each enlarged. */
+function depth(p: Pair): CompareScene {
+  const e = eyebrow("Day by day");
+  const head = headline("Side by side, day by day.");
+  const sa = slot(`${handle(p.a)}'s year, one square for each day`, "slot-calendar");
+  const sb = slot(`${handle(p.b)}'s year, one square for each day`, "slot-calendar");
+  const cols = h(
+    "div",
+    { class: "depth-pair" },
+    h("div", { class: "depth-col" }, h("div", { class: "cmp-row" }, tag("a", p.a)), sa),
+    h("div", { class: "depth-col" }, h("div", { class: "cmp-row" }, tag("b", p.b)), sb),
+  );
+  const busy = (r: Recap) => (r.busiest_day ? `${prettyDate(r.busiest_day.date)}, ${fmt(r.busiest_day.count)}` : "no activity");
+  const c = h(
+    "p",
+    { class: "caption cmp-key" },
+    "Busiest day",
+    h("span", { class: "key-item" }, tag("a", p.a), busy(p.a)),
+    h("span", { class: "key-item" }, tag("b", p.b), busy(p.b)),
+  );
+  const lv = sharedLevels(p);
+  return {
+    id: "depth",
+    label: "Day by day",
+    duration: 6200,
+    spread: MOTION.spread.default,
+    el: section("depth", "Day by day", e, head, cols, c),
+    rank: dayRank,
+    targets: () => sideBySide(p, lv, boxOf(sa), boxOf(sb)),
+    play: () => riseAll([e, head, cols, c], 0),
   };
 }
 
@@ -306,5 +339,5 @@ function final(p: Pair, actions: FinalActions): CompareScene {
 
 /** The scenes in order. */
 export function compareScenes(p: Pair, actions: FinalActions): (() => CompareScene)[] {
-  return [faceoff, totals, rhythm, languages, scoreboard].map((make) => () => make(p)).concat(() => final(p, actions));
+  return [faceoff, totals, depth, rhythm, languages, scoreboard].map((make) => () => make(p)).concat(() => final(p, actions));
 }

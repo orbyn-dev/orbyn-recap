@@ -40,13 +40,19 @@ export function paint(who: Person, level: number): Paint {
 }
 
 /** One person's calendar in a box, painted from the shared levels. */
-export function calendarOf(who: Person, r: Recap, box: Box, lv: number[]): Target[] {
-  return layout.calendar(r, box).map((t, i) => ({ ...t, ...paint(who, lv[i] ?? 0) }));
+export function calendarOf(who: Person, r: Recap, box: Box, lv: number[], enlarge?: string): Target[] {
+  const zoom = enlarge ? (i: number) => (r.calendar[i]?.date === enlarge ? 1.7 : 1) : undefined;
+  return layout.calendar(r, box, { zoom }).map((t, i) => ({ ...t, ...(r.calendar[i]?.date === enlarge ? inkAt(who, 1) : paint(who, lv[i] ?? 0)) }));
 }
 
 /** Two calendars, A in one box and B in another, on one scale. */
 export function calendars(p: Pair, lv: { a: number[]; b: number[] }, boxA: Box, boxB: Box): Target[] {
   return pair(calendarOf("a", p.a, boxA, lv.a), calendarOf("b", p.b, boxB, lv.b));
+}
+
+/** Two calendars side by side with each person's busiest day enlarged: the flat form of "in depth". */
+export function sideBySide(p: Pair, lv: { a: number[]; b: number[] }, boxA: Box, boxB: Box): Target[] {
+  return pair(calendarOf("a", p.a, boxA, lv.a, p.a.busiest_day?.date), calendarOf("b", p.b, boxB, lv.b, p.b.busiest_day?.date));
 }
 
 /** Mirrored waveforms: A grows up from the axis, B grows down, both on one height scale. */
