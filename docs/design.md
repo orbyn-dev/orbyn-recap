@@ -53,7 +53,7 @@ One centred column, max 960px wide, 16px side gutters on phones. Each scene is a
   - Network: "We couldn't reach the server. Check your connection."
 
   Use `--st-danger-fg` text with an icon. No shake.
-- **Story chrome:** segmented progress (2px, `--th-on-12`, fill `--th-text-title`), a pause or play icon button and a close button. On phones, a hint row hides. Tap the right 70% to go forward, the left 30% to go back. Hold to pause. Keys: ← → Space Escape.
+- **Story chrome:** segmented progress (2px, `--th-on-12`, fill `--th-text-title`), a pause or play icon button and a close button. On phones, a hint row hides. Tap the right 70% to go forward, the left 30% to go back. Hold to pause. Keys: ← → Space Escape, whatever has focus, except inside a text field, select or slider. A pointer click on a chrome button doesn't leave keyboard focus on it (it blurs on pointer up; keyboard focus stays visible). Space on a focused pause button toggles pause once, never twice.
 
 ## Scenes and field layouts
 
@@ -97,7 +97,7 @@ One centred stage, max 1120px wide, side gutters clamp(16px, 5vw, 64px). The pro
 - No empty band taller than 64px may sit inside the block.
 - The block never starts higher than 24px below the chrome.
 
-The slot's box is the drawn field's box, so the ambient grid's field-slot exclusion follows the cells exactly. Month grids, waffles and unit grids keep their own gap of one cell between groups.
+The ambient grid's exclusion box is the drawn field plus its own labels (month names, axis labels, annotations, legends and the caption under the field), plus one ambient pitch. No ambient cell sits under any text in a scene. Month grids, waffles and unit grids keep their own gap of one cell between groups.
 
 Type sizes:
 
