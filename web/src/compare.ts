@@ -288,8 +288,7 @@ function play(host: Host, f: Field, pair: Pair, year: number | null): () => void
   const closeBtn = h("button", { class: "icon-btn", attrs: { type: "button", "aria-label": "Close story" } });
   closeBtn.append(icon("close"));
   const top = h("div", { class: "story-top" }, bar, h("div", { class: "story-bar" }, pauseBtn, closeBtn));
-  const hint = h("p", { class: "story-hint caption", text: "Arrow keys to move. Space to pause. Escape to close." });
-  const story = h("div", { class: "story" }, top, stage, hint);
+  const story = h("div", { class: "story" }, top, stage);
   host.app.replaceChildren(story);
 
   const factories = compareScenes(pair, f, {
