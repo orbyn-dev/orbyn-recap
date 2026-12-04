@@ -20,7 +20,7 @@
 
 One centred stage (max 1120px). A single full-viewport canvas, `#field`, draws one square per day of the year; every scene is a layout of those same 366 cells.
 
-- `main.ts`: routing (`/`, `/sample`, `/{login}`, `/{login}/card`, all with `?year=`), the centred landing with its hero calendar, the loader and the error states. `/compare` is not handled here.
+- `main.ts`: routing (`/`, `/sample`, `/{login}`, `/{login}/card`, all with `?year=`), the centred landing with its hero calendar, the loader and the error states. `/compare/{a}/{b}` and `/compare/{a}/` go to `compare.ts`.
 - `story.ts`: the player. Chrome is only the progress bar, pause and close. Tap sides or arrow keys, hold or Space to pause, Escape to leave. A scene the viewer is touching (the 3D year) is not auto-advanced.
 - `scenes.ts`: one factory per scene, returning its DOM, the target layout, a `place` hook that recomputes labels on resize, and a `play`. Labels live in a fixed `.marks` layer at real cell coordinates.
 - `field.ts`: the canvas. Per-cell springs over position, size, alpha, radius, rotation, 3D blend and column height, with a start delay by rank (capped at 600ms). It draws only while something moves, snaps to targets after a frame gap over 100ms or when the tab becomes visible, and snaps under reduced motion. The 3D view (yaw, pitch) has its own spring, a `snapYaw` to -30/0/30, and `pick`/`anchor` hit testing for the tooltip. Shaded isometric columns are drawn back to front on the 2D canvas.
@@ -28,6 +28,7 @@ One centred stage (max 1120px). A single full-viewport canvas, `#field`, draws o
 - `summary.ts`: the final page and the 1080x1350 poster, with Save image, Copy link, Compare with someone and the replay action. The card page reuses it.
 - `anim.ts`: motion tokens (`MOTION`), spring easing sampled into CSS `linear()`, text rises, the odometer and count-ups.
 - `theme.ts`, `tokens.css`, `style.css`: Light, Dark and Dim through `data-theme`. `tokens.css` is the house tokens; the theme switch shows on the landing page and the final pages only.
+- `compare.ts`, `compare-scenes.ts`, `compare-layouts.ts`, `compare-data.ts`, `compare-poster.ts`: `/compare/{a}/{b}`. Both recaps load in parallel into one field of two years (cells 0 to 365 are A, 366 to 731 are B; A is ink, B is `--hl`) with its own canvas and 1080×1350 poster. It uses the story player.
 - `api.ts`, `icons.ts`: the JSON contract and client-side error copy by HTTP status; inline icons.
 
 With reduced motion, movement becomes short fades, cells snap, and the story only moves when you ask.
