@@ -11,7 +11,7 @@ Checked against the swap test: rename the product and the main visual still only
 ## Foundations
 
 - **Tokens:** the Orbyn house style, `web/src/tokens.css`, copied unchanged from `skills/orbyn-ui-design/references/house-style/tokens.css`. Refer to `--th-*` and `--st-*` by name. Never hard-code a colour, except data colours from GitHub.
-- **Themes:** Light, Dark (pure black) and Dim (`#101010`, lime). Set `data-theme` on `<html>`. The first visit follows `prefers-color-scheme` (Light or Dark). A three-way switch in the header (Light, Dark, Dim) remembers the choice in `localStorage`, with try/catch.
+- **Themes:** Light, Dark (pure black) and Dim (`#101010`, lime). Set `data-theme` on `<html>`. The first visit follows `prefers-color-scheme` (Light or Dark). The theme button (see Theme switch) remembers the choice in `localStorage`, with try/catch.
 - **Colour:** ink is monochrome, from `--th-text-*` and `--th-on-*`. Colour comes only from content: language and repository colours. Each theme has one highlight, `--hl`, used for the busiest group or day and the launch button:
   - Light `oklch(62.3% 0.214 259.815)`
   - Dark `oklch(70.5% 0.213 47.604)`
@@ -99,7 +99,7 @@ Type sizes:
 - Display: clamp(56px, 9vw, 120px)
 - Eyebrow: 15px
 
-Story chrome is only the progress bar, pause and close. The theme switch lives on the landing page and the final pages.
+Story chrome is the progress bar, then on the right the theme button, pause and close.
 
 Annotations come from the layout geometry and are placed at real cell coordinates, recomputed on resize:
 
@@ -151,6 +151,54 @@ Scenes:
 | 7 | Final | A compare poster (both names, the scorecard and both mini calendars), plus Save image, Copy link, Swap, Compare others and Back to @a. | Calendars inside the poster |
 
 The compare poster PNG is 1080×1350, in the same style as the single poster.
+
+## Profile picture
+
+- **Source:** the avatar loads through our server: `GET /api/avatar/{login}?s=<px>`, where s is 32 to 512 and defaults to 256. The server fetches it from GitHub, caches it for 24 hours, sends `Cache-Control: public, max-age=86400`, and serves it same-origin, so the canvas can read its pixels and the viewer's IP never reaches GitHub. An unknown login returns 404.
+- **Fallback:** if there is no avatar, or for the sample, show a monogram: the first letter of the name in Geist 500, `--th-text-title` on `--th-sf-05`. The sample never fetches.
+- **Shape:** always a circle, with no border or shadow.
+- **Where it shows:**
+  - Hello, 88px desktop / 64px phone, left of the display name
+  - the loader, 40px
+  - the summary poster header, 56px
+  - the card page
+  - the compare face-off, both people, 64px, next to their colour square
+  - the compare poster
+  - every PNG template
+
+## Portrait from days (Hello)
+
+Hello opens with the person's face drawn in day-cells. Sample the avatar to a 19×19 grid (361 cells; any spare days start as ghosts), map luminance to the four ink levels, and draw it as a square portrait in the field slot. After 900ms, the cells leave in day order to form the twelve month grids, taking their real levels as they land. The DOM avatar fades in beside the name as the portrait dissolves.
+
+- **Monogram fallback:** the letter is rasterised to the same grid.
+- **Reduced motion:** skip the portrait.
+
+## Theme switch
+
+One 36px icon button cycles Light → Dark → Dim. Its icon shows the current theme (sun, moon or half-disc), with `aria-label="Theme: Dark"`. It sits at the right of the landing header, and in the story and compare chrome as the first of the right-hand icons, before pause and close. Final pages and the card page use the same button in the same place. There is no segmented switch anywhere.
+
+## Poster templates
+
+The final page has a segmented control above the poster, "Calendar · Depth · Sorted · Portrait", and a format toggle, "Post · Story". The choice drives both the on-screen poster and Save image, and the card page reads `?t=<template>&f=<format>`.
+
+- **Calendar:** today's poster, plus the avatar.
+- **Depth:** the 3D year at the default view, as a still, with the name, the persona and three stats.
+- **Sorted:** the busiest-first grid, the persona as the headline, and the busiest day called out.
+- **Portrait:** the avatar made of day-cells, large, with the name and contributions.
+
+Post is 1080×1350; Story is 1080×1920 with the same content restacked. Every template uses the current theme's tokens.
+
+## More motion
+
+All of these use the existing tokens:
+
+- **Total:** the calendar lights in day order, in step with the odometer, so the count and the cells finish together.
+- **Streak:** the busiest day sends a one-time "ping", a 1px `--hl` square outline growing 1 to 3 times its size while fading over 700ms. Then it stays still.
+- **Languages:** cells leave in a seeded shuffle rather than day order, so the regrouping reads as sorting.
+- **Persona:** the sorted grid fills busiest first.
+- **Summary:** the poster's calendar cells fly in from the field's last positions; the field hands them over.
+- **Template switch:** cells cross-fade between templates in 300ms, with no layout jump.
+- **Reduced motion:** none of the above; cells snap into place.
 
 ## Motion
 
