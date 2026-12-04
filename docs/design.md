@@ -4,7 +4,7 @@ The design record for Orbyn Recap. Build to this; change it only in its own pull
 
 ## Direction: your year, made of days
 
-The site draws a person's year as one cell per day, on one canvas. The same cells re-form for every scene: a waveform, the calendar, bars stacked from days, a lit streak, a language waffle, repository bars and a ring. That move is the product's one memorable idea. Everything else stays quiet so it can carry the story.
+The site draws a person's year as one cell per day, on one canvas. The same cells re-form for every scene: twelve month grids, the calendar, bars stacked from days, a lit streak, a language waffle, repository bars, and every day sorted. Cells stay squares on a grid. They never become thin spectrum lines. That move is the product's one memorable idea. Everything else stays quiet so it can carry the story.
 
 Checked against the swap test: rename the product and the main visual still only works for this data.
 
@@ -26,7 +26,7 @@ Checked against the swap test: rename the product and the main visual still only
   - Eyebrow: 13px, sentence case, `--th-text-muted`. Not uppercase, not tracked.
 - **Surfaces:** the page is `--th-bg-page`. No cards in scenes; the type sits on the page. The summary poster is the only surface: `--th-card-bg`, radius 24px, no border, no shadow.
 - **Controls:** house buttons. Primary: `--th-btn-bg` and `--th-btn-text`, 40px tall, radius 12px. Launch is the one accent button, filled `--hl`. Ghost buttons use `--th-btn-ghost-*`. Inputs are 44px tall, `--th-input-*`, radius 12px. Icon buttons are 36px. Focus is a 2px ring offset 2px.
-- **Banned:** gradients on text or surfaces, `backdrop-filter`, glows and coloured shadows, starfields and particles, orbit art, uppercase tracked labels, emoji, exclamation marks.
+- **Banned:** spectrum and audio-visualizer forms (waveforms, thin vertical lines per day, radial bars, rings of ticks), gradients on text or surfaces, `backdrop-filter`, glows and coloured shadows, starfields and particles, orbit art, uppercase tracked labels, emoji, exclamation marks.
 
 ## Layout
 
@@ -50,15 +50,15 @@ One centred column, max 960px wide, 16px side gutters on phones. Each scene is a
 
 | # | Scene | Words | Field |
 | --- | --- | --- | --- |
-| 1 | Hello | Eyebrow "Orbyn Recap"; display name; lede "@login · 2026 on GitHub"; caption "Every mark below is one day of your year." | Waveform: one bar per day, height √(count/max) |
+| 1 | Hello | Display name; lede "@login · 2026 on GitHub"; caption "Every square is one day of your year." | Twelve month grids, like a wall calendar, in a 6×2 grid (3×4 on phones). Each month is a 7-column grid of its days, shaded by level. Cells assemble month by month. |
 | 2 | Total | Figure (odometer) of contributions; lede "contributions in 2026"; caption "N active days · N commits" | Calendar, 53×7, ink by quartile |
 | 3 | Weekdays | Eyebrow "By weekday"; "Sundays were your busiest day."; mono axis Sun to Sat, busiest in `--th-text-title` | Seven bars, each stacked from its days; busiest bar `--hl` |
 | 4 | Months | Eyebrow "By month"; "November was your busiest month."; axis J to D | Twelve stacked bars; busiest `--hl` |
 | 5 | Streak | Eyebrow "Longest streak"; figure of days; lede with dates; key with ink and `--hl` swatches | Calendar: streak days ink 1, busiest day `--hl` at 1.7× on top, the rest ghost |
 | 6 | Languages | Eyebrow "Languages"; "Mostly TypeScript."; legend of swatch, name and share | Waffle: days regroup into language blocks, largest remainder |
-| 7 | Together | Eyebrow "With others"; "The work you shared."; three stats (pull requests, reviews, issues) in a row; caption with stars, repos, followers | Waveform at the bottom, alpha 0.45 |
+| 7 | Together | Eyebrow "With others"; "The work you shared."; three stats (pull requests, reviews, issues) in a row; caption with stars, repos, followers | Three square unit grids, one under each stat, sized by count on one shared unit. The caption names the unit ("Each square is 10 pull requests"). Spare cells fade. |
 | 8 | Repositories | Eyebrow "Repositories"; "Where your commits went."; five rows: name and meta, bar slot, commit count | Each row's bar is a run of day cells in the repo's colour, length by commits; spare cells fade |
-| 9 | Persona | Centre: eyebrow "2026 in one word", display title, lede line | Ring: January at the top, clockwise, cells lift outward by level |
+| 9 | Persona | Left: eyebrow "2026 in one word", display title, lede line | Right: every day of the year sorted from busiest to quietest, in one square grid, read left to right and top to bottom. The busiest day is `--hl`, and the empty days end the grid as ghosts. Caption: "Your 365 days, busiest first." On phones it stacks under the words. |
 | 10 | Summary | Poster: wordmark and year, name, persona, six stats, mini calendar slot. Actions: Save image, Copy link, Watch again, Try another name | Calendar inside the poster slot |
 
 Persona titles (server copy) are plain. Each title has its line:
@@ -133,7 +133,7 @@ Scenes:
 
 | # | Scene | Words | Field |
 | --- | --- | --- | --- |
-| 1 | Face-off | Both names, with "2026 on GitHub" | Mirrored waveforms: A above the axis, B below |
+| 1 | Face-off | Both names, with "2026 on GitHub" | Two sets of twelve month grids side by side, A in ink and B in `--hl` (stacked on phones) |
 | 2 | Totals | Two figures side by side | Two calendars stacked, A over B, on one scale |
 | 3 | In depth | "Side by side, day by day." | Two 3D years side by side on one shared height scale. The same drag turns both. |
 | 4 | Rhythm | "When you each work." | Paired weekday bars, A then B, per day |
