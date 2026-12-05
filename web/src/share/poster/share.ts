@@ -28,6 +28,15 @@ export function canShareFiles(): boolean {
 /** Whether this browser can put an image on the clipboard. */
 export const canCopyImage = (): boolean => typeof ClipboardItem !== "undefined" && typeof navigator.clipboard?.write === "function";
 
+/**
+ * Whether "Save" should open the share sheet with only the image. On a phone the sheet is the only way a website can
+ * reach the photo library ("Save Image" on iOS, the gallery apps on Android); a download goes to Files instead.
+ */
+export const saveViaSheet = (): boolean => canShareFiles() && window.matchMedia("(pointer: coarse)").matches;
+
+/** iPhone and iPad, including an iPad that reports itself as a Mac. */
+export const isApplePhoneOrTablet = (): boolean => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+
 export function download(blob: Blob, name: string): void {
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
