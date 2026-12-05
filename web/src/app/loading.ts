@@ -1,6 +1,7 @@
 // The loader between the form and the story, and what happens when the year cannot be read.
 
 import { ERROR_COPY, RecapError, loadRecap } from "../data/api";
+import { track } from "../data/analytics";
 import { compareUrl } from "../compare/compare";
 import { h, rise } from "../ui/anim";
 import { avatarEl, loadAvatar } from "../ui/avatar";
@@ -28,6 +29,8 @@ export async function start(route: Route) {
   leave();
   const ctl = new AbortController();
   state.pending = ctl;
+  // The card page opens the same loader but is not a launch: only a story or a game counts.
+  if (!route.card) track("recap_launched", { mode: route.guess ? "guess" : "story", year: route.year ?? state.thisYear, past_year: route.year !== null && route.year < state.thisYear });
   const screen = loader(route);
   shell.app.replaceChildren(screen.el);
   rise(screen.el.querySelector(".loader-who")!, 0);
@@ -66,6 +69,7 @@ export async function start(route: Route) {
     ambient.loading(false);
     if ((e as Error).name === "AbortError") return;
     history.replaceState(null, "", "/");
+    track("recap_failed", { reason: e instanceof RecapError ? e.kind : "network" });
     const gone = e instanceof RecapError && (e.kind === "not-found" || e.kind === "organization");
     home(route.login, e instanceof RecapError ? e.message : ERROR_COPY.network, route.year, gone);
   }

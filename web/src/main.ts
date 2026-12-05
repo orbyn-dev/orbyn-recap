@@ -10,6 +10,7 @@ import "./styles/share.css";
 import "./styles/game.css";
 import "./styles/about.css";
 
+import { startAnalytics } from "./data/analytics";
 import { startRouter } from "./app/router";
 import { initKeyboardMode } from "./app/keyboard";
 import { startAmbient } from "./field/ambient";
@@ -28,3 +29,4 @@ const field = new Field(document.getElementById("field") as HTMLCanvasElement, 3
 onTheme(() => field.readPalette());
 
 startRouter(app, field);
+startAnalytics(); // after the first paint: see data/analytics.ts

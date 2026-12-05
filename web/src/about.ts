@@ -7,9 +7,11 @@ import "./styles/base.css";
 import "./styles/app.css";
 import "./styles/about.css";
 import { onNavigate, siteNav } from "./app/nav";
+import { startAnalytics } from "./data/analytics";
 import { initTheme } from "./ui/theme";
 
 initTheme();
+startAnalytics(); // pageviews only
 // The bar's home link leaves this page for the app.
 onNavigate((url) => location.assign(url));
 document.getElementById("nav-slot")?.replaceWith(siteNav());
