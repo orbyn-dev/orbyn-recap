@@ -11,7 +11,7 @@ import type { Target } from "../field/field";
 import type { Job } from "./poster/job";
 import { ensureFonts, paintInto, renderBlob } from "./poster/render";
 import { LOGOS } from "./poster/logos";
-import { NETWORKS, canCopyImage, canShareFiles, download } from "./poster/share";
+import { NETWORKS, canCopyImage, canShareFiles, download, isApplePhoneOrTablet, saveViaSheet } from "./poster/share";
 import { FORMATS, formatOf, type Format, type Rect, type TemplateInfo } from "./poster/spec";
 import { onTheme } from "../ui/theme";
 
@@ -261,9 +261,25 @@ export function studio(spec: StudioSpec): Studio {
     }
     void note;
   };
+  // On a phone, Save opens the share sheet with the image alone, so "Save Image" puts it in Photos.
+  const viaSheet = saveViaSheet();
+  const saveLabel = viaSheet && isApplePhoneOrTablet() ? "Save to Photos" : "Save image";
   const doSave = async (note: HTMLElement) => {
     say(note, "Drawing…");
-    download(await makeBlob(), spec.file(template, format));
+    const blob = await makeBlob();
+    const name = spec.file(template, format);
+    if (viaSheet) {
+      try {
+        await navigator.share({ files: [new File([blob], name, { type: "image/png" })] });
+        say(note, "");
+        track("poster_shared", { action: "save", ...posterProps({ via: "sheet" }) });
+        return;
+      } catch (e) {
+        if ((e as Error).name === "AbortError") return say(note, "");
+        // Any other refusal: fall back to a plain download.
+      }
+    }
+    download(blob, name);
     say(note, "Image saved");
     track("poster_shared", { action: "save", ...posterProps() });
   };
@@ -284,7 +300,7 @@ export function studio(spec: StudioSpec): Studio {
   };
 
   const shareRow = canShare ? actionRow("Share…", "btn-primary", doShare, "act-share") : null;
-  const saveRow = actionRow("Save image", canShare ? "btn-ghost" : "btn-primary", doSave, "act-save");
+  const saveRow = actionRow(saveLabel, canShare ? "btn-ghost" : "btn-primary", doSave, "act-save");
   const copyImg = canCopyImage() ? actionRow("Copy image", "btn-ghost", doCopyImage) : null;
   const copyLink = actionRow("Copy link", "btn-ghost", doCopyLink);
   const shareList = h("div", { class: "acts" }, ...[shareRow, saveRow, copyImg, copyLink].filter((x): x is NonNullable<typeof x> => !!x).map((x) => x.row));
@@ -341,7 +357,7 @@ export function studio(spec: StudioSpec): Studio {
 
   // The phone's sticky bar: the two actions that matter, wired to the same drawing.
   const bar = h("div", { class: "studio-bar" });
-  for (const x of [canShare ? actionRow("Share…", "btn-primary", doShare) : null, actionRow("Save image", canShare ? "btn-ghost" : "btn-primary", doSave)]) if (x) bar.append(x.row);
+  for (const x of [canShare ? actionRow("Share…", "btn-primary", doShare) : null, actionRow(saveLabel, canShare ? "btn-ghost" : "btn-primary", doSave)]) if (x) bar.append(x.row);
 
   const el = h("div", { class: "studio", attrs: { "data-interactive": "1" } }, stage, panel, bar);
 
