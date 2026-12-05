@@ -46,9 +46,9 @@ describe("vercel.json", () => {
       { source: "/api/user/:login", destination: "/api/user" },
       { source: "/api/:path*", destination: "/api/not-found" },
       // PostHog through our own address, so blockers and cookies stay out of it: assets first, then events.
-      { source: "/ingest/static/:path*", destination: "https://us-assets.i.posthog.com/static/:path*" },
-      { source: "/ingest/array/:path*", destination: "https://us-assets.i.posthog.com/array/:path*" },
-      { source: "/ingest/:path*", destination: "https://us.i.posthog.com/:path*" },
+      { source: "/ingest/static/:path(.*)", destination: "https://us-assets.i.posthog.com/static/:path" },
+      { source: "/ingest/array/:path(.*)", destination: "https://us-assets.i.posthog.com/array/:path" },
+      { source: "/ingest/:path(.*)", destination: "https://us.i.posthog.com/:path" },
       // `/:path*` doesn't match the bare root on Vercel: the home page needs its own line.
       { source: "/", destination: "/api/page" },
       { source: "/:path*", destination: "/api/page" },
