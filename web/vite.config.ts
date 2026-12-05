@@ -23,7 +23,7 @@ const homeThroughFunction = (): Plugin => ({
 export default defineConfig({
   plugins: [siteUrl(), homeThroughFunction()],
   build: {
-    rollupOptions: { input: { main: resolve(__dirname, "index.html"), about: resolve(__dirname, "about.html") } },
+    rollupOptions: { input: { main: resolve(__dirname, "index.html"), about: resolve(__dirname, "about.html"), stats: resolve(__dirname, "stats.html") } },
   },
   server: {
     port: 5390,

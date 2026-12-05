@@ -163,6 +163,6 @@ export function robotsTxt(indexable: boolean): string {
 }
 
 export function sitemapXml(): string {
-  const urls = ["/", "/about"].map((p) => `  <url><loc>${SITE_URL}${p === "/" ? "/" : p}</loc></url>`);
+  const urls = ["/", "/about", "/stats"].map((p) => `  <url><loc>${SITE_URL}${p === "/" ? "/" : p}</loc></url>`);
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join("\n")}\n</urlset>\n`;
 }

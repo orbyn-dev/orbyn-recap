@@ -63,6 +63,10 @@
       "destination": "/api/user"
     },
     {
+      "source": "/api/stats",
+      "destination": "/api/stats"
+    },
+    {
       "source": "/api/:path*",
       "destination": "/api/not-found"
     },

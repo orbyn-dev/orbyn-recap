@@ -11,6 +11,7 @@ The API is Node.js Vercel Functions: one file per route in `api/`, each a thin w
 | `GET /api/user/{login}` | `api/user.ts` | `/api/user/:login` to `/api/user` |
 | `GET /api/search?q=` | `api/search.ts` | none needed (the file route); listed in `vercel.json` ahead of the catch-all |
 | `GET /api/health` | `api/health.ts` | none (the file route) |
+| `GET /api/stats` | `api/stats.ts` | `/api/stats` (the public numbers on /stats, read from four publicly shared PostHog insights) |
 | any other `/api/*` | `api/not-found.ts` | `/api/:path*` to `/api/not-found` |
 | `/robots.txt`, `/sitemap.xml` | `api/robots.ts`, `api/sitemap.ts` | to `/api/robots`, `/api/sitemap` |
 | `/`, `/{login}`, `/{login}/card`, `/compare/{a}/{b}`, any other path | `api/page.ts` | `/` and `/:path*` to `/api/page`, after static files |
@@ -129,6 +130,7 @@ lib/
 web/src/
   main.ts             entry for index.html: theme, fields, keyboard mode, router start
   about.ts            entry for about.html
+  stats.ts            entry for stats.html: the public numbers from /api/stats
   app/                the page shell: router.ts (routes, URLs, titles, go), landing.ts, loading.ts (loader and errors),
                       card.ts, follow.ts, keyboard.ts, nav.ts (nav and footer)
   data/               api.ts, compare-data.ts: the JSON contract and client error copy
