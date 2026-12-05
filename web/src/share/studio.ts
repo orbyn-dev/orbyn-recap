@@ -300,7 +300,7 @@ export function studio(spec: StudioSpec): Studio {
   const status = h("p", { class: "status caption", attrs: { role: "status" } });
   let ask: HTMLFormElement | null = null;
   if (spec.compare) {
-    const input = h("input", { attrs: { name: "other", placeholder: "username", autocomplete: "off", autocapitalize: "off", spellcheck: "false", "aria-label": "Second GitHub username", maxlength: "40" } });
+    const input = h("input", { attrs: { name: "who-other", placeholder: "username", autocomplete: "off", type: "search", enterkeyhint: "go", "data-1p-ignore": "", "data-lpignore": "true", "data-form-type": "other",  autocapitalize: "off", spellcheck: "false", "aria-label": "Second GitHub username", maxlength: "40" } });
     const go = h("button", { class: "btn btn-accent", text: "Compare", attrs: { type: "submit" } });
     go.disabled = true;
     const wrap = h("label", { class: "input-wrap" }, h("span", { class: "at mono", text: "@" }), input);

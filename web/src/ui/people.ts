@@ -344,8 +344,8 @@ class Combo {
         this.choose(person);
       }
     } else if (e.key === "Escape") {
+      e.preventDefault(); // a search-type field would otherwise clear what was typed
       if (this.isOpen()) {
-        e.preventDefault();
         e.stopPropagation();
         this.close();
       }
