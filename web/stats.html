@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en" data-theme="light" class="doc-scroll">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Orbyn Recap stats: visitors and where they come from</title>
+    <meta name="description" content="Live, public numbers for Orbyn Recap, the free GitHub Wrapped: recaps made and shared, daily visits, countries and the sites people arrive from. Anonymous, no cookies." />
+    <meta name="robots" content="index, follow" />
+    <link rel="canonical" href="%SITE_URL%/stats" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Orbyn Recap" />
+    <meta property="og:title" content="Orbyn Recap stats: visitors and where they come from" />
+    <meta property="og:description" content="Live, public numbers for Orbyn Recap, the free GitHub Wrapped: recaps made and shared, daily visits, countries and the sites people arrive from. Anonymous, no cookies." />
+    <meta property="og:url" content="%SITE_URL%/stats" />
+    <meta property="og:image" content="%SITE_URL%/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Orbyn Recap: your GitHub year in review, one square for each day" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Orbyn Recap stats: visitors and where they come from" />
+    <meta name="twitter:description" content="Live, public numbers for Orbyn Recap, the free GitHub Wrapped: recaps made and shared, daily visits, countries and the sites people arrive from. Anonymous, no cookies." />
+    <meta name="twitter:image" content="%SITE_URL%/og.png" />
+    <meta name="theme-color" content="#f9f9f9" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" href="/brand/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <script>
+      try {
+        var t = localStorage.getItem("orbyn-recap-theme");
+        if (t !== "light" && t !== "dark" && t !== "dim") t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        document.documentElement.dataset.theme = t;
+      } catch (e) {
+        if (matchMedia("(prefers-color-scheme: dark)").matches) document.documentElement.dataset.theme = "dark";
+      }
+    </script>
+  </head>
+  <body>
+    <div id="app" class="about-app">
+      <div class="page about-page">
+        <div id="nav-slot"></div>
+        <main class="about stats">
+          <h1>Orbyn Recap in numbers</h1>
+          <p class="about-lead">Live and public: how many people use Orbyn Recap, which countries they are in and where they come from. Counted anonymously, without cookies, and never with the usernames people look up.</p>
+          <p class="caption stats-when">Last 30 days. Updated every 15 minutes.</p>
+          <div id="stats" class="stats-body" aria-live="polite"><p class="caption">Loading the numbers…</p></div>
+
+          <p><a class="btn btn-accent about-cta" href="/">See your year on GitHub</a></p>
+        </main>
+        <footer class="foot">
+          <span class="caption">Public GitHub data only. No cookies.</span>
+          <span class="foot-links"><a class="link caption" href="/">Home</a><a class="link caption" href="/about">About</a><a class="link caption" href="https://github.com/orbyn-dev/orbyn-recap">GitHub</a></span>
+        </footer>
+      </div>
+    </div>
+    <script type="module" src="/src/stats.ts"></script>
+  </body>
+</html>

@@ -14,6 +14,7 @@ import robots from "../api/robots.js";
 import sitemap from "../api/sitemap.js";
 import recap from "../api/recap.js";
 import search from "../api/search.js";
+import stats from "../api/stats.js";
 import user from "../api/user.js";
 
 type Fn = { fetch: (request: Request) => Response | Promise<Response> };
@@ -25,10 +26,11 @@ function route(pathname: string): Fn | null {
   if (pathname === "/robots.txt") return robots;
   if (pathname === "/sitemap.xml") return sitemap;
   // The home page and a person's or a pair's page, as the page function serves them in production (Vite serves everything else).
-  if (pathname === "/" || (PAGE.test(pathname) && pathname !== "/about")) return page;
+  if (pathname === "/" || (PAGE.test(pathname) && pathname !== "/about" && pathname !== "/stats")) return page;
   if (pathname === "/api/health") return health;
   if (/^\/api\/recap\/[^/]+\/?$/.test(pathname)) return recap;
   if (pathname === "/api/search") return search;
+  if (pathname === "/api/stats") return stats;
   if (/^\/api\/user\/[^/]+\/?$/.test(pathname)) return user;
   if (/^\/api\/avatar\/[^/]+\/?$/.test(pathname)) return avatar;
   if (pathname === "/api" || pathname.startsWith("/api/")) return notFound;

@@ -126,7 +126,7 @@ describe("robots and sitemap", () => {
 
   it("lists only the indexable static pages", async () => {
     const xml = await sitemap().text();
-    expect(xml.match(/<loc>[^<]+<\/loc>/g)).toEqual([`<loc>${SITE_URL}/</loc>`, `<loc>${SITE_URL}/about</loc>`]);
+    expect(xml.match(/<loc>[^<]+<\/loc>/g)).toEqual([`<loc>${SITE_URL}/</loc>`, `<loc>${SITE_URL}/about</loc>`, `<loc>${SITE_URL}/stats</loc>`]);
   });
 });
 

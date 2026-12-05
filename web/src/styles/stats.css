@@ -1,0 +1,32 @@
+/* Stats: the About column with our own number tiles, a strip of day squares and ranked bars. */
+.stats-when { margin-top: -4px; }
+.stats-body { min-height: 60vh; }
+.stats-section h2 { margin-top: 40px; }
+.stats .about-cta { margin-top: 40px; }
+.stats-tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px; }
+.stats-tile { display: flex; flex-direction: column; gap: 4px; padding: 16px; border: 1px solid var(--th-bd-card); border-radius: 16px; background: var(--th-bg-card); }
+.stats-tile .caption { font-size: 14px; line-height: 1.3; }
+.stats-num { color: var(--th-text-heading); font-weight: 500; font-size: 36px; line-height: 1; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.stats-sum { color: var(--th-text-body); }
+.stats-sum strong { color: var(--th-text-heading); font-weight: 500; font-variant-numeric: tabular-nums; }
+.stats-strip { display: grid; grid-template-columns: repeat(var(--n, 31), 1fr); gap: 3px; margin-top: 8px; }
+.stats-day { aspect-ratio: 1; border-radius: 3px; background: var(--th-on-06); }
+.stats-day.l1 { background: var(--th-on-25); }
+.stats-day.l2 { background: var(--th-on-50); }
+.stats-day.l3 { background: var(--th-on-70); }
+.stats-day.l4 { background: var(--th-on-90); }
+.stats-ends { display: flex; justify-content: space-between; margin-top: 6px; font-size: 13px; }
+.stats-list { margin: 12px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; }
+.stats-list li { display: grid; grid-template-columns: minmax(0, 13rem) 1fr 3.5rem; align-items: center; gap: 12px; font-size: 15px; }
+.stats-name { display: flex; align-items: center; gap: 8px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--th-text-title); }
+.stats-flag { font-size: 18px; line-height: 1; }
+.stats-track { height: 10px; border-radius: 5px; background: var(--th-on-06); overflow: hidden; }
+.stats-bar { display: block; width: var(--w); height: 100%; border-radius: 5px; background: var(--th-on-80); }
+.stats-val { text-align: right; color: var(--th-text-heading); font-variant-numeric: tabular-nums; }
+@media (max-width: 600px) {
+  .stats-tiles { grid-template-columns: repeat(2, 1fr); }
+  .stats-num { font-size: 30px; }
+  .stats-strip { gap: 2px; }
+  .stats-day { border-radius: 2px; }
+  .stats-list li { grid-template-columns: minmax(0, 9rem) 1fr 2.5rem; gap: 8px; }
+}

@@ -22,10 +22,10 @@ const QUERY_KEEP: Record<string, RegExp> = {
 };
 
 /** First path segments that are the site's own, not a username. */
-const SITE_ROOTS = new Set(["about", "compare", "api", "assets", "ingest", "brand", "_app"]);
+const SITE_ROOTS = new Set(["about", "compare", "api", "assets", "ingest", "brand", "_app", "stats"]);
 
 export const HOME_LABEL = "Orbyn Recap";
-const KNOWN_TITLES = [/^GitHub Wrapped \d{4}: your GitHub year in review · Orbyn Recap$/, /^Orbyn Recap$/, /^About Orbyn Recap: a free GitHub Wrapped and year in review$/];
+const KNOWN_TITLES = [/^GitHub Wrapped \d{4}: your GitHub year in review · Orbyn Recap$/, /^Orbyn Recap$/, /^About Orbyn Recap: a free GitHub Wrapped and year in review$/, /^Orbyn Recap stats: visitors and where they come from$/];
 
 export type RouteKind = "home" | "about" | "person" | "card" | "compare" | "other";
 

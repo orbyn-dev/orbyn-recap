@@ -44,6 +44,7 @@ describe("vercel.json", () => {
       { source: "/api/avatar/:login", destination: "/api/avatar" },
       { source: "/api/search", destination: "/api/search" },
       { source: "/api/user/:login", destination: "/api/user" },
+      { source: "/api/stats", destination: "/api/stats" },
       { source: "/api/:path*", destination: "/api/not-found" },
       // PostHog through our own address, so blockers and cookies stay out of it: assets first, then events.
       { source: "/ingest/static/:path(.*)", destination: "https://us-assets.i.posthog.com/static/:path" },
@@ -60,6 +61,6 @@ describe("site address", () => {
   it("is written into the static pages from lib/seo.ts at build time", () => {
     const vite = readFileSync(new URL("../web/vite.config.ts", import.meta.url), "utf8");
     expect(vite).toContain('from "../lib/seo"');
-    for (const page of ["index.html", "about.html"]) expect(readFileSync(new URL(`../web/${page}`, import.meta.url), "utf8")).toContain("%SITE_URL%");
+    for (const page of ["index.html", "about.html", "stats.html"]) expect(readFileSync(new URL(`../web/${page}`, import.meta.url), "utf8")).toContain("%SITE_URL%");
   });
 });

@@ -63,6 +63,7 @@ export function footer(): HTMLElement {
       "span",
       { class: "foot-links" },
       h("a", { class: "link caption", attrs: { href: "/about" }, text: "About" }),
+      h("a", { class: "link caption", attrs: { href: "/stats" }, text: "Stats" }),
       h("a", { class: "link caption foot-gh", attrs: { href: REPO_URL }, text: "GitHub" }),
     ),
   );
