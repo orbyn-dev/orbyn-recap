@@ -45,7 +45,7 @@ One centred column, max 960px wide, 16px side gutters on phones. Each scene is a
 
 ## Screens
 
-- **Landing:** header has the wordmark "Orbyn Recap" (Geist 500) and the theme switch. The headline reads "Your year on GitHub, one day at a time." Below it, a field slot holds this year's empty calendar: every day a ghost cell, with the idle shimmer, a band of light sweeping across every 4.2s. Then the form: `@` prefix, username input, year select (this year and the five before) and Launch. Under the form, the quiet link "Compare two people". The footer reads "Public GitHub data only. Nothing is stored." plus the GitHub link.
+- **Landing:** header has the wordmark "Orbyn Recap" (Geist 500) and the theme switch. The headline reads "Your year on GitHub, one day at a time." Below it, a field slot holds this year's empty calendar: every day a ghost cell, with the idle shimmer, a band of light sweeping across every 4.2s. Then the form: `@` prefix, username input, year select (this year and the five before) and Launch. Under the form, the quiet link "Compare two people". The footer reads "Public GitHub data only. No cookies." plus the GitHub link.
   - **Phones:** the page never scrolls or overlaps. The headline is `clamp(40px, 12vw, 56px)`. The calendar is two stacked half-years sized to the room the headline, form and footer leave (fit, not fill), so it shrinks on short screens instead of pushing the form down. The empty error line takes no room until there is an error. The footer keeps to one line and drops its GitHub link, which is already in the nav bar.
 - **Loading:** the cells line up in one row at mid-screen, with a scan shimmer. The line reads "Reading 2026 for @login".
 - **Errors:** back on the landing page with the name kept, with a message under the form:
@@ -441,3 +441,16 @@ The goal is to be found for what people search and quoted correctly by AI answer
 - **Crawlers:** robots.txt allows all, AI answer crawlers included, and `/llms.txt` summarises the site.
 - **Tab title:** follows the page inside the app with the same wording the server writes.
 - **Phone keyboard:** while it is up, the page fits the visible part of the window. The landing keeps just the nav and the form, so the field and its suggestions are never under the keyboard. Username fields are search fields, so phones don't offer saved passwords.
+
+## Analytics
+
+Anonymous counts with PostHog (US cloud), so we learn what is used without learning who. Code: `web/src/data/analytics.ts`; the username filter is `web/src/data/analytics-sanitize.ts` (tested in `tests/analytics-sanitize.test.ts`).
+
+- **No key, no PostHog.** `VITE_POSTHOG_KEY` and `VITE_POSTHOG_HOST` (`/ingest`) come from `web/.env.production` (the project token is public); without a key every call is a no-op and builds and tests still pass.
+- **Loaded late.** The SDK is a lazy chunk fetched after `load` and an idle moment, so paint and layout are untouched. Events queue until it is there.
+- **No storage.** `persistence: 'memory'`: no cookies, no localStorage. `person_profiles: 'identified_only'` and `identify` is never called. Session recording is off. Autocapture masks all text and attributes.
+- **No usernames.** A `before_send` rewrites every URL, path, referrer and title on every event (also `$set`, `$set_once`, heatmaps and web vitals): `/octocat` becomes `/:login`, `/octocat/card` `/:login/card`, `/compare/a/b` `/compare/:a/:b`. Of the query only `year`, `guess`, `t` and `f` stay. Titles become `Person`, `Card` or `Compare`. Other sites' referrers shrink to their origin. No event property holds a name or a repository.
+- **Proxy.** `vercel.json` rewrites `/ingest/static`, `/ingest/array` and `/ingest` to PostHog's US hosts, so requests go to our own address.
+- **Events:** `recap_launched`, `recap_failed`, `scene_viewed`, `story_completed`, `game_finished`, `compare_launched`, `poster_template_selected`, `poster_shared`, plus pageviews, pageleaves, exceptions and web vitals.
+- **Experiment** `studio-default-template`: `control` opens the studio on Calendar, `test` on Depth. Read only for one person's studio when no template was chosen by the address or earlier in the session.
+- **Survey** (`api` type, drawn by us): "How was your recap?", 1 to 5, shown once per page load under the final page's links, only after playing a story to its end. It sends `survey shown`, `survey sent` or `survey dismissed`; nothing is written to storage.

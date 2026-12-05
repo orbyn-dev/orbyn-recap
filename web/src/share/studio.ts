@@ -4,6 +4,7 @@
 // exported PNG all come from one drawing (poster/render.ts), so what you see is what you save.
 
 import { ERROR_COPY, isLogin } from "../data/api";
+import { flag, track } from "../data/analytics";
 import { PeopleField, peopleGroup } from "../ui/people";
 import { MOTION, h, reduced, rise, riseAll, spring } from "../ui/anim";
 import type { Target } from "../field/field";
@@ -43,6 +44,8 @@ export interface Studio {
   /** Where the field's cells go: the calendar inside the preview, or nowhere. */
   targets(): Target[];
   play(): void;
+  /** Puts a quiet row in the panel above its links, where it takes up free room. False when this studio is no longer on the page. */
+  addToPanel(row: HTMLElement): boolean;
 }
 
 const remember = (key: string, value: { t: string; f: string }) => {
@@ -72,7 +75,12 @@ let docOwner: HTMLElement | null = null;
 export function studio(spec: StudioSpec): Studio {
   const saved = recall(spec.storeKey);
   const known = (id: string | undefined) => spec.templates.find((t) => t.id === id)?.id;
-  let template = known(spec.start.template) ?? known(saved.t) ?? spec.templates[0]!.id;
+  // Experiment `studio-default-template`: only for one person, and only when nothing has chosen a template.
+  // Reading the flag sends the exposure, so it is read here and nowhere else.
+  const chosen = known(spec.start.template) ?? known(saved.t);
+  const experiment = chosen || !spec.compare ? undefined : flag("studio-default-template") === "test" ? known("depth") : undefined;
+  let template = chosen ?? experiment ?? spec.templates[0]!.id;
+  const posterProps = (extra: Record<string, string> = {}) => ({ ...extra, template, format: format.id, compare: !spec.compare });
   let format = formatOf(spec.start.format === saved.f || !spec.start.format ? saved.f : spec.start.format);
   if (spec.start.format) format = formatOf(spec.start.format);
   // The field flies the calendar's cells in, then hands them to the poster canvas, which draws the
@@ -192,7 +200,10 @@ export function studio(spec: StudioSpec): Studio {
   };
   spec.templates.forEach((t) => {
     const tile = h("button", { class: "tpl", attrs: { type: "button", "aria-pressed": "false", "aria-label": t.label } }, h("span", { class: "tpl-art" }, h("canvas")), h("span", { class: "tpl-name caption", text: t.label }));
-    tile.addEventListener("click", () => choose(t.id, format));
+    tile.addEventListener("click", () => {
+      if (t.id !== template) track("poster_template_selected", { template: t.id, format: format.id, compare: !spec.compare });
+      choose(t.id, format);
+    });
     tiles.push(tile);
     grid.append(tile);
   });
@@ -244,6 +255,7 @@ export function studio(spec: StudioSpec): Studio {
     const file = new File([blob], spec.file(template, format), { type: "image/png" });
     try {
       await navigator.share({ files: [file], text: spec.text, url: spec.url(template, format) });
+      track("poster_shared", { action: "share_sheet", ...posterProps() });
     } catch (e) {
       if ((e as Error).name !== "AbortError") throw e;
     }
@@ -253,16 +265,19 @@ export function studio(spec: StudioSpec): Studio {
     say(note, "Drawing…");
     download(await makeBlob(), spec.file(template, format));
     say(note, "Image saved");
+    track("poster_shared", { action: "save", ...posterProps() });
   };
   const doCopyImage = async (note: HTMLElement) => {
     await navigator.clipboard.write([new ClipboardItem({ "image/png": makeBlob() })]);
     say(note, "Image copied");
+    track("poster_shared", { action: "copy_image", ...posterProps() });
   };
   const doCopyLink = async (note: HTMLElement) => {
     const url = spec.url(template, format);
     try {
       await navigator.clipboard.writeText(url);
       say(note, "Link copied");
+      track("poster_shared", { action: "copy_link", ...posterProps() });
     } catch {
       say(note, url); // clipboard blocked: show it so it can be copied by hand
     }
@@ -278,6 +293,7 @@ export function studio(spec: StudioSpec): Studio {
     net,
     a: h("a", { class: "btn btn-ghost post", attrs: { target: "_blank", rel: "noopener noreferrer", href: "#" } }, networkIcon(net.id), h("span", { text: net.label })),
   }));
+  for (const { a, net } of posts) a.addEventListener("click", () => track("poster_shared", { action: "post", ...posterProps({ target: net.id }) }));
   const postGrid = h("div", { class: "post-grid" }, ...posts.map((p) => p.a));
 
   // "Compare with someone" lives in the panel: a normal field and a real button.
@@ -364,6 +380,11 @@ export function studio(spec: StudioSpec): Studio {
 
   return {
     el,
+    addToPanel(row) {
+      if (!el.isConnected) return false;
+      panel.insertBefore(row, quiet);
+      return true;
+    },
     targets() {
       if (!last || !spec.field || !useField() || !canvas) return [];
       const c = canvas.getBoundingClientRect();

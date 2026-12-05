@@ -3,6 +3,7 @@
 // each round's scene, and for the result line and the score row after it. The rules are in docs/design.md.
 
 import type { Recap } from "../data/api";
+import { track } from "../data/analytics";
 import { MOTION, fmt, h, plural, reduced, rise, riseAll } from "../ui/anim";
 import { buildRounds, scoreRound, sliderSteps, sliderValue, type Round } from "./guess-score";
 import type { Scene } from "../story/scenes";
@@ -342,6 +343,7 @@ function saveBest(r: Recap, score: number) {
 export function scoreRow(game: Game, recap: Recap): { row: HTMLElement; suffix: string } {
   const score = game.total();
   const max = game.max();
+  track("game_finished", { score, max });
   const best = readBest(recap);
   if (best === null || score > best) saveBest(recap, score);
   const squares = game.rounds.map((round) => {

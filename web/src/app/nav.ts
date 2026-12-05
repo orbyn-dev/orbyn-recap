@@ -58,7 +58,7 @@ export function footer(): HTMLElement {
   return h(
     "footer",
     { class: "foot" },
-    h("span", { class: "caption", text: "Public GitHub data only. Nothing is stored." }),
+    h("span", { class: "caption", text: "Public GitHub data only. No cookies." }),
     h(
       "span",
       { class: "foot-links" },

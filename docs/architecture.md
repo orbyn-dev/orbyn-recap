@@ -108,6 +108,7 @@ One centred stage (max 1120px). A single full-viewport canvas, `#field`, draws o
 - `ui/anim.ts`: motion tokens (`MOTION`), spring easing turned into CSS `linear()`, text rises, the odometer and count-ups.
 - `ui/theme.ts`, `styles/tokens.css`, `styles/base.css`: Light, Dark and Dim through `data-theme`. `tokens.css` is the house tokens; `themeButton()` is one 36px icon button cycling Light, Dark and Dim; it sits in the landing header and in the story, compare and card chrome before pause and close.
 - `compare/compare.ts`, `compare/compare-scenes.ts`, `field/compare-layouts.ts`, `data/compare-data.ts`: `/compare/{a}/{b}`. Both recaps load in parallel into one field of two years (cells 0 to 365 are A, 366 to 731 are B; A is ink, B is `--hl`) with its own canvas. Its final page is the same studio with the Scorecard and Side by side templates. It uses the story player.
+- `data/analytics.ts`, `data/analytics-sanitize.ts`: PostHog, loaded late through the `/ingest` proxy, with every event stripped of usernames first. See design.md, "Analytics".
 - `data/api.ts`, `ui/icons.ts`: the JSON contract and client-side error copy by HTTP status; inline icons.
 
 With reduced motion, movement becomes short fades, cells snap, and the story only moves when you ask.

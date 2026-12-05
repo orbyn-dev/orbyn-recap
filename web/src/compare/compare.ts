@@ -4,6 +4,7 @@
 
 import "../styles/compare.css";
 import { ERROR_COPY, RecapError, isLogin, loadRecap, type Recap } from "../data/api";
+import { track } from "../data/analytics";
 import { PeopleField, peopleGroup } from "../ui/people";
 import { h, reduced, rise, riseAll } from "../ui/anim";
 import { Field } from "../field/field";
@@ -176,6 +177,7 @@ export function showCompare(route: CompareRoute, host: Host): () => void {
 
   async function load(la: string, lb: string) {
     const f = ensureField();
+    track("compare_launched", { year: route.year ?? host.thisYear(), past_year: route.year !== null && route.year < host.thisYear() });
     const rowA = h("div", { class: "slot loader-row", attrs: { "data-clear": "", "aria-hidden": "true" } });
     const rowB = h("div", { class: "slot loader-row", attrs: { "data-clear": "", "aria-hidden": "true" } });
     const text = h("p", { class: "lede loader-line", text: `Reading ${route.year ?? host.thisYear()} for @${la} and @${lb}` });
@@ -209,6 +211,7 @@ export function showCompare(route: CompareRoute, host: Host): () => void {
     if (ra.status !== "fulfilled" || rb.status !== "fulfilled") {
       f.shimmer(false);
       f.to([], { spread: 0 });
+      for (const x of failed) track("recap_failed", { reason: x.error instanceof RecapError ? x.error.kind : "network", compare: true });
       const message = failureText(failed);
       history.replaceState(null, "", compareUrl(la, lb, route.year));
       teardown = form(host, { a: la, b: lb, year: route.year, error: message });
@@ -315,6 +318,7 @@ function play(host: Host, f: Field, pair: Pair, year: number | null): () => void
     field: f,
     labels,
     onExit: () => host.go("/"),
+    onScene: (index, scene, total) => track("scene_viewed", { scene, index, total, mode: "story", compare: true }),
     scenes: () =>
       compareScenes(pair, f, {
         swap: () => host.go(compareUrl(pair.b.login, pair.a.login, year)),

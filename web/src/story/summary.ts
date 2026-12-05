@@ -11,6 +11,8 @@ import { shareText } from "../share/poster/data";
 import { TEMPLATES, type Format } from "../share/poster/spec";
 import { studio, type Studio } from "../share/studio";
 import { h } from "../ui/anim";
+import { offerSurvey } from "../data/analytics";
+import { surveyRow } from "./survey";
 
 export interface FinalActions {
   /** "Watch again" in the story, "Watch the story" on the card page. */
@@ -37,6 +39,8 @@ export interface FinalOptions {
   onChoice?(template: string, format: Format): void;
   /** Added to the share text (the game's score). */
   shareSuffix?: string;
+  /** Offers the "How was your recap?" row under the links, when PostHog has the survey active. */
+  survey?: boolean;
 }
 
 /** The studio for a single year. The story's last scene and the card page are both this. */
@@ -61,17 +65,18 @@ export function finalView(r: Recap, actions: FinalActions, opts: FinalOptions): 
     ],
     compare: actions.compare,
   });
+  if (opts.survey) offerSurvey((offer) => s.el.isConnected && s.addToPanel(surveyRow(offer)));
   return { el: h("div", { class: "final" }, s.el), targets: s.targets, play: s.play };
 }
 
-export function summaryScene(r: Recap, actions: FinalActions, field: Field, game?: { score: HTMLElement; shareSuffix: string }): Scene {
-  const view = finalView(r, actions, { onLayout: () => field.to(view.targets(), { spread: 520 }), release: () => field.release(), shareSuffix: game?.shareSuffix });
+export function summaryScene(r: Recap, actions: FinalActions, field: Field, game?: { score?: HTMLElement; shareSuffix?: string; survey?: boolean }): Scene {
+  const view = finalView(r, actions, { onLayout: () => field.to(view.targets(), { spread: 520 }), release: () => field.release(), shareSuffix: game?.shareSuffix, survey: game?.survey });
   return {
     id: "summary",
     label: "Summary",
     duration: 0,
     spread: 520,
-    el: h("section", { class: "scene scene-summary", attrs: { "aria-label": "Summary" } }, ...(game ? [game.score] : []), view.el),
+    el: h("section", { class: "scene scene-summary", attrs: { "aria-label": "Summary" } }, ...(game?.score ? [game.score] : []), view.el),
     targets: () => view.targets(),
     play: view.play,
   };

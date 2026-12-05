@@ -14,7 +14,7 @@ Being built; nothing has launched.
 - Top repositories
 - A persona for the year, and a poster you can save as a PNG
 
-Only public GitHub data is shown. Private repository names never leave the server. Nothing is stored by us: Vercel's CDN keeps a recap for up to an hour, and a stale one for up to a day while it refreshes.
+Only public GitHub data is shown. Private repository names never leave the server. We keep no database of people or recaps: Vercel's CDN keeps a recap for up to an hour, and a stale one for up to a day while it refreshes. Visits and feature use are counted with PostHog, anonymously and without cookies; usernames are never recorded.
 
 ## Run it locally
 

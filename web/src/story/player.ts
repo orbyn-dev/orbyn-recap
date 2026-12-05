@@ -41,10 +41,12 @@ export interface PlayOptions {
   scenes: (go: (index: number, force?: boolean) => void) => (() => Scene)[];
   /** Where a move from one scene to another really lands (the game stops at an unanswered card). */
   guard?: (from: number, to: number) => number;
+  /** Called each time a scene shows, with its id and how many scenes there are. */
+  onScene?: (index: number, id: string, total: number) => void;
 }
 
 /** The player for any list of scenes on any field: the story and the comparison both use it. */
-export function playScenes(root: HTMLElement, { field, labels, onExit, scenes, guard }: PlayOptions): { stop(): void; refresh(): void } {
+export function playScenes(root: HTMLElement, { field, labels, onExit, scenes, guard, onScene }: PlayOptions): { stop(): void; refresh(): void } {
   let current: Scene | null = null;
   let index = -1;
   let startedAt = 0;
@@ -110,6 +112,7 @@ export function playScenes(root: HTMLElement, { field, labels, onExit, scenes, g
     // With reduced motion the story only moves when asked.
     if (reduced()) scene.duration = 0;
     current = scene;
+    onScene?.(index, scene.id, factories.length);
     paused = false;
     bar.classList.remove("is-held");
     syncPause();
