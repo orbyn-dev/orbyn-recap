@@ -37,6 +37,8 @@ export interface StudioSpec {
   compare?: (login: string) => void;
   /** Called when the choice changes, so the address can carry it. */
   onChoice?(template: string, format: Format): void;
+  /** An extra panel section after Format (what the poster shows). */
+  options?: { title: string; el: HTMLElement };
 }
 
 export interface Studio {
@@ -46,6 +48,8 @@ export interface Studio {
   play(): void;
   /** Puts a quiet row in the panel above its links, where it takes up free room. False when this studio is no longer on the page. */
   addToPanel(row: HTMLElement): boolean;
+  /** Draws again after something `job` reads has changed. */
+  refresh(): void;
 }
 
 const remember = (key: string, value: { t: string; f: string }) => {
@@ -353,7 +357,7 @@ export function studio(spec: StudioSpec): Studio {
     quiet.append(b);
   }
 
-  const panel = h("div", { class: "studio-panel" }, section("Template", grid), section("Format", chips), section("Share", shareList), section("Post to", postGrid), ...(ask ? [ask] : []), status, quiet);
+  const panel = h("div", { class: "studio-panel" }, section("Template", grid), section("Format", chips), ...(spec.options ? [section(spec.options.title, spec.options.el)] : []), section("Share", shareList), section("Post to", postGrid), ...(ask ? [ask] : []), status, quiet);
 
   // The phone's sticky bar: the two actions that matter, wired to the same drawing.
   const bar = h("div", { class: "studio-bar" });
@@ -396,6 +400,11 @@ export function studio(spec: StudioSpec): Studio {
 
   return {
     el,
+    refresh() {
+      syncChoice();
+      drawTiles();
+      relayout(true);
+    },
     addToPanel(row) {
       if (!el.isConnected) return false;
       panel.insertBefore(row, quiet);

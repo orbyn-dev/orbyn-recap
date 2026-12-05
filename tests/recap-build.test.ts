@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type Day, type Totals, fromParts, longestStreak } from "../lib/recap.js";
+import { type Day, type Totals, fromParts, longestStreak, previousRange } from "../lib/recap.js";
 import { parseSize, parseYear, validLogin } from "../lib/validate.js";
 
 const day = (date: string, count: number, weekday: number): Day => ({ date, count, weekday });
@@ -44,5 +44,15 @@ describe("validation", () => {
 
   it("clamps the picture size", () => {
     expect([null, "abc", "1", "32", "100", "512", "9999"].map(parseSize)).toEqual([256, 256, 32, 32, 100, 512, 512]);
+  });
+});
+
+describe("year on year", () => {
+  it("compares a finished year with the whole year before", () => {
+    expect(previousRange(2025, new Date("2026-12-05T10:00:00Z"))).toEqual({ from: "2024-01-01T00:00:00Z", to: "2024-12-31T23:59:59Z", through: null });
+  });
+  it("cuts the year before at today's date while the year is running", () => {
+    expect(previousRange(2026, new Date("2026-12-05T10:00:00Z"))).toEqual({ from: "2025-01-01T00:00:00Z", to: "2025-12-05T23:59:59Z", through: "12-05" });
+    expect(previousRange(2028, new Date("2028-02-29T10:00:00Z")).through).toBe("02-28");
   });
 });

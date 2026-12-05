@@ -78,6 +78,15 @@ query($login: String!, $from: DateTime!, $to: DateTime!) {
   }
 }`;
 
+const PREVIOUS_QUERY = `
+query($login: String!, $from: DateTime!, $to: DateTime!) {
+  user(login: $login) {
+    contributionsCollection(from: $from, to: $to) {
+      contributionCalendar { totalContributions }
+    }
+  }
+}`;
+
 const STARS_QUERY = `
 query($login: String!, $after: String) {
   user(login: $login) {
@@ -201,6 +210,13 @@ export async function userYear(token: string, login: string, year: number): Prom
   });
   if (!data.user) throw new FetchError("not_found", "user not found");
   return data.user;
+}
+
+/** Total contributions between two dates (ISO), for the year-on-year line. */
+export async function contributionsBetween(token: string, login: string, from: string, to: string): Promise<number> {
+  const data = await query<{ user: { contributionsCollection: { contributionCalendar: { totalContributions: number } } } | null }>(token, PREVIOUS_QUERY, { login, from, to });
+  if (!data.user) throw new FetchError("not_found", "user not found");
+  return data.user.contributionsCollection.contributionCalendar.totalContributions;
 }
 
 interface StarsData {
