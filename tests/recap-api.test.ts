@@ -39,7 +39,7 @@ describe("recap", () => {
     expect(b.top_repos.map((r: any) => r.name)).toEqual(["Private repository", "octocat/hello-world"]);
     expect(b.languages).toEqual([{ name: "TypeScript", color: "#3178c6", share: 100 }]);
     expect(Object.keys(b).sort()).toEqual(
-      ["active_days", "avatar_url", "busiest_day", "calendar", "languages", "login", "longest_streak", "month_active_days", "months", "name", "persona", "previous", "top_repos", "totals", "weekday_active_days", "weekdays", "year"],
+      ["active_days", "avatar_url", "busiest_day", "calendar", "languages", "login", "longest_streak", "month_active_days", "months", "name", "persona", "previous", "stars_earned", "top_repos", "totals", "weekday_active_days", "weekdays", "year"],
     );
   });
 
@@ -48,6 +48,11 @@ describe("recap", () => {
     expect(b.previous).toEqual({ year: YEAR - 1, contributions: 5, through: null });
     const prev = fakes.calls.filter((c) => c.url.endsWith("/graphql")).length;
     expect(prev).toBeGreaterThanOrEqual(3);
+  });
+
+  it("counts stars on the person's own public repositories", async () => {
+    const b = await body(await recap("octocat"));
+    expect(b.stars_earned).toBe(2);
   });
 
   it("reads the login from the rewritten query as well as the path", async () => {

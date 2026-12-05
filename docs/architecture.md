@@ -67,6 +67,7 @@ Every error body is `{"error": "<message>"}`. An error can also carry `"code"`, 
 
 - `weekdays` (7, Sunday first) and `months` (12, January first): contributions per weekday and per month. The busiest weekday and month are the ones with the most of these.
 - `previous`: `{ year, contributions, through }`, last year's contributions over the same dates. `through` is `"MM-DD"` while the year is still running (the year before is cut at today's date), else null. The whole field is null when that lookup fails; it costs one extra GraphQL request.
+- `stars_earned`: stars on the person's own public, non-fork repositories, all time (their 100 most-starred). Null when that lookup fails. There is no per-year figure: GitHub does not show when stars were given on other people's repositories.
 - `weekday_active_days` (7) and `month_active_days` (12): days with at least one contribution, in the same order. They come from the calendar. A quiet year is all zeros. Each array sums to `active_days`.
 
 ## Rules

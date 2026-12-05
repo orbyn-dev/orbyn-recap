@@ -6,10 +6,10 @@ import { argmax } from "../../field/layouts";
 
 // ---- The numbers a poster can show: a fixed catalogue, the person picks up to six ----
 
-export type StatId = "contributions" | "yoy" | "streak" | "language" | "peak_month" | "best_day" | "pull_requests" | "reviews" | "issues" | "commits" | "active_days" | "repositories" | "stars_given";
+export type StatId = "contributions" | "yoy" | "streak" | "language" | "peak_month" | "best_day" | "pull_requests" | "reviews" | "issues" | "commits" | "active_days" | "repositories" | "stars_given" | "stars_earned";
 
 export const MAX_STATS = 6;
-const CATALOGUE: StatId[] = ["contributions", "yoy", "streak", "language", "peak_month", "best_day", "pull_requests", "reviews", "issues", "commits", "active_days", "repositories", "stars_given"];
+const CATALOGUE: StatId[] = ["contributions", "yoy", "streak", "language", "peak_month", "best_day", "pull_requests", "reviews", "issues", "commits", "active_days", "repositories", "stars_earned", "stars_given"];
 const DEFAULT: StatId[] = ["contributions", "streak", "language", "peak_month", "best_day", "pull_requests"];
 
 /** Last year's contributions over the same dates, when there is something to compare with. */
@@ -29,7 +29,8 @@ export function yoyFigure(r: Recap): string | null {
 export const yoyLabel = (r: Recap): string => `vs ${r.previous?.year ?? r.year - 1}`;
 
 /** The stats this year can show, in catalogue order. */
-export const availableStats = (r: Recap): StatId[] => CATALOGUE.filter((id) => id !== "yoy" || previousOf(r));
+export const availableStats = (r: Recap): StatId[] =>
+  CATALOGUE.filter((id) => (id === "yoy" ? previousOf(r) : id === "stars_earned" ? typeof r.stars_earned === "number" : true));
 
 /** The six a poster starts with. Last year's change takes Best day's place when there is one. */
 export const defaultStats = (r: Recap): StatId[] => (previousOf(r) ? ["contributions", "yoy", "streak", "language", "peak_month", "pull_requests"] : DEFAULT);
@@ -62,6 +63,7 @@ export function statOf(r: Recap, id: StatId): [string, string] {
     case "active_days": return ["Active days", fmt(r.active_days)];
     case "repositories": return ["Repositories", fmt(t.repositories)];
     case "stars_given": return ["Stars given", fmt(t.stars_given)];
+    case "stars_earned": return ["Stars on repos", fmt(r.stars_earned ?? 0)];
   }
 }
 
@@ -82,7 +84,7 @@ export function badgesOf(r: Recap): string[] {
   else if (t.contributions >= 1000) out.push("1,000+ contributions");
   if (r.longest_streak.days >= 100) out.push("100-day streak");
   else if (r.longest_streak.days >= 30) out.push("30-day streak");
-  if (prev && t.contributions >= prev.contributions * 2) out.push(`2× ${prev.year}`);
+  if (prev && t.contributions >= prev.contributions * 2) out.push(`${fmt(Math.floor(t.contributions / prev.contributions))}× ${prev.year}`);
   if (r.active_days >= 200) out.push("200 active days");
   // Every month so far: the months the calendar covers all have activity.
   const months = new Set(r.calendar.map((d) => d.date.slice(5, 7))).size;
