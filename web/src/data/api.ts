@@ -41,6 +41,8 @@ export interface Recap {
   previous?: { year: number; contributions: number; through: string | null } | null;
   /** Stars on the person's own public repositories, all time. Null when unknown. */
   stars_earned?: number | null;
+  /** Stars on every public repository they own, belong to through an organization, or collaborate on. Null when unknown. */
+  stars_worked_on?: number | null;
 }
 
 export type ErrorKind = "not-found" | "organization" | "rate-limited" | "no-token" | "invalid" | "network" | "other";

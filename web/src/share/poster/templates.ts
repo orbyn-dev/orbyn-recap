@@ -3,7 +3,7 @@
 
 import { MIN_TEXT, drawAvatar, calendarArt, calendarHeight, depthArt, languagesArt, portraitArt, rhythmArt, sortedArt, text, wrap, rgba, type G, type Pal } from "./draw";
 import { langBarBlock } from "./langbar";
-import { badgesOf, busiestLine, footLine, rhythmLines, statsOf, topLanguageLine, yearLine } from "./data";
+import { SHORT_LABELS, badgesOf, busiestLine, footLine, rhythmLines, statsOf, topLanguageLine, yearLine } from "./data";
 import { flow, paintPlaced, type Block, type Placed } from "./flow";
 import type { SingleJob } from "./job";
 import type { Rect } from "./spec";
@@ -69,7 +69,11 @@ const statsBlock = (stats: [string, string][], z: Sizes, cols: number): Block =>
         const x = at.x + (i % cols) * (at.w / cols);
         const y = at.y + Math.floor(i / cols) * rowH;
         text(g, pal, value, x, y + z.stat, z.stat, { max: at.w / cols - 24, track: -z.stat * 0.03 });
-        text(g, pal, label, x, y + z.stat + z.label * 1.55, z.label, { weight: 400, color: pal.muted });
+        // A label too long for its column uses its short form; anything still too long is cut, never overlaps.
+        const room = at.w / cols - 24;
+        g.font = `400 ${Math.max(MIN_TEXT, z.label)}px ${pal.sans}`;
+        const fitted = g.measureText(label).width > room ? (SHORT_LABELS[label] ?? label) : label;
+        text(g, pal, fitted, x, y + z.stat + z.label * 1.55, z.label, { weight: 400, color: pal.muted, max: room });
       }),
   };
 };

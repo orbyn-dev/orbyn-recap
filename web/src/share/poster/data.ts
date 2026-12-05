@@ -6,10 +6,10 @@ import { argmax } from "../../field/layouts";
 
 // ---- The numbers a poster can show: a fixed catalogue, the person picks up to six ----
 
-export type StatId = "contributions" | "yoy" | "streak" | "language" | "peak_month" | "best_day" | "pull_requests" | "reviews" | "issues" | "commits" | "active_days" | "repositories" | "stars_given" | "stars_earned";
+export type StatId = "contributions" | "yoy" | "streak" | "language" | "peak_month" | "best_day" | "pull_requests" | "reviews" | "issues" | "commits" | "active_days" | "repositories" | "stars_given" | "stars_earned" | "stars_worked_on";
 
 export const MAX_STATS = 6;
-const CATALOGUE: StatId[] = ["contributions", "yoy", "streak", "language", "peak_month", "best_day", "pull_requests", "reviews", "issues", "commits", "active_days", "repositories", "stars_earned", "stars_given"];
+const CATALOGUE: StatId[] = ["contributions", "yoy", "streak", "language", "peak_month", "best_day", "pull_requests", "reviews", "issues", "commits", "active_days", "repositories", "stars_earned", "stars_worked_on", "stars_given"];
 const DEFAULT: StatId[] = ["contributions", "streak", "language", "peak_month", "best_day", "pull_requests"];
 
 /** Last year's contributions over the same dates, when there is something to compare with. */
@@ -30,7 +30,7 @@ export const yoyLabel = (r: Recap): string => `vs ${r.previous?.year ?? r.year -
 
 /** The stats this year can show, in catalogue order. */
 export const availableStats = (r: Recap): StatId[] =>
-  CATALOGUE.filter((id) => (id === "yoy" ? previousOf(r) : id === "stars_earned" ? typeof r.stars_earned === "number" : true));
+  CATALOGUE.filter((id) => (id === "yoy" ? previousOf(r) : id === "stars_earned" ? typeof r.stars_earned === "number" : id === "stars_worked_on" ? typeof r.stars_worked_on === "number" : true));
 
 /** The six a poster starts with. Last year's change takes Best day's place when there is one. */
 export const defaultStats = (r: Recap): StatId[] => (previousOf(r) ? ["contributions", "yoy", "streak", "language", "peak_month", "pull_requests"] : DEFAULT);
@@ -64,11 +64,18 @@ export function statOf(r: Recap, id: StatId): [string, string] {
     case "repositories": return ["Repositories", fmt(t.repositories)];
     case "stars_given": return ["Stars given", fmt(t.stars_given)];
     case "stars_earned": return ["Stars on repos", fmt(r.stars_earned ?? 0)];
+    case "stars_worked_on": return ["Stars incl. shared", fmt(r.stars_worked_on ?? 0)];
   }
 }
 
+/** Chip names that say more than the poster's label has room for. */
+const CHIP_NAMES: Partial<Record<StatId, string>> = { stars_worked_on: "Stars on repos you work on" };
+
+/** Shorter poster labels for narrow columns. */
+export const SHORT_LABELS: Record<string, string> = { "Stars incl. shared": "Shared stars", "Stars on repos": "Own stars" };
+
 /** The name of a stat on its picker chip. */
-export const statName = (r: Recap, id: StatId): string => statOf(r, id)[0];
+export const statName = (r: Recap, id: StatId): string => CHIP_NAMES[id] ?? statOf(r, id)[0];
 
 export function statsOf(r: Recap, ids: StatId[] = defaultStats(r)): [string, string][] {
   return ids.map((id) => statOf(r, id));
