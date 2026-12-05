@@ -99,9 +99,9 @@ export function compareControl(
   const first = firstField.input;
   const input = h("input", {
     attrs: {
-      name: "login2",
+      name: "who2",
       placeholder: "second username",
-      autocomplete: "off",
+      autocomplete: "off", type: "search", enterkeyhint: "go", "data-1p-ignore": "", "data-lpignore": "true", "data-form-type": "other", 
       autocapitalize: "off",
       spellcheck: "false",
       "aria-label": "Second GitHub username",
@@ -247,9 +247,9 @@ function form(host: Host, s: FormState): () => void {
   const field = (who: "a" | "b", value: string, label: string) => {
     const input = h("input", {
       attrs: {
-        name: who,
+        name: `who-${who}`,
         placeholder: who === "a" ? "first username" : "second username",
-        autocomplete: "off",
+        autocomplete: "off", type: "search", enterkeyhint: "go", "data-1p-ignore": "", "data-lpignore": "true", "data-form-type": "other", 
         autocapitalize: "off",
         spellcheck: "false",
         "aria-label": label,

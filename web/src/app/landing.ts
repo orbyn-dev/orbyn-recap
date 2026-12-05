@@ -24,9 +24,9 @@ export function home(prefill = "", error = "", pickedYear: number | null = null,
   const slot = h("div", { class: "slot landing-slot", attrs: { "data-clear": "", role: "img", "aria-label": "This year's calendar, one square for each day" } });
   const input = h("input", {
     attrs: {
-      name: "login",
+      name: "who",
       placeholder: "username",
-      autocomplete: "off",
+      autocomplete: "off", type: "search", enterkeyhint: "go", "data-1p-ignore": "", "data-lpignore": "true", "data-form-type": "other", 
       autocapitalize: "off",
       spellcheck: "false",
       "aria-label": "GitHub username",
