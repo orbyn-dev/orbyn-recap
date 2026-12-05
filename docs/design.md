@@ -207,7 +207,7 @@ The final slide is a share studio, not a poster with buttons hanging under it.
 Six templates. Each one uses the current theme's tokens and includes the avatar:
 
 - **Calendar:** name, persona, six stats, the year calendar and the language bar.
-- **On the poster (every template):** the person picks up to six stats from a fixed list (contributions, change on last year, streak, top language, peak month, best day, pull requests, reviews, issues, commits, active days, repositories, stars on their own repos, stars given). The defaults put "vs last year" in Best day's place when there is a year to compare with. Up to three milestone badges sit under the stats as outlined pills; a layout leaves them out where they would push past its margin. The card link carries a changed pick as `s=` and badges off as `b=0`.
+- **On the poster (every template):** the person picks up to six stats from a fixed list (contributions, change on last year, streak, top language, peak month, best day, pull requests, reviews, issues, commits, active days, repositories, stars on their own repos, stars on repos they work on, stars given). The defaults put "vs last year" in Best day's place when there is a year to compare with. Up to three milestone badges sit under the stats as outlined pills; a layout leaves them out where they would push past its margin. The card link carries a changed pick as `s=` and badges off as `b=0`.
 - **Depth:** the 3D year as a still at the default view, plus the name, the persona and three stats.
 - **Sorted:** the busiest-first grid, with the persona as the headline and the busiest day called out.
 - **Portrait:** the avatar made of day-cells, large, plus the name and contributions.

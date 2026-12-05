@@ -77,6 +77,8 @@ export interface Recap {
   previous: Previous | null;
   /** Stars on the person's own public repositories, all time. Null when the lookup failed. */
   stars_earned: number | null;
+  /** Stars on every public repository they own, belong to through an organization, or collaborate on. Null when the lookup failed. */
+  stars_worked_on: number | null;
 }
 
 /** The dates to compare with: the year before, cut at today's month and day while `year` is the current one. */
@@ -107,7 +109,8 @@ export async function loadRecap(token: string, login: string, year: number, now 
     }),
   ]);
   const recap = build(user, year, stars);
-  recap.stars_earned = earned;
+  recap.stars_earned = earned?.own ?? null;
+  recap.stars_worked_on = earned?.workedOn ?? null;
   recap.previous = before === null ? null : { year: year - 1, contributions: before, through: range.through };
   return recap;
 }
@@ -187,6 +190,7 @@ export function fromParts(
     persona: persona(totals, weekdays, activeDays, streak, busiest),
     previous: null,
     stars_earned: null,
+    stars_worked_on: null,
   };
 }
 
