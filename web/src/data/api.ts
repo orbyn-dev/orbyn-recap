@@ -37,6 +37,8 @@ export interface Recap {
     private: boolean;
   }[];
   persona: { id: string; title: string; line: string };
+  /** Last year's contributions over the same dates (the whole year, or up to "MM-DD"). Null when unknown. */
+  previous?: { year: number; contributions: number; through: string | null } | null;
 }
 
 export type ErrorKind = "not-found" | "organization" | "rate-limited" | "no-token" | "invalid" | "network" | "other";

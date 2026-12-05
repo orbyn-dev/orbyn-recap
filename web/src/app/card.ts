@@ -25,10 +25,10 @@ export function card(recap: Recap, route: Route, onExit: () => void): () => void
       compare: (other) => compareHost.go(compareUrl(recap.login, other, route.year)),
     },
     {
-      start: { template: route.template, format: route.format },
+      start: { template: route.template, format: route.format, stats: route.stats, badges: route.badges },
       onLayout: () => shell.field.to(view.targets(), { spread: 520 }),
       release: () => shell.field.release(),
-      onChoice: (template, format) => history.replaceState(null, "", urlFor({ ...route, template, format: format.id })),
+      onChoice: (template, format, poster) => history.replaceState(null, "", urlFor({ ...route, template, format: format.id, ...poster })),
     },
   );
   shell.app.replaceChildren(h("div", { class: "page" }, siteNav(), h("main", { class: "card-main" }, view.el), footer()));

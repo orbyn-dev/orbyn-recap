@@ -12,7 +12,7 @@ Being built; nothing has launched.
 - Languages as a small solar system
 - Pull requests, reviews, issues, stars given
 - Top repositories
-- A persona for the year, and a poster you can save as a PNG
+- A persona for the year, and a poster you can save as a PNG, with the stats you pick, the change on last year and milestone badges
 
 Only public GitHub data is shown. Private repository names never leave the server. We keep no database of people or recaps: Vercel's CDN keeps a recap for up to an hour, and a stale one for up to a day while it refreshes. Visits and feature use are counted with PostHog, anonymously and without cookies; usernames are never recorded.
 

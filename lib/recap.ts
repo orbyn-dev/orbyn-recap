@@ -1,6 +1,6 @@
 /** Turns raw GitHub data into the recap the web client animates. Pure: no network, no clock. */
 
-import { type RawUser, starsGiven, userYear } from "./github.js";
+import { type RawUser, contributionsBetween, starsGiven, userYear } from "./github.js";
 
 const TOP_LANGUAGES = 6;
 const TOP_REPOS = 5;
@@ -46,6 +46,13 @@ export interface Persona {
   title: string;
   line: string;
 }
+/** The year before, over the same dates: the whole year, or up to today's date while the year is still running. */
+export interface Previous {
+  year: number;
+  contributions: number;
+  /** "MM-DD" when only part of the year is compared, else null. */
+  through: string | null;
+}
 export interface Recap {
   login: string;
   name: string | null;
@@ -66,18 +73,36 @@ export interface Recap {
   languages: Language[];
   top_repos: Repo[];
   persona: Persona;
+  /** Null when the lookup failed. */
+  previous: Previous | null;
+}
+
+/** The dates to compare with: the year before, cut at today's month and day while `year` is the current one. */
+export function previousRange(year: number, now: Date): { from: string; to: string; through: string | null } {
+  const prev = year - 1;
+  const running = now.getUTCFullYear() === year;
+  let through = running ? now.toISOString().slice(5, 10) : null;
+  if (through === "02-29") through = "02-28";
+  return { from: `${prev}-01-01T00:00:00Z`, to: `${prev}-${through ?? "12-31"}T23:59:59Z`, through };
 }
 
 /** Reads a user's year from GitHub and builds the recap. A failed star lookup counts 0. */
-export async function loadRecap(token: string, login: string, year: number): Promise<Recap> {
-  const [user, stars] = await Promise.all([
+export async function loadRecap(token: string, login: string, year: number, now = new Date()): Promise<Recap> {
+  const range = previousRange(year, now);
+  const [user, stars, before] = await Promise.all([
     userYear(token, login, year),
     starsGiven(token, login, year).catch((e: unknown) => {
       console.warn("stars lookup failed:", e instanceof Error ? e.message : "unknown");
       return 0;
     }),
+    contributionsBetween(token, login, range.from, range.to).catch((e: unknown) => {
+      console.warn("previous year lookup failed:", e instanceof Error ? e.message : "unknown");
+      return null;
+    }),
   ]);
-  return build(user, year, stars);
+  const recap = build(user, year, stars);
+  recap.previous = before === null ? null : { year: year - 1, contributions: before, through: range.through };
+  return recap;
 }
 
 export function build(user: RawUser, year: number, stars: number): Recap {
@@ -153,6 +178,7 @@ export function fromParts(
     languages: langs,
     top_repos: repos,
     persona: persona(totals, weekdays, activeDays, streak, busiest),
+    previous: null,
   };
 }
 

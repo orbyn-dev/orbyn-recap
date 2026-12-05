@@ -2,6 +2,7 @@
 
 import type { Recap } from "../../data/api";
 import type { Pair } from "../../data/compare-data";
+import type { StatId } from "./data";
 import type { CompareTemplateId, Format, TemplateId } from "./spec";
 
 export interface SingleJob {
@@ -10,6 +11,10 @@ export interface SingleJob {
   img: HTMLImageElement | null;
   template: TemplateId;
   format: Format;
+  /** The stats the person picked, in order. Absent: the defaults. */
+  stats?: StatId[];
+  /** Whether the milestone badges show. Absent: they do. */
+  badges?: boolean;
   /** On screen the field draws the calendar over the preview; the canvas leaves it out. */
   fieldCalendar?: boolean;
 }

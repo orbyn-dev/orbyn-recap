@@ -3,7 +3,7 @@
 
 import { MIN_TEXT, drawAvatar, calendarArt, calendarHeight, depthArt, languagesArt, portraitArt, rhythmArt, sortedArt, text, wrap, rgba, type G, type Pal } from "./draw";
 import { langBarBlock } from "./langbar";
-import { busiestLine, footLine, rhythmLines, statsOf, topLanguageLine, yearLine } from "./data";
+import { badgesOf, busiestLine, footLine, rhythmLines, statsOf, topLanguageLine, yearLine } from "./data";
 import { flow, paintPlaced, type Block, type Placed } from "./flow";
 import type { SingleJob } from "./job";
 import type { Rect } from "./spec";
@@ -95,6 +95,35 @@ const note = (s: string | null, z: Sizes, hl = false): Block => ({
   },
 });
 
+/** The milestone badges as outlined pills on one row. Pills that do not fit are left out. */
+const badgesBlock = (labels: string[], z: Sizes): Block[] => {
+  if (!labels.length) return [];
+  const size = z.label;
+  const pad = size * 0.6;
+  const ph = size * 1.7;
+  return [
+    {
+      h: ph,
+      draw: (g, pal, at) => {
+        g.font = `500 ${size}px ${pal.sans}`;
+        let x = at.x;
+        for (const label of labels) {
+          const w = g.measureText(label).width + pad * 2;
+          if (x + w > at.x + at.w) break;
+          g.beginPath();
+          if (typeof g.roundRect === "function") g.roundRect(x + 1, at.y + 1, w - 2, ph - 2, ph / 2);
+          else g.rect(x + 1, at.y + 1, w - 2, ph - 2);
+          g.lineWidth = 2;
+          g.strokeStyle = rgba(pal.hl);
+          g.stroke();
+          text(g, pal, label, x + pad, at.y + ph / 2 + size * 0.36, size, { color: pal.heading });
+          x += w + size * 0.4;
+        }
+      },
+    },
+  ];
+};
+
 const foot = (job: SingleJob, z: Sizes): Block => ({
   h: z.label * 1.4,
   draw: (g, pal, at) => {
@@ -111,37 +140,38 @@ export function planSingle(job: SingleJob): Plan {
   const z: Sizes = SIZES[f.shape];
   const wide = f.shape === "wide";
   const colW = wide ? 470 : f.w - z.M * 2;
-  const stats = statsOf(r);
+  const stats = statsOf(r, job.stats);
+  const badges = badgesBlock(job.badges === false ? [] : badgesOf(r), z);
 
   // Per template: what leads (identity and words) and what fills (the art).
   let lead: Block[];
   let body: Block[];
   switch (job.template) {
     case "calendar":
-      lead = [identity(job, z, r.persona.title), statsBlock(wide ? stats.slice(0, 4) : stats, z, z.cols)];
+      lead = [identity(job, z, r.persona.title), statsBlock(wide ? stats.slice(0, 4) : stats, z, z.cols), ...badges];
       body = [
         { h: calendarHeight(r, wide ? f.w - colW - z.M * 2 - 56 : colW), tag: "calendar", draw: (g, pal, at) => !job.fieldCalendar && calendarArt(g, pal, r, at) },
         langBarBlock(r, z.label, wide ? 1 : z.cols, wide ? 3 : 4),
       ];
       break;
     case "depth":
-      lead = [identity(job, z, r.persona.title), statsBlock(wide ? stats.slice(0, 2) : stats.slice(0, 3), z, wide ? 2 : z.cols)];
+      lead = [identity(job, z, r.persona.title), statsBlock(wide ? stats.slice(0, 2) : stats.slice(0, 3), z, wide ? 2 : z.cols), ...badges];
       body = [art((g, pal, at) => depthArt(g, pal, r, at), 1, 260)];
       break;
     case "sorted":
-      lead = [identity(job, z, null), hero([r.persona.title], z, colW), { h: z.line * 2.7, draw: (g, pal, at) => void wrap(g, pal, r.persona.line, at.x, at.y + z.line, at.w, z.line, z.line * 1.35, 2, { color: pal.body, weight: 400 }) }, note(busiestLine(r), z, true)];
+      lead = [identity(job, z, null), hero([r.persona.title], z, colW), { h: z.line * 2.7, draw: (g, pal, at) => void wrap(g, pal, r.persona.line, at.x, at.y + z.line, at.w, z.line, z.line * 1.35, 2, { color: pal.body, weight: 400 }) }, note(busiestLine(r), z, true), ...badges];
       body = [art((g, pal, at) => sortedArt(g, pal, r, at), 1, 260)];
       break;
     case "portrait":
-      lead = [identity(job, z, null), statsBlock(stats.slice(0, 1), z, 1)];
+      lead = [identity(job, z, null), statsBlock(stats.slice(0, 1), z, 1), ...badges];
       body = [art((g, pal, at) => portraitArt(g, pal, r, job.img, at), 1, 260)];
       break;
     case "languages":
-      lead = [identity(job, z, null), hero([topLanguageLine(r)], z, colW)];
+      lead = [identity(job, z, null), hero([topLanguageLine(r)], z, colW), ...badges];
       body = [art((g, pal, at) => languagesArt(g, pal, r, at), 1, 260)];
       break;
     case "rhythm":
-      lead = [identity(job, z, null), hero(rhythmLines(r), { ...z, hero: z.hero * 0.72 }, colW)];
+      lead = [identity(job, z, null), hero(rhythmLines(r), { ...z, hero: z.hero * 0.72 }, colW), ...badges];
       body = [art((g, pal, at) => rhythmArt(g, pal, r, at), 1, 260)];
       break;
   }
@@ -150,6 +180,8 @@ export function planSingle(job: SingleJob): Plan {
   const placed = wide
     ? [...flow([headB, ...lead, footB], { x: z.M, y: z.M, w: colW, h: f.h - z.M * 2 }, 28, 60), ...flow(body, { x: z.M + colW + 56, y: z.M, w: f.w - z.M * 2 - colW - 56, h: f.h - z.M * 2 }, 36, 60)]
     : flow([headB, ...lead, ...body, footB], { x: z.M, y: z.M, w: colW, h: f.h - z.M * 2 });
+  // Badges are extra: where they push the poster past its margin, it is drawn without them.
+  if (badges.length && placed.some((p) => p.at.y + p.at.h > f.h - z.M + 0.5)) return planSingle({ ...job, badges: false });
   const cal = placed.find((p) => p.block.tag === "calendar")?.at ?? null;
   return { placed, calendar: cal, paint: (g, pal) => paintPlaced(g, pal, placed) };
 }
