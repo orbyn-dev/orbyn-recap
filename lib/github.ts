@@ -219,6 +219,26 @@ export async function contributionsBetween(token: string, login: string, from: s
   return data.user.contributionsCollection.contributionCalendar.totalContributions;
 }
 
+// ---- Stars on the person's own public repositories (never forks, never private ones) ----
+// Only the all-time count: GitHub hides when each star was given on other people's repositories, so a
+// "stars this year" figure cannot be read.
+
+const STARS_EARNED_QUERY = `
+query($login: String!) {
+  user(login: $login) {
+    repositories(first: 100, ownerAffiliations: OWNER, isFork: false, privacy: PUBLIC, orderBy: {field: STARGAZERS, direction: DESC}) {
+      nodes { stargazerCount }
+    }
+  }
+}`;
+
+/** Stars on the person's own public repositories, all time (their 100 most-starred, which holds nearly all of them). */
+export async function starsEarned(token: string, login: string): Promise<number> {
+  const data = await query<{ user: { repositories: { nodes: { stargazerCount: number }[] } } | null }>(token, STARS_EARNED_QUERY, { login });
+  if (!data.user) throw new FetchError("not_found", "user not found");
+  return data.user.repositories.nodes.reduce((a, r) => a + r.stargazerCount, 0);
+}
+
 interface StarsData {
   user: {
     starredRepositories: {

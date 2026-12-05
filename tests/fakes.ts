@@ -96,6 +96,9 @@ const starsBody = {
   },
 };
 
+/** Two own public repositories with 2 and 0 stars. */
+const earnedBody = { data: { user: { repositories: { nodes: [{ stargazerCount: 2 }, { stargazerCount: 0 }] } } } };
+
 const jsonResponse = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 
@@ -140,6 +143,7 @@ export function installFakes(): Fakes {
         return jsonResponse({ data: { user: null }, errors: [{ type: "NOT_FOUND", message: "Could not resolve to a User with the login of 'acme'." }] });
       }
       if (login === "ghost" || fakes.vanished) return jsonResponse({ data: { user: null } });
+      if (body.query.includes("repositories(first: 100")) return jsonResponse(earnedBody);
       return jsonResponse(isRecap ? recapBody(body.variables.login) : starsBody);
     }
 

@@ -39,6 +39,8 @@ export interface Recap {
   persona: { id: string; title: string; line: string };
   /** Last year's contributions over the same dates (the whole year, or up to "MM-DD"). Null when unknown. */
   previous?: { year: number; contributions: number; through: string | null } | null;
+  /** Stars on the person's own public repositories, all time. Null when unknown. */
+  stars_earned?: number | null;
 }
 
 export type ErrorKind = "not-found" | "organization" | "rate-limited" | "no-token" | "invalid" | "network" | "other";
