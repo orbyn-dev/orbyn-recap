@@ -90,8 +90,10 @@ export function text(g: G, pal: Pal, s: string, x: number, y: number, size: numb
       g.font = font(px);
       g.letterSpacing = `${(o.track ?? 0) * (px / size)}px`;
     }
-    while (out.length > 1 && g.measureText(out).width > o.max) out = out.slice(0, -1);
-    if (out !== s) out = `${out.trimEnd()}…`;
+    if (g.measureText(out).width > o.max) {
+      while (out.length > 1 && g.measureText(`${out.trimEnd()}…`).width > o.max) out = out.slice(0, -1);
+      out = `${out.trimEnd()}…`;
+    }
   }
   g.fillText(out, x, y);
   const w = g.measureText(out).width;

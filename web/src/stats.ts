@@ -84,7 +84,7 @@ function ranked(rows: { name: string; mark?: string; value: number }[]): HTMLEle
       return h(
         "li",
         {},
-        h("span", { class: "stats-name" }, ...(r.mark ? [h("span", { class: "stats-flag", text: r.mark, attrs: { "aria-hidden": "true" } })] : []), r.name),
+        h("span", { class: "stats-name" }, ...(r.mark ? [h("span", { class: "stats-flag", text: r.mark, attrs: { "aria-hidden": "true" } })] : []), h("span", { class: "stats-label", text: r.name })),
         h("span", { class: "stats-track" }, bar),
         h("span", { class: "stats-val", text: fmt(r.value) }),
       );

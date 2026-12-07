@@ -68,9 +68,9 @@ const statsBlock = (stats: [string, string][], z: Sizes, cols: number): Block =>
       stats.forEach(([label, value], i) => {
         const x = at.x + (i % cols) * (at.w / cols);
         const y = at.y + Math.floor(i / cols) * rowH;
-        text(g, pal, value, x, y + z.stat, z.stat, { max: at.w / cols - 24, track: -z.stat * 0.03 });
+        const room = at.w / cols - 48;
+        text(g, pal, value, x, y + z.stat, z.stat, { max: room, track: -z.stat * 0.03 });
         // A label too long for its column uses its short form; anything still too long is cut, never overlaps.
-        const room = at.w / cols - 24;
         g.font = `400 ${Math.max(MIN_TEXT, z.label)}px ${pal.sans}`;
         const fitted = g.measureText(label).width > room ? (SHORT_LABELS[label] ?? label) : label;
         text(g, pal, fitted, x, y + z.stat + z.label * 1.55, z.label, { weight: 400, color: pal.muted, max: room });

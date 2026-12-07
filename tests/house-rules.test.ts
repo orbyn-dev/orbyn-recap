@@ -174,3 +174,53 @@ describe("Pass 582: top-bar control budget", () => {
     expect(navTools.length).toBeLessThanOrEqual(3);
   });
 });
+
+describe("Responsive UI audit fixes (UX-001..UX-005)", () => {
+  it("UX-001: gives the mobile sticky studio-bar an opaque surface, hairline divider, and bottom clearance", () => {
+    const share = read("web/src/styles/share.css");
+    const mobileStart = share.indexOf("@media (max-width: 1099px)");
+    expect(mobileStart).toBeGreaterThan(-1);
+    const mobileBlock = share.slice(mobileStart);
+    expect(mobileBlock).toMatch(/\.studio-bar\s*\{[^}]*position:\s*sticky;[^}]*background:\s*var\(--th-bg-page\);[^}]*border-top:\s*1px solid var\(--th-bd-default\);/);
+    expect(mobileBlock).toMatch(/\.studio-bar\s*\{[^}]*padding:\s*12px var\(--gutter\) calc\(12px \+ env\(safe-area-inset-bottom\)\);/);
+    expect(mobileBlock).toMatch(/\.studio-panel\s*>\s*\.panel-links\s*\{[^}]*padding-bottom:\s*16px;/);
+  });
+
+  it("UX-002: widens statsBlock column gutter to 48px and constrains text() width including ellipsis", () => {
+    const templates = read("web/src/share/poster/templates.ts");
+    expect(templates).toContain("const room = at.w / cols - 48;");
+    expect(templates).toContain("max: room");
+    expect(templates).not.toContain("at.w / cols - 24");
+
+    const draw = read("web/src/share/poster/draw.ts");
+    expect(draw).toContain("while (g.measureText(out).width > o.max && px > Math.max(size * 0.6, MIN_TEXT))");
+    expect(draw).toContain('while (out.length > 1 && g.measureText(`${out.trimEnd()}…`).width > o.max) out = out.slice(0, -1);');
+  });
+
+  it("UX-003: wraps stats row label in .stats-label with ellipsis truncation and keeps .stats-flag fixed", () => {
+    const statsTs = read("web/src/stats.ts");
+    expect(statsTs).toContain('class: "stats-label", text: r.name');
+    const statsCss = read("web/src/styles/stats.css");
+    expect(statsCss).toMatch(/\.stats-label\s*\{[^}]*min-width:\s*0;[^}]*overflow:\s*hidden;[^}]*text-overflow:\s*ellipsis;[^}]*white-space:\s*nowrap;/);
+    expect(statsCss).toMatch(/\.stats-flag\s*\{[^}]*flex:\s*none;/);
+  });
+
+  it("UX-004: gives disabled buttons a visible default hairline border", () => {
+    const base = read("web/src/styles/base.css");
+    expect(base).toMatch(/\.btn:disabled,\s*\.btn:disabled:hover,\s*\.btn:disabled:active\s*\{[^}]*background:\s*var\(--th-input-bg\);[^}]*color:\s*var\(--th-text-hint\);[^}]*border-color:\s*var\(--th-bd-default\);/);
+  });
+
+  it("UX-005: enlarges mobile touch targets to >= 44px on <= 640px without overlapping story-bar", () => {
+    const base = read("web/src/styles/base.css");
+    expect(base).toMatch(/@media\s*\(max-width:\s*640px\)\s*\{[^}]*\.icon-btn\s*\{\s*width:\s*44px;\s*height:\s*44px;\s*\}/);
+
+    const story = read("web/src/styles/story.css");
+    const storyMobile = story.slice(story.lastIndexOf("@media (max-width: 640px)"));
+    expect(storyMobile).toMatch(/\.seg\s*\{\s*height:\s*44px;\s*\}/);
+    expect(storyMobile).toMatch(/\.seg::before,\s*\.seg i\s*\{\s*top:\s*21px;\s*\}/);
+    expect(storyMobile).not.toMatch(/\.seg\s*\{[^}]*margin:\s*-/);
+
+    const share = read("web/src/styles/share.css");
+    expect(share).toMatch(/@media\s*\(max-width:\s*640px\)\s*\{[^}]*\.chip,\s*\.post\s*\{[^}]*min-height:\s*44px;/);
+  });
+});
