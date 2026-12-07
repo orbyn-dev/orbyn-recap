@@ -62,7 +62,8 @@
 .repo-bar { height: calc(18px * var(--k, 1)); min-width: 0; }
 
 .scene-persona { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: clamp(24px, 6vw, 96px); }
-.persona-words { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.persona-words { container-type: inline-size; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.persona-words .display { font-size: min(calc(clamp(44px, 7vw, 96px) * var(--k, 1)), 17cqi); overflow-wrap: normal; }
 .persona-line { margin: 0; font-size: 18px; color: var(--th-text-body); max-width: 22em; }
 /* The sorted grid is 20:19, so its width is capped by the height the stage leaves too (a phone on its side). */
 .persona-field { display: flex; flex-direction: column; gap: 12px; min-width: 0; width: min(100%, 480px, calc((100dvh - 150px) * 20 / 19)); justify-self: end; }

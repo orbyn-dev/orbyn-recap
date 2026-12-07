@@ -223,4 +223,14 @@ describe("Responsive UI audit fixes (UX-001..UX-005)", () => {
     const share = read("web/src/styles/share.css");
     expect(share).toMatch(/@media\s*\(max-width:\s*640px\)\s*\{[^}]*\.chip,\s*\.post\s*\{[^}]*min-height:\s*44px;/);
   });
+
+  it("UX-006: sizes persona display titles to their column width and never splits words mid-character", () => {
+    const base = read("web/src/styles/base.css");
+    expect(base).toMatch(/\.display\s*\{[^}]*overflow-wrap:\s*break-word;/);
+    expect(base).not.toMatch(/\.display\s*\{[^}]*overflow-wrap:\s*anywhere;/);
+
+    const story = read("web/src/styles/story.css");
+    expect(story).toMatch(/\.persona-words\s*\{[^}]*container-type:\s*inline-size;/);
+    expect(story).toMatch(/\.persona-words\s+\.display\s*\{[^}]*cqi[^}]*overflow-wrap:\s*normal;/);
+  });
 });
