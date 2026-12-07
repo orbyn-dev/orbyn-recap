@@ -47,6 +47,8 @@ The whole product is one Vercel project: the site is static and the API runs as 
 - **Node.js version:** 24.x (from `engines` in `package.json`)
 - **Environment variable:** `GITHUB_TOKEN`, set in the Vercel project settings (Settings, then Environment Variables) for Production and Preview. Use a token with public access only, mark it Sensitive, and redeploy after changing it. Never commit it.
 
+See [docs/deployment.md](docs/deployment.md) for the full deployment, DNS, environment variable and verification guide.
+
 | Variable | Default | Meaning |
 | --- | --- | --- |
 | `GITHUB_TOKEN` | none | Token for the GitHub GraphQL API. Without it, `/api/recap` answers 503. |
@@ -62,6 +64,7 @@ The whole product is one Vercel project: the site is static and the API runs as 
 ## Docs
 
 - [docs/architecture.md](docs/architecture.md): API routes, caching, front-end layout and code map
+- [docs/deployment.md](docs/deployment.md): local dev, Vercel configuration, Cloudflare DNS, environment variables and verification
 - [docs/design.md](docs/design.md): visual, motion, sharing and SEO design record
 - [orbyn-doc](https://github.com/orbyn-dev/orbyn-doc): product-line setup and architecture hub
 - [orbyn-designs](https://github.com/orbyn-dev/orbyn-designs): open-source design library for contributors
