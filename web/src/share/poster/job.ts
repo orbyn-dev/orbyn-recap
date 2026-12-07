@@ -15,6 +15,8 @@ export interface SingleJob {
   stats?: StatId[];
   /** Whether the milestone badges show. Absent: they do. */
   badges?: boolean;
+  /** Whether the GitHub achievements show. Absent: they do. */
+  achievements?: boolean;
   /** On screen the field draws the calendar over the preview; the canvas leaves it out. */
   fieldCalendar?: boolean;
 }
