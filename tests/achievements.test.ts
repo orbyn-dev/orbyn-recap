@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fetchAchievements, parseAchievements } from "../lib/github.js";
 import { loadRecap } from "../lib/recap.js";
+import { ACHIEVEMENT_PATHS, achievementPaths, tierStyle } from "../web/src/ui/achievement-icons.js";
 import { TOKEN, YEAR, installFakes } from "./fakes.js";
 
 const SAMPLE_HTML = `
@@ -120,5 +121,62 @@ describe("fetchAchievements and loadRecap integration", () => {
       { slug: "quickdraw", name: "Quickdraw", tier: 1 },
       { slug: "pair-extraordinaire", name: "Pair Extraordinaire", tier: 4 },
     ]);
+  });
+});
+
+describe("achievement vector icons and tier styles", () => {
+  const KNOWN_SLUGS = [
+    "pull-shark",
+    "pair-extraordinaire",
+    "galaxy-brain",
+    "starstruck",
+    "quickdraw",
+    "yolo",
+    "public-sponsor",
+    "arctic-code-vault-contributor",
+    "mars-2020-contributor",
+    "heart-on-your-sleeve",
+    "open-sourcerer",
+  ];
+
+  it("returns non-empty distinct SVG path arrays for all known slugs and a fallback for unknown slugs", () => {
+    const seen = new Set<string>();
+    for (const slug of KNOWN_SLUGS) {
+      expect(ACHIEVEMENT_PATHS[slug]).toBeDefined();
+      const paths = achievementPaths(slug);
+      expect(paths.length, slug).toBeGreaterThan(0);
+      for (const d of paths) expect(d.trim().startsWith("M"), `${slug}: ${d}`).toBe(true);
+      const key = paths.join("|");
+      expect(seen.has(key), `duplicate paths for ${slug}`).toBe(false);
+      seen.add(key);
+    }
+
+    const fallback = achievementPaths("unknown-future-achievement");
+    expect(fallback.length).toBeGreaterThan(0);
+    expect(seen.has(fallback.join("|"))).toBe(false);
+    expect(achievementPaths("")).toEqual(fallback);
+  });
+
+  it("returns restrained metallic tier styles for tiers 1..4 in light and dark themes", () => {
+    expect(tierStyle(4, false).rim).toBe("#c2710a");
+    expect(tierStyle(4, true).rim).toBe("#fbbf24");
+    expect(tierStyle(5, true).rim).toBe("#fbbf24");
+
+    expect(tierStyle(3, false).rim).toBe("#64748b");
+    expect(tierStyle(3, true).rim).toBe("#cbd5e1");
+
+    expect(tierStyle(2, false).rim).toBe("#9a5b25");
+    expect(tierStyle(2, true).rim).toBe("#d99058");
+
+    for (const dark of [false, true]) {
+      for (const tier of [1, 2, 3, 4]) {
+        const s = tierStyle(tier, dark);
+        expect(s.rim.length).toBeGreaterThan(0);
+        expect(s.glow.length).toBeGreaterThan(0);
+        expect(s.badgeBg.length).toBeGreaterThan(0);
+        expect(s.badgeFg.length).toBeGreaterThan(0);
+      }
+      expect(tierStyle(1, dark).rim).not.toBe(tierStyle(4, dark).rim);
+    }
   });
 });

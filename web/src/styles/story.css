@@ -65,14 +65,55 @@
 .persona-words { container-type: inline-size; display: flex; flex-direction: column; gap: calc(16px * var(--k, 1)); min-width: 0; }
 .persona-words .display { font-size: min(calc(clamp(44px, 7vw, 96px) * var(--k, 1)), 17cqi); overflow-wrap: normal; }
 .persona-line { margin: 0; font-size: 18px; color: var(--th-text-body); max-width: 22em; }
-.persona-achievements { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
-.persona-achievements li {
-  display: inline-flex; align-items: center; gap: 5px; max-width: 100%;
-  padding: 4px 10px; border: 1px solid var(--th-bd-default); border-radius: 999px;
-  background: var(--th-sf-05); font-size: 13px; line-height: 1.2; color: var(--th-text-body);
+.persona-achievements { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.ach-medallion {
+  --ach-rim: var(--th-bd-strong);
+  --ach-glow: transparent;
+  --ach-badge-bg: var(--st-neutral-fg);
+  --ach-badge-fg: #ffffff;
+  position: relative; display: inline-flex; align-items: center; justify-content: center;
+  width: 44px; height: 44px; flex: none; cursor: default; outline: none;
+  transition: transform 150ms cubic-bezier(.16, 1, .3, 1);
 }
-.ach-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ach-tier { flex: none; color: var(--th-text-muted); }
+.ach-medallion[data-tier="2"] { --ach-rim: #9a5b25; --ach-glow: rgba(154, 91, 37, 0.10); --ach-badge-bg: #7c4619; --ach-badge-fg: #ffffff; }
+.ach-medallion[data-tier="3"] { --ach-rim: #64748b; --ach-glow: rgba(100, 116, 139, 0.10); --ach-badge-bg: #475569; --ach-badge-fg: #ffffff; }
+.ach-medallion[data-tier="4"] { --ach-rim: #c2710a; --ach-glow: rgba(194, 113, 10, 0.10); --ach-badge-bg: #8f5004; --ach-badge-fg: #ffffff; }
+:root[data-theme="dark"] .ach-medallion[data-tier="2"],
+:root[data-theme="dim"] .ach-medallion[data-tier="2"] { --ach-rim: #d99058; --ach-glow: rgba(217, 144, 88, 0.12); --ach-badge-bg: #d99058; --ach-badge-fg: #1a0e05; }
+:root[data-theme="dark"] .ach-medallion[data-tier="3"],
+:root[data-theme="dim"] .ach-medallion[data-tier="3"] { --ach-rim: #cbd5e1; --ach-glow: rgba(203, 213, 225, 0.10); --ach-badge-bg: #cbd5e1; --ach-badge-fg: #0f172a; }
+:root[data-theme="dark"] .ach-medallion[data-tier="4"],
+:root[data-theme="dim"] .ach-medallion[data-tier="4"] { --ach-rim: #fbbf24; --ach-glow: rgba(251, 191, 36, 0.12); --ach-badge-bg: #fbbf24; --ach-badge-fg: #141004; }
+.ach-medallion:hover,
+.ach-medallion:focus-visible { transform: translateY(-2px); z-index: 2; }
+.ach-medallion:focus-visible { border-radius: 10px; outline: 2px solid transparent; box-shadow: 0 0 0 2px var(--th-bg-page), 0 0 0 4px var(--th-on-40); }
+.ach-medallion::after {
+  content: attr(data-label); position: absolute; left: 50%; bottom: calc(100% + 8px); z-index: 10;
+  padding: 5px 9px; border-radius: var(--radius-lg); background: var(--th-dropdown-bg); border: 1px solid var(--th-bd-default);
+  box-shadow: var(--th-dropdown-shadow); color: var(--th-text-title); font: 500 12px/1.2 var(--font-sans); white-space: nowrap;
+  transform: translate(-50%, 4px); opacity: 0; pointer-events: none; transition: opacity 140ms ease, transform 140ms ease;
+}
+.ach-medallion:hover::after,
+.ach-medallion:focus-visible::after { opacity: 1; transform: translate(-50%, 0); }
+.ach-medallion:first-child::after { left: 0; transform: translateY(4px); }
+.ach-medallion:first-child:hover::after,
+.ach-medallion:first-child:focus-visible::after { transform: translateY(0); }
+.ach-svg { display: block; width: 44px; height: 44px; }
+.ach-hex-bg { fill: var(--th-sf-05); }
+.ach-hex-rim { fill: var(--ach-glow); stroke: var(--ach-rim); stroke-width: 1.5; stroke-linejoin: round; }
+.ach-glyph { color: var(--th-text-heading); }
+.ach-tier-tag {
+  position: absolute; right: -2px; bottom: -2px; display: inline-flex; align-items: center; justify-content: center;
+  min-width: 18px; height: 16px; padding: 0 4px; border-radius: 999px; border: 1.5px solid var(--th-bg-page);
+  background: var(--ach-badge-bg); color: var(--ach-badge-fg); font-size: 10px; font-weight: 600; line-height: 1;
+  font-variant-numeric: tabular-nums; font-variant-ligatures: none; pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ach-medallion,
+  .ach-medallion::after { transition: none; }
+  .ach-medallion:hover,
+  .ach-medallion:focus-visible { transform: none; }
+}
 /* The sorted grid is 20:19, so its width is capped by the height the stage leaves too (a phone on its side). */
 .persona-field { display: flex; flex-direction: column; gap: 12px; min-width: 0; width: min(100%, 480px, calc((100dvh - 150px) * 20 / 19)); justify-self: end; }
 .slot-sorted { flex: none; width: 100%; aspect-ratio: 20 / 19; }

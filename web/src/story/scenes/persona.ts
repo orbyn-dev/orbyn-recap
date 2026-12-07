@@ -1,4 +1,5 @@
 import type { Recap } from "../../data/api";
+import { achievementBadgeEl } from "../../ui/achievement-icons";
 import { MOTION, fmt, h, prettyDate, rise } from "../../ui/anim";
 import * as layout from "../../field/layouts";
 import { boxOf } from "../../field/layouts";
@@ -12,14 +13,7 @@ export function persona(r: Recap): Scene {
     ? h(
         "ul",
         { class: "persona-achievements", attrs: { "aria-label": "GitHub achievements" } },
-        ...r.achievements.map((a) =>
-          h(
-            "li",
-            {},
-            h("span", { class: "ach-name", text: a.name }),
-            ...(a.tier > 1 ? [h("span", { class: "ach-tier mono", text: `×${a.tier}` })] : []),
-          ),
-        ),
+        ...r.achievements.map((a) => achievementBadgeEl(a)),
       )
     : null;
   const s = slot("Every day of the year sorted from busiest to quietest in one square grid, the busiest day lit", "slot-sorted clear");
