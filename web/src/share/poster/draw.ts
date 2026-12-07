@@ -26,13 +26,16 @@ export interface Pal {
   bd: string;
   sans: string;
   mono: string;
+  dark: boolean;
 }
 
 export function readPal(): Pal {
   const css = getComputedStyle(document.documentElement);
   const token = (name: string) => css.getPropertyValue(name).trim();
+  const bg = cssRgb(token("--th-bg-page") || "#fff", [255, 255, 255]);
+  const dark = (bg[0] * 299 + bg[1] * 587 + bg[2] * 114) / 1000 < 128;
   return {
-    bg: cssRgb(token("--th-bg-page") || "#fff", [255, 255, 255]),
+    bg,
     heading: token("--th-text-heading"),
     body: token("--th-text-body"),
     muted: token("--th-text-muted"),
@@ -43,6 +46,7 @@ export function readPal(): Pal {
     bd: token("--th-bd-strong") || token("--th-bd-default") || "rgba(0,0,0,0.14)",
     sans: getComputedStyle(document.body).fontFamily,
     mono: token("--font-mono"),
+    dark,
   };
 }
 

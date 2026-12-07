@@ -3,7 +3,8 @@
 
 import { MIN_TEXT, drawAvatar, calendarArt, calendarHeight, depthArt, languagesArt, portraitArt, rhythmArt, sortedArt, text, wrap, rgba, type G, type Pal } from "./draw";
 import { langBarBlock } from "./langbar";
-import { SHORT_LABELS, achievementsOf, badgesOf, busiestLine, footLine, rhythmLines, statsOf, topLanguageLine, yearLine } from "./data";
+import { SHORT_LABELS, badgesOf, busiestLine, footLine, rhythmLines, statsOf, topLanguageLine, yearLine } from "./data";
+import { drawAchievementMedallion, drawAchievementOverflow, type Achievement } from "../../ui/achievement-icons";
 import { flow, paintPlaced, type Block, type Placed } from "./flow";
 import type { SingleJob } from "./job";
 import type { Rect } from "./spec";
@@ -128,81 +129,26 @@ const badgesBlock = (labels: string[], z: Sizes): Block[] => {
   ];
 };
 
-/** Public GitHub achievements as subtle neutral-border pills across up to `maxRows` rows, with a "+N more" pill if needed. */
-const achievementsBlock = (labels: string[], z: Sizes, width: number, maxRows = 2): Block[] => {
-  if (!labels.length) return [];
-  const size = Math.max(MIN_TEXT, z.label);
-  const pad = size * 0.55;
-  const ph = size * 1.55;
-  const gapX = size * 0.35;
-  const rowGap = size * 0.35;
-  const estRowW = labels.reduce((sum, s, i) => sum + s.length * size * 0.62 + pad * 2 + (i > 0 ? gapX : 0), 0);
-  const rowsEst = maxRows <= 1 || estRowW <= width ? 1 : 2;
-  const blockH = rowsEst === 1 ? ph : ph * 2 + rowGap;
+/** Public GitHub achievements as a single row of hexagonal vector medallions, with a `+N` overflow medallion if needed. */
+const achievementsBlock = (items: Achievement[], z: Sizes): Block[] => {
+  if (!items.length) return [];
+  const size = Math.round(z.label * 1.9);
+  const gap = Math.round(size * 0.22);
   return [
     {
-      h: blockH,
+      h: size,
       draw: (g, pal, at) => {
-        g.font = `500 ${size}px ${pal.sans}`;
-        const maxRows = at.h >= ph * 2 + rowGap - 1 ? 2 : 1;
-        const pillW = (s: string) => Math.min(at.w, g.measureText(s).width + pad * 2);
-        const rows: { text: string; w: number }[][] = [[]];
-        let row = 0;
-        let x = 0;
-        let placedCount = 0;
-
-        for (let i = 0; i < labels.length; i++) {
-          const label = labels[i]!;
-          const w = pillW(label);
-          const need = x === 0 ? w : gapX + w;
-          if (x + need <= at.w) {
-            rows[row]!.push({ text: label, w });
-            x += need;
-            placedCount++;
-          } else if (row + 1 < maxRows) {
-            row++;
-            rows.push([]);
-            rows[row]!.push({ text: label, w });
-            x = w;
-            placedCount++;
-          } else {
-            break;
-          }
+        const step = size + gap;
+        const maxCols = Math.max(1, Math.floor((at.w + gap) / step));
+        if (items.length <= maxCols) {
+          items.forEach((a, i) => drawAchievementMedallion(g, a, at.x + i * step, at.y, size, pal));
+          return;
         }
-
-        let remaining = labels.length - placedCount;
-        if (remaining > 0) {
-          const last = rows[rows.length - 1]!;
-          const rowWidth = (items: { w: number }[]) => items.reduce((sum, it, idx) => sum + it.w + (idx > 0 ? gapX : 0), 0);
-          let moreText = `+${remaining} more`;
-          let moreW = pillW(moreText);
-          while (last.length > 0 && rowWidth(last) + gapX + moreW > at.w) {
-            last.pop();
-            remaining++;
-            moreText = `+${remaining} more`;
-            moreW = pillW(moreText);
-          }
-          if (rowWidth(last) + (last.length > 0 ? gapX : 0) + moreW <= at.w) {
-            last.push({ text: moreText, w: moreW });
-          }
+        const shown = Math.max(0, maxCols - 1);
+        for (let i = 0; i < shown; i++) {
+          drawAchievementMedallion(g, items[i]!, at.x + i * step, at.y, size, pal);
         }
-
-        rows.forEach((items, rIdx) => {
-          let px = at.x;
-          const py = at.y + rIdx * (ph + rowGap);
-          for (const item of items) {
-            g.beginPath();
-            if (typeof g.roundRect === "function") g.roundRect(px + 1, py + 1, item.w - 2, ph - 2, ph / 2);
-            else g.rect(px + 1, py + 1, item.w - 2, ph - 2);
-            g.fillStyle = pal.surface;
-            g.fill();
-            g.lineWidth = 1.5;
-            g.strokeStyle = pal.bd;
-            g.stroke();
-            text(g, pal, item.text, px + pad, py + ph / 2 + size * 0.36, size, { color: pal.body, weight: 500, max: item.w - pad * 2 });
-            px += item.w + gapX;
-          }
-        });
+        drawAchievementOverflow(g, items.length - shown, at.x + shown * step, at.y, size, pal);
       },
     },
   ];
@@ -219,14 +165,14 @@ const foot = (job: SingleJob, z: Sizes): Block => ({
 
 const art = (draw: (g: G, pal: Pal, at: Rect) => void, flex = 1, min = 200): Block => ({ h: min, flex, draw });
 
-export function planSingle(job: SingleJob, maxAchRows = 2): Plan {
+export function planSingle(job: SingleJob): Plan {
   const { r, format: f } = job;
   const z: Sizes = SIZES[f.shape];
   const wide = f.shape === "wide";
   const colW = wide ? 470 : f.w - z.M * 2;
   const stats = statsOf(r, job.stats);
   const badges = badgesBlock(job.badges === false ? [] : badgesOf(r), z);
-  const achievements = achievementsBlock(job.achievements === false ? [] : achievementsOf(r), z, colW, maxAchRows);
+  const achievements = achievementsBlock(job.achievements === false ? [] : (r.achievements ?? []), z);
 
   // Per template: what leads (identity and words) and what fills (the art).
   let lead: Block[];
@@ -265,11 +211,10 @@ export function planSingle(job: SingleJob, maxAchRows = 2): Plan {
   const placed = wide
     ? [...flow([headB, ...lead, footB], { x: z.M, y: z.M, w: colW, h: f.h - z.M * 2 }, 28, 60), ...flow(body, { x: z.M + colW + 56, y: z.M, w: f.w - z.M * 2 - colW - 56, h: f.h - z.M * 2 }, 36, 60)]
     : flow([headB, ...lead, ...body, footB], { x: z.M, y: z.M, w: colW, h: f.h - z.M * 2 });
-  // Achievements and badges are extra: compact achievements to 1 row first, then drop achievements, then badges.
+  // Achievements and badges are extra: drop achievements first, then badges.
   if (placed.some((p) => p.at.y + p.at.h > f.h - z.M + 0.5)) {
-    if (achievements.length && maxAchRows > 1) return planSingle(job, 1);
-    if (achievements.length) return planSingle({ ...job, achievements: false }, 1);
-    if (badges.length) return planSingle({ ...job, badges: false }, 1);
+    if (achievements.length) return planSingle({ ...job, achievements: false });
+    if (badges.length) return planSingle({ ...job, badges: false });
   }
   const cal = placed.find((p) => p.block.tag === "calendar")?.at ?? null;
   return { placed, calendar: cal, paint: (g, pal) => paintPlaced(g, pal, placed) };
