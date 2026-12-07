@@ -1,6 +1,6 @@
 # Contributing
 
-Orbyn Recap is being built. Start with an issue labelled `good first issue` or `help wanted`, and say in it that you are taking it.
+Start with an issue labelled `good first issue` or `help wanted`, and say in it that you are taking it. See [orbyn-doc](https://github.com/orbyn-dev/orbyn-doc) for product-line setup and architecture across Orbyn repositories.
 
 ## Contributor agreement
 
@@ -12,7 +12,7 @@ Run `npm ci`, `npm run typecheck` and `npm test` at the root for the API, and `c
 
 ## Designs
 
-Every scene keeps the house style in `web/src/styles/`: its tokens, two themes (Light and Dark) and its motion rules. All motion is our own; never copy animation code or assets from another project. Every scene must also work with reduced motion. If a change needs a new look, ask in the issue first.
+Every scene keeps the house style in `web/src/styles/`: its tokens, three themes (Light, Dark and Dim) and its motion rules; see [docs/design.md](docs/design.md) and the open-source design library in [orbyn-designs](https://github.com/orbyn-dev/orbyn-designs). All motion is our own; never copy animation code or assets from another project. Every scene must also work with reduced motion. If a change needs a new look, ask in the issue first.
 
 ## Titles
 

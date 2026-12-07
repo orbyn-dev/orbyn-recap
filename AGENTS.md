@@ -1,6 +1,6 @@
 # Orbyn Recap: agent instructions
 
-Orbyn Recap turns a GitHub user's year into an animated story on the web. It is being built; nothing has launched. Follow CONTRIBUTING.md, and these rules:
+Orbyn Recap turns a GitHub user's year into an animated story on the web. Follow [CONTRIBUTING.md](CONTRIBUTING.md), and these rules:
 
 - **Shape:** a website only. The backend is TypeScript Vercel Functions in `api/` with shared code in `lib/`, which read GitHub; `web/` is the Vite and TypeScript front end, served statically. All of it deploys as one Vercel project. No mobile or desktop app.
 - **Motion:** every animation is ours, written with the Web Animations API, CSS and canvas. Never copy code, scenes, art, music or fonts from github-unwrapped or any other project; ideas only. Every scene has a reduced-motion path. Animations hold 60 fps.

@@ -1,6 +1,6 @@
 # Design
 
-The design record for Orbyn Recap. Build to this; change it only in its own pull request.
+The design record for Orbyn Recap. Build to this; change it only in its own pull request. See [orbyn-designs](https://github.com/orbyn-dev/orbyn-designs) for the open-source design library and [orbyn-doc](https://github.com/orbyn-dev/orbyn-doc) for product-line setup and architecture.
 
 ## Direction: your year, made of days
 
@@ -10,7 +10,7 @@ Checked against the swap test: rename the product and the main visual still only
 
 ## Foundations
 
-- **Tokens:** the Orbyn house style, `web/src/tokens.css`, copied unchanged from `skills/orbyn-ui-design/references/house-style/tokens.css`. Refer to `--th-*` and `--st-*` by name. Never hard-code a colour, except data colours from GitHub.
+- **Tokens:** the Orbyn house style, `web/src/styles/tokens.css`, copied unchanged from `skills/orbyn-ui-design/references/house-style/tokens.css` in `orbyn-engineering`. Refer to `--th-*` and `--st-*` by name. Never hard-code a colour, except data colours from GitHub.
 - **Themes:** Light, Dark (pure black) and Dim (`#101010`, lime). Set `data-theme` on `<html>`. The first visit follows `prefers-color-scheme` (Light or Dark). The theme button (see Theme switch) remembers the choice in `localStorage`, with try/catch.
 - **Colour:** ink is monochrome, from `--th-text-*` and `--th-on-*`. Colour comes only from content: language and repository colours. Each theme has one highlight, `--hl`, used for the busiest group or day and the launch button:
   - Light `oklch(62.3% 0.214 259.815)`
@@ -268,7 +268,7 @@ Motion tokens live in one place (`web/src/ui/anim.ts`):
 - **Story dwell:** each scene fills its segment linearly over 6000ms, or 8000ms when its text runs to two lines or more on a phone. Press and hold pauses the fill, and the segment dims to 40%. Tap the right 70% to go forward, the left 30% to go back.
 - **Weekdays:** the old columns lower first, then the cells regroup.
 - **Error:** a 150ms linear opacity fade. No shake, no movement, no colour pulse.
-- **Per-transition numbers:** `artifacts/recap-motion.html` in orbyn-designs (main) has the numbers table for each transition. It is the source for the timings this section doesn't give, including inventions I1 to I27. Where it conflicts with this document, this document wins. Known differences: Hello starts from the portrait (see Portrait from days), Languages uses labelled rows (see Labels), and the ambient field is added on every page.
+- **Per-transition numbers:** `artifacts/recap-motion.html` in [orbyn-designs](https://github.com/orbyn-dev/orbyn-designs) (`main`) has the numbers table for each transition. It is the source for the timings this section doesn't give, including inventions I1 to I27. Where it conflicts with this document, this document wins. Known differences: Hello starts from the portrait (see Portrait from days), Languages uses labelled rows (see Labels), and the ambient field is added on every page.
 - **Reduced motion:** cells snap to their targets, text fades over 150ms, no shimmer, and the story waits for input.
 - **Performance:** one canvas, drawn only while something moves. Hold 60fps with 366 cells at 2× DPR.
 
@@ -435,7 +435,7 @@ The goal is to be found for what people search and quoted correctly by AI answer
 - **Words people search:** "GitHub Wrapped" with the year first, then "GitHub year in review" and "GitHub recap" (search results and launch listings, December 2026; no keyword-volume data). Titles lead with "GitHub Wrapped {year}"; the home page's year comes from the page function, so it never goes stale. The landing says it once, quietly, above the headline (hidden under 600px of height). The site says it is not made by GitHub.
 
 - **One address:** `SITE_URL` in `lib/seo.ts` is the site's only address. The page function uses it, and Vite writes it into the static pages as `%SITE_URL%`.
-- **Indexed:** the home page (served by the page function with this year in its title), `/about`, and each person's year `/{login}` (with `?year=` for a past year). The sitemap lists only `/` and `/about`. People's pages are found through links.
+- **Indexed:** the home page (served by the page function with this year in its title), `/about`, `/stats`, and each person's year `/{login}` (with `?year=` for a past year). The sitemap lists `/`, `/about` and `/stats`. People's pages are found through links.
 - **Not indexed** (`noindex, follow`): comparisons, card pages (canonical to the person's page), unknown paths and people GitHub doesn't know. The last two answer 404 and still show the app. Preview deployments are `noindex, nofollow`, and their robots.txt disallows everything.
 - **Head tags:** every page has one title, a description, a canonical, Open Graph and Twitter tags, and `/og.png` (1200×630). The home page carries `WebApplication` JSON-LD (free, no ratings). `/about` carries `FAQPage` JSON-LD whose questions and answers are the page's own headings and paragraphs, word for word.
 - **First text:** `#app` holds a plain heading and paragraph in the HTML (for a person, the same facts the story shows), which the app replaces when it starts. Crawlers that run no script still read what the page is.

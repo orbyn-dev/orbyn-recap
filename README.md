@@ -2,14 +2,14 @@
 
 Your GitHub year as a short animated story. Type a username, watch ten scenes, save a poster.
 
-Being built; nothing has launched.
+Live at [githubrecap.orbyn.dev](https://githubrecap.orbyn.dev).
 
 ## What it shows
 
 - Total contributions, with the year's calendar lighting up
 - Your rhythm by weekday and by month
 - Longest streak and busiest day
-- Languages as a small solar system
+- Top languages by code size
 - Pull requests, reviews, issues, stars given
 - Top repositories
 - A persona for the year, and a poster you can save as a PNG, with the stats you pick, the change on last year and milestone badges
@@ -54,10 +54,17 @@ The whole product is one Vercel project: the site is static and the API runs as 
 
 ## Layout
 
-- `api/`: the Vercel Functions (`recap`, `avatar`, `health`, `not-found`). Each is a thin wrapper.
+- `api/`: the Vercel Functions (`recap`, `avatar`, `user`, `search`, `stats`, `page`, `robots`, `sitemap`, `health`, `not-found`). Each is a thin wrapper.
 - `lib/`: the shared code: GitHub client, recap build, avatar fetch, validation and errors, with one handler file per endpoint in `lib/handlers/`. See [docs/architecture.md](docs/architecture.md).
 - `web/`: Vite and TypeScript, no UI framework. All motion is our own. `web/src/` holds the three entries (`main.ts`, `about.ts`, `stats.ts`) and one folder per area: `app`, `data`, `field`, `story`, `compare`, `game`, `share`, `ui`, `styles`.
 - `tests/`: vitest, against the handlers with a fake GitHub.
+
+## Docs
+
+- [docs/architecture.md](docs/architecture.md): API routes, caching, front-end layout and code map
+- [docs/design.md](docs/design.md): visual, motion, sharing and SEO design record
+- [orbyn-doc](https://github.com/orbyn-dev/orbyn-doc): product-line setup and architecture hub
+- [orbyn-designs](https://github.com/orbyn-dev/orbyn-designs): open-source design library for contributors
 
 ## Licence
 

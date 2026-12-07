@@ -1,5 +1,7 @@
 # Architecture
 
+Product-line setup and shared architecture live in [orbyn-doc](https://github.com/orbyn-dev/orbyn-doc); the visual and motion specs live in [design.md](design.md) and the open-source design library in [orbyn-designs](https://github.com/orbyn-dev/orbyn-designs).
+
 ## Request flow
 
 The API is Node.js Vercel Functions: one file per route in `api/`, each a thin wrapper that exports a web-standard `fetch` handler from its file in `lib/handlers/`. `vercel.json` keeps the public URLs:
@@ -112,7 +114,7 @@ One centred stage (max 1120px). A single full-viewport canvas, `#field`, draws o
 - `ui/anim.ts`: motion tokens (`MOTION`), spring easing turned into CSS `linear()`, text rises, the odometer and count-ups.
 - `ui/theme.ts`, `styles/tokens.css`, `styles/base.css`: Light, Dark and Dim through `data-theme`. `tokens.css` is the house tokens; `themeButton()` is one 36px icon button cycling Light, Dark and Dim; it sits in the landing header and in the story, compare and card chrome before pause and close.
 - `compare/compare.ts`, `compare/compare-scenes.ts`, `field/compare-layouts.ts`, `data/compare-data.ts`: `/compare/{a}/{b}`. Both recaps load in parallel into one field of two years (cells 0 to 365 are A, 366 to 731 are B; A is ink, B is `--hl`) with its own canvas. Its final page is the same studio with the Scorecard and Side by side templates. It uses the story player.
-- `data/analytics.ts`, `data/analytics-sanitize.ts`: PostHog, loaded late through the `/ingest` proxy, with every event stripped of usernames first. See design.md, "Analytics".
+- `data/analytics.ts`, `data/analytics-sanitize.ts`: PostHog, loaded late through the `/ingest` proxy, with every event stripped of usernames first. See [design.md](design.md#analytics).
 - `data/api.ts`, `ui/icons.ts`: the JSON contract and client-side error copy by HTTP status; inline icons.
 
 With reduced motion, movement becomes short fades, cells snap, and the story only moves when you ask.
@@ -124,7 +126,7 @@ Code is grouped by what it does, so you can find a feature by its folder. Entry 
 ```
 api/                  one thin file per Vercel Function, each calling its handler in lib/handlers/
 lib/
-  handlers/           one file per endpoint: recap, search, user, avatar, health, page, site (robots and sitemap), not-found;
+  handlers/           one file per endpoint: recap, search, user, avatar, health, stats, page, site (robots and sitemap), not-found;
                       shared.ts holds guarded(), loginOf(), the year and GitHub-failure helpers
   github.ts           GitHub GraphQL and REST calls
   recap.ts            raw GitHub data to the recap (pure)
@@ -136,17 +138,17 @@ web/src/
   stats.ts            entry for stats.html: the public numbers from /api/stats
   app/                the page shell: router.ts (routes, URLs, titles, go), landing.ts, loading.ts (loader and errors),
                       card.ts, follow.ts, keyboard.ts, nav.ts (nav and footer)
-  data/               api.ts, compare-data.ts: the JSON contract and client error copy
+  data/               api.ts, compare-data.ts, analytics.ts, analytics-sanitize.ts: the JSON contract, client error copy and PostHog analytics
   field/              the canvases of day cells: field.ts, ambient.ts, depth-controls.ts, lang-rows.ts,
                       layouts/ (geometry.ts, calendar.ts, months.ts, bars.ts, grids.ts, depth.ts, index.ts) and compare-layouts.ts
-  story/              player.ts (playScenes and its private fitScene), story.ts (playStory), summary.ts,
+  story/              player.ts (playScenes and its private fitScene), story.ts (playStory), summary.ts, survey.ts,
                       scenes/ (one file per scene, parts.ts for slot, fit, marks and shared text, index.ts for the list)
   compare/            compare.ts, compare-scenes.ts
   game/               guess.ts (cards and flow), guess-score.ts (pure rules)
   share/              studio.ts and poster/
   ui/                 anim.ts, icons.ts, avatar.ts, people.ts, theme.ts, mark.ts: pieces any page uses
   styles/             tokens.css, base.css (type, links, buttons, inputs), app.css (nav, landing, footer, keyboard mode),
-                      story.css (chrome, scenes, fit), game.css, share.css, about.css, compare.css
+                      story.css (chrome, scenes, fit), game.css, share.css, about.css, stats.css, compare.css
 tests/                black-box tests of the handlers and the pure modules
 ```
 
