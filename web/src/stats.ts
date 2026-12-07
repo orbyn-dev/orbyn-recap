@@ -92,7 +92,11 @@ function ranked(rows: { name: string; mark?: string; value: number }[]): HTMLEle
   );
 }
 
+let inFlight = false;
+
 async function load(): Promise<void> {
+  if (inFlight) return;
+  inFlight = true;
   try {
     const res = await fetch("/api/stats");
     if (!res.ok) throw new Error(String(res.status));
@@ -106,7 +110,14 @@ async function load(): Promise<void> {
     root.replaceChildren(...parts);
     riseAll(parts);
   } catch {
-    root.replaceChildren(h("p", { class: "caption", text: "The numbers are unavailable right now. Try again in a few minutes." }));
+    const retry = h("button", { class: "btn btn-ghost", text: "Try again", attrs: { type: "button" } });
+    retry.addEventListener("click", () => {
+      retry.disabled = true;
+      void load();
+    });
+    root.replaceChildren(h("div", { class: "stats-empty" }, h("p", { class: "caption", text: "Stats unavailable." }), retry));
+  } finally {
+    inFlight = false;
   }
 }
 

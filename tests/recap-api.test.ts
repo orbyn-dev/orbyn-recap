@@ -81,7 +81,7 @@ describe("recap", () => {
     const res = await recap("acme");
     expect(res.status).toBe(404);
     expect(res.headers.get("cache-control")).toBe("no-store");
-    expect(await body(res)).toEqual({ error: "That's an organization. Use a person's username.", code: "is_organization" });
+    expect(await body(res)).toEqual({ error: "Enter a user, not an organization.", code: "is_organization" });
   });
 
   it("rejects an invalid login with code invalid_login, without asking GitHub", async () => {
@@ -100,7 +100,7 @@ describe("recap", () => {
       expect(res.status, year).toBe(400);
       const b = await body(res);
       expect(b.code).toBe("invalid_year");
-      expect(b.error).toMatch(/^Pick a year from 2008 to \d{4}\.$/);
+      expect(b.error).toMatch(/^Choose a year \(2008–\d{4}\)\.$/);
     }
     expect(fakes.calls).toHaveLength(0);
   });

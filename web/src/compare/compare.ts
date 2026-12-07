@@ -85,7 +85,7 @@ function failureText(failed: { login: string; error: unknown }[]): string {
   if (parts.length > 1 && parts.every((x) => x.kind === parts[0]!.kind && x.kind !== "not-found" && x.kind !== "organization")) {
     return `${parts.map((x) => `@${x.login}`).join(" and ")}: ${parts[0]!.text}`;
   }
-  return parts.map((x) => (x.kind === "not-found" ? `We couldn't find @${x.login} on GitHub.` : x.kind === "organization" ? `@${x.login} is an organization. Use a person's username.` : `@${x.login}: ${x.text}`)).join(" ");
+  return parts.map((x) => (x.kind === "not-found" ? `@${x.login} not found.` : x.kind === "organization" ? `@${x.login} is an organization.` : `@${x.login}: ${x.text}`)).join(" ");
 }
 
 // ---- Entry control on the landing page: "Compare two people" adds a second field ----

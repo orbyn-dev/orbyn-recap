@@ -178,7 +178,7 @@ function depth(p: Pair, field: Field): CompareScene {
     h("div", { class: "depth-col" }, h("div", { class: "cmp-row" }, tag("a", p.a)), sa),
     h("div", { class: "depth-col" }, h("div", { class: "cmp-row" }, tag("b", p.b)), sb),
   );
-  const c = h("p", { class: "caption", text: "Drag to turn both. Touch a column for its day. One height scale." });
+  const c = h("p", { class: "caption", text: "Drag to turn · tap a column" });
   const tip = h("p", { class: "tip", attrs: { role: "status" } });
   const scene: CompareScene = {
     id: "depth",

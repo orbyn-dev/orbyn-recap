@@ -48,7 +48,7 @@ describe("GET /api/user/{login}", () => {
     const res = await user("acme");
     expect(res.status).toBe(404);
     expect(res.headers.get("cache-control")).toBe("no-store");
-    expect(await body(res)).toEqual({ error: "That's an organization. Use a person's username.", code: "is_organization" });
+    expect(await body(res)).toEqual({ error: "Enter a user, not an organization.", code: "is_organization" });
   });
 
   it("answers 400 invalid_login without asking GitHub", async () => {

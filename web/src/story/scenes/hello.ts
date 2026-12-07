@@ -17,7 +17,7 @@ export function hello(r: Recap, field: Field): Scene {
   pic.classList.add("avatar-hello");
   const who = h("div", { class: "hello-name" }, pic, title);
   const s = slot("Twelve month grids like a wall calendar, one square for each day, shaded by how busy it was", "slot-fit clear");
-  const c = caption("Every square is one day of your year. The stronger the square, the busier the day.");
+  const c = caption("Every square is one day of your year.");
   const marks = marksLayer();
   // The face first, drawn in the days, when the picture is ready and motion is allowed.
   const img = avatarNow(r);

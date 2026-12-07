@@ -41,7 +41,8 @@ body {
 button, input, select { font: inherit; color: inherit; }
 button { cursor: pointer; }
 :focus-visible { outline: 2px solid var(--th-text-title); outline-offset: 2px; }
-.mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-variant-ligatures: none; }
+code, kbd, pre { font-family: var(--font-mono); font-variant-ligatures: none; }
 .icon { display: inline-flex; flex: none; }
 
 /* Type */
@@ -95,7 +96,7 @@ button { cursor: pointer; }
 .icon-btn:hover { background: var(--th-btn-ghost-bg-hover); color: var(--th-text-heading); }
 
 .slot { position: relative; min-width: 0; }
-.half-label { position: absolute; color: var(--th-text-muted); font: 400 15px/22px var(--font-mono); pointer-events: none; }
+.half-label { position: absolute; color: var(--th-text-muted); font: 400 15px/22px var(--font-mono); font-variant-ligatures: none; pointer-events: none; }
 
 .input-wrap {
   display: flex; align-items: center; gap: 4px; height: var(--control-input); padding: 0 14px;
@@ -138,7 +139,7 @@ form:has(.combo-list:not([hidden])) { position: relative; z-index: 6; }
 .select .icon { position: absolute; top: 50%; right: 12px; transform: translateY(-50%); pointer-events: none; }
 .year {
   appearance: none; -webkit-appearance: none; flex: 1; min-width: 0; height: 100%; margin: 0; padding: 2px 36px 0 14px; background: var(--th-input-bg); color: var(--th-input-text);
-  border: 1px solid var(--th-input-bd); border-radius: var(--radius); font-family: var(--font-mono); font-size: 16px; line-height: 1;
+  border: 1px solid var(--th-input-bd); border-radius: var(--radius); font-family: var(--font-mono); font-variant-ligatures: none; font-size: 16px; line-height: 1;
 }
 
 input[type="search"]::-webkit-search-cancel-button, input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; appearance: none; }

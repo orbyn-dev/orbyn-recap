@@ -8,7 +8,7 @@
 .seg { transition: opacity 150ms linear; }
 .seg::before { background: var(--th-on-12); }
 .seg i { background: var(--th-text-title); transform: scaleX(0); transform-origin: left; }
-.story-bar { display: flex; align-items: center; justify-content: space-between; gap: 4px; margin-top: 2px; }
+.story-bar { display: flex; align-items: center; justify-content: space-between; gap: 4px; height: var(--titlebar); margin-top: 2px; }
 .story-tools { display: inline-flex; gap: 4px; }
 .story-home { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px 0 0; border-radius: 999px; color: var(--th-text-title); font-weight: 500; font-size: 14px; letter-spacing: -0.01em; text-decoration: none; }
 .stage { position: relative; display: grid; flex: 1; min-height: 0; grid-template-columns: minmax(0, var(--stage)); grid-template-rows: minmax(0, 1fr); justify-content: center; touch-action: manipulation; user-select: none; }
@@ -32,7 +32,7 @@
 
 /* Labels sit under the field, at real cell coordinates */
 .marks { position: fixed; inset: 0; pointer-events: none; }
-.mark { position: absolute; white-space: nowrap; font: 400 15px/1 var(--font-mono); color: var(--th-text-muted); }
+.mark { position: absolute; white-space: nowrap; font: 400 15px/1 var(--font-mono); font-variant-ligatures: none; color: var(--th-text-muted); }
 .mark.up { margin-top: -1em; }
 .label-line { flex: none; height: 24px; }
 .m-c { transform: translateX(-50%); }
@@ -44,7 +44,7 @@
 .leader { position: absolute; width: 1px; background: var(--hl); }
 .tip {
   position: fixed; z-index: 8; margin: 0; padding: 6px 10px; border-radius: var(--radius-lg); background: var(--th-dropdown-bg); border: 1px solid var(--th-bd-default);
-  font: 400 15px/1.2 var(--font-mono); color: var(--th-text-title);
+  font: 400 15px/1.2 var(--font-mono); font-variant-ligatures: none; color: var(--th-text-title);
   white-space: nowrap; transform: translate(-50%, -100%); opacity: 0; pointer-events: none; transition: opacity 150ms;
 }
 .tip.on { opacity: 1; }
