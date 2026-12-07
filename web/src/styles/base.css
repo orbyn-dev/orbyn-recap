@@ -85,7 +85,7 @@ code, kbd, pre { font-family: var(--font-mono); font-variant-ligatures: none; }
 .btn-accent { background: var(--hl); color: var(--th-btn-text); }
 .btn-accent:hover { opacity: 0.88; }
 .btn-accent:active { opacity: 0.72; }
-.btn:disabled, .btn:disabled:hover, .btn:disabled:active { opacity: 1; cursor: default; background: var(--th-input-bg); color: var(--th-text-hint); border-color: transparent; }
+.btn:disabled, .btn:disabled:hover, .btn:disabled:active { opacity: 1; cursor: default; background: var(--th-input-bg); color: var(--th-text-hint); border-color: var(--th-bd-default); }
 .btn-ghost { background: var(--th-bg-page); border-color: var(--th-btn-ghost-bd); color: var(--th-btn-ghost-text); }
 .btn-ghost:hover { border-color: var(--th-btn-ghost-bd-hover); color: var(--th-btn-ghost-text-hover); background: var(--th-btn-ghost-bg-hover); }
 .icon-btn {
@@ -94,6 +94,9 @@ code, kbd, pre { font-family: var(--font-mono); font-variant-ligatures: none; }
   transition: background-color 150ms, color 150ms;
 }
 .icon-btn:hover { background: var(--th-btn-ghost-bg-hover); color: var(--th-text-heading); }
+@media (max-width: 640px) {
+  .icon-btn { width: 44px; height: 44px; }
+}
 
 .slot { position: relative; min-width: 0; }
 .half-label { position: absolute; color: var(--th-text-muted); font: 400 15px/22px var(--font-mono); font-variant-ligatures: none; pointer-events: none; }

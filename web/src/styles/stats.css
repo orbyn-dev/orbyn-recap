@@ -19,8 +19,9 @@
 .stats-ends { display: flex; justify-content: space-between; margin-top: 6px; font-size: 13px; }
 .stats-list { margin: 12px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; }
 .stats-list li { display: grid; grid-template-columns: minmax(0, 13rem) 1fr 3.5rem; align-items: center; gap: 12px; font-size: 15px; }
-.stats-name { display: flex; align-items: center; gap: 8px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--th-text-title); }
-.stats-flag { font-size: 18px; line-height: 1; }
+.stats-name { display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--th-text-title); }
+.stats-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stats-flag { flex: none; font-size: 18px; line-height: 1; }
 .stats-track { height: 10px; border-radius: 5px; background: var(--th-on-06); overflow: hidden; }
 .stats-bar { display: block; width: var(--w); height: 100%; border-radius: 5px; background: var(--th-on-80); }
 .stats-val { text-align: right; color: var(--th-text-heading); font-variant-numeric: tabular-nums; }

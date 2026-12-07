@@ -95,6 +95,10 @@
 @media (max-width: 640px) { .avatar-hello { --s: 64px !important; } }
 
 @media (max-width: 640px) {
+  .story-top { padding-top: 0; }
+  .seg { height: 44px; }
+  .seg::before, .seg i { top: 21px; }
+  .story-bar { margin-top: 0; }
   .repo { grid-template-columns: minmax(0, 1fr); }
   .scene-persona { grid-template-columns: 1fr; align-content: center; gap: 16px; }
   .persona-field { justify-self: center; width: min(100%, calc((100dvh - 330px) * 20 / 19)); }

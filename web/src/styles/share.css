@@ -53,13 +53,19 @@
   .studio-panel > .panel-ask { order: 5; }
   .studio-panel > .status { order: 6; }
   .studio-panel > .panel-links { order: 7; margin-top: 0; padding-bottom: 16px; }
-  .studio-bar { order: 8; }
   .tpl-grid { display: flex; overflow-x: auto; gap: 10px; padding: 7px 7px 8px; margin: -7px -7px 0; scroll-snap-type: x proximity; }
   .tpl { flex: none; width: 92px; scroll-snap-align: start; }
   .studio-panel .act-share, .studio-panel .act-save { display: none; }
-  .studio-bar { position: sticky; bottom: 0; z-index: 4; display: flex; gap: 8px; margin: 0 calc(-1 * var(--gutter)); padding: 10px var(--gutter) calc(10px + env(safe-area-inset-bottom)); }
+  .studio-bar {
+    order: 9; position: sticky; bottom: 0; z-index: 4; display: flex; gap: 8px;
+    margin: 0 calc(-1 * var(--gutter)); padding: 12px var(--gutter) calc(12px + env(safe-area-inset-bottom));
+    background: var(--th-bg-page); border-top: 1px solid var(--th-bd-default);
+  }
   .studio-bar .act { flex: 1; flex-direction: column; align-items: stretch; gap: 2px; }
   .studio-bar .confirm { flex: none; min-height: 16px; text-align: center; }
+}
+@media (max-width: 640px) {
+  .chip, .post { height: auto; min-height: 44px; padding-block: 8px; }
 }
 .link-quiet { padding: 4px 0; border: 0; background: none; font: inherit; white-space: nowrap; }
 .confirm:empty { display: none; }
