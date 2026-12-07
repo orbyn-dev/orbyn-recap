@@ -31,13 +31,13 @@ export interface FinalView {
 
 export interface FinalOptions {
   /** Where the studio starts, from the card page's address. */
-  start?: { template?: string; format?: string; stats?: string; badges?: string };
+  start?: { template?: string; format?: string; stats?: string; badges?: string; achievements?: string };
   /** Called when the field's targets change, so it can fly there. */
   onLayout(): void;
   /** Clears the field at once after the hand-over to the slot. */
   release?(): void;
   /** Called when the person picks another template or format, or changes what the poster shows. */
-  onChoice?(template: string, format: Format, poster: { stats?: string; badges?: string }): void;
+  onChoice?(template: string, format: Format, poster: { stats?: string; badges?: string; achievements?: string }): void;
   /** Added to the share text (the game's score). */
   shareSuffix?: string;
   /** Offers the "How was your recap?" row under the links, when PostHog has the survey active. */
@@ -47,25 +47,32 @@ export interface FinalOptions {
 /** The studio for a single year. The story's last scene and the card page are both this. */
 export function finalView(r: Recap, actions: FinalActions, opts: FinalOptions): FinalView {
   const base = `/${encodeURIComponent(r.login)}`;
-  // What the poster shows: the picked stats and whether the badges are on. The address carries them only when changed.
+  // What the poster shows: the picked stats, badges, and achievements. The address carries them only when changed.
   const defaults = defaultStats(r);
+  const hasAch = Boolean(r.achievements?.length);
   let picks: StatId[] = parseStats(r, opts.start?.stats) ?? defaults;
   let badges = opts.start?.badges !== "0";
-  const posterQuery = () => ({ stats: picks.join(",") === defaults.join(",") ? undefined : picks.join(","), badges: badges ? undefined : "0" });
+  let achievements = opts.start?.achievements !== "0";
+  const posterQuery = () => ({
+    stats: picks.join(",") === defaults.join(",") ? undefined : picks.join(","),
+    badges: badges ? undefined : "0",
+    achievements: hasAch && !achievements ? "0" : undefined,
+  });
   const extra = () => {
     const q = posterQuery();
-    return (q.stats ? `&s=${q.stats}` : "") + (q.badges ? "&b=0" : "");
+    return (q.stats ? `&s=${q.stats}` : "") + (q.badges ? "&b=0" : "") + (q.achievements ? "&a=0" : "");
   };
-  const picker = posterPicker(r, () => picks, () => badges, (next, on) => {
+  const picker = posterPicker(r, () => picks, () => badges, () => achievements, (next, on, achOn) => {
     picks = next;
     badges = on;
+    achievements = achOn;
     s.refresh();
   });
   const s: Studio = studio({
     templates: TEMPLATES,
     start: { template: opts.start?.template ?? "", format: opts.start?.format ?? "" },
     storeKey: "orbyn-recap-studio",
-    job: (template, format) => ({ kind: "single", r, img: avatarNow(r) ?? null, template: template as never, format, stats: picks, badges }),
+    job: (template, format) => ({ kind: "single", r, img: avatarNow(r) ?? null, template: template as never, format, stats: picks, badges, achievements }),
     options: { title: "On the poster", el: picker },
     ready: loadAvatar(r),
     field: (rect) => layout.calendar(r, rect, { tone: calendarTones(r) }),
@@ -85,8 +92,14 @@ export function finalView(r: Recap, actions: FinalActions, opts: FinalOptions): 
   return { el: h("div", { class: "final" }, s.el), targets: s.targets, play: s.play };
 }
 
-/** Chips for each stat the year can show (up to six on) and one for the badges. */
-function posterPicker(r: Recap, picks: () => StatId[], badges: () => boolean, change: (picks: StatId[], badges: boolean) => void): HTMLElement {
+/** Chips for each stat the year can show (up to six on), one for badges, and one for achievements when present. */
+function posterPicker(
+  r: Recap,
+  picks: () => StatId[],
+  badges: () => boolean,
+  achievements: () => boolean,
+  change: (picks: StatId[], badges: boolean, achievements: boolean) => void,
+): HTMLElement {
   const all = availableStats(r);
   const hint = h("p", { class: "caption picker-hint", text: `Pick up to ${MAX_STATS} stats.`, attrs: { role: "status" } });
   const chips = h("div", { class: "chips", attrs: { role: "group", "aria-label": "Stats on the poster" } });
@@ -106,7 +119,7 @@ function posterPicker(r: Recap, picks: () => StatId[], badges: () => boolean, ch
       const next = on ? now.filter((x) => x !== id) : all.filter((x) => x === id || now.includes(x));
       hint.textContent = `Pick up to ${MAX_STATS} stats.`;
       track("poster_stats_changed", { stat: id, on: !on, count: next.length });
-      change(next, badges());
+      change(next, badges(), achievements());
       sync();
     });
     chips.append(chip);
@@ -115,13 +128,25 @@ function posterPicker(r: Recap, picks: () => StatId[], badges: () => boolean, ch
   const badgeChip = h("button", { class: "chip chip-badges", text: "Badges", attrs: { type: "button", "aria-pressed": "false" } });
   badgeChip.addEventListener("click", () => {
     track("poster_badges_toggled", { on: !badges() });
-    change(picks(), !badges());
+    change(picks(), !badges(), achievements());
     sync();
   });
   chips.append(badgeChip);
+  const achChip = r.achievements?.length
+    ? h("button", { class: "chip chip-achievements", text: "Achievements", attrs: { type: "button", "aria-pressed": "false" } })
+    : null;
+  if (achChip) {
+    achChip.addEventListener("click", () => {
+      track("poster_achievements_toggled", { on: !achievements() });
+      change(picks(), badges(), !achievements());
+      sync();
+    });
+    chips.append(achChip);
+  }
   const sync = () => {
     statChips.forEach((chip, i) => chip.setAttribute("aria-pressed", String(picks().includes(all[i]!))));
     badgeChip.setAttribute("aria-pressed", String(badges()));
+    achChip?.setAttribute("aria-pressed", String(achievements()));
   };
   sync();
   return h("div", { class: "picker" }, chips, hint);

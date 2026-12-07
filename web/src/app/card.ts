@@ -25,7 +25,7 @@ export function card(recap: Recap, route: Route, onExit: () => void): () => void
       compare: (other) => compareHost.go(compareUrl(recap.login, other, route.year)),
     },
     {
-      start: { template: route.template, format: route.format, stats: route.stats, badges: route.badges },
+      start: { template: route.template, format: route.format, stats: route.stats, badges: route.badges, achievements: route.achievements },
       onLayout: () => shell.field.to(view.targets(), { spread: 520 }),
       release: () => shell.field.release(),
       onChoice: (template, format, poster) => history.replaceState(null, "", urlFor({ ...route, template, format: format.id, ...poster })),

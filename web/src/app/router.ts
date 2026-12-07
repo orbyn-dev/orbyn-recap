@@ -20,9 +20,10 @@ export interface Route {
   /** The studio's template and format, from the card page's address. */
   template?: string;
   format?: string;
-  /** The poster's picked stats ("contributions,yoy,…") and "0" when its badges are off. */
+  /** The poster's picked stats ("contributions,yoy,…") and "0" when its badges or achievements are off. */
   stats?: string;
   badges?: string;
+  achievements?: string;
 }
 
 /** The page now showing: how to take it down, the request in flight, and the year the form offers. */
@@ -46,7 +47,13 @@ function parseRoute(): Route | CompareRoute | "home" {
   const pair = parseCompare(parts.join("/"), year);
   if (pair) return pair;
   const query = new URLSearchParams(location.search);
-  const choice = { template: query.get("t") ?? undefined, format: query.get("f") ?? undefined, stats: query.get("s") ?? undefined, badges: query.get("b") ?? undefined };
+  const choice = {
+    template: query.get("t") ?? undefined,
+    format: query.get("f") ?? undefined,
+    stats: query.get("s") ?? undefined,
+    badges: query.get("b") ?? undefined,
+    achievements: query.get("a") ?? undefined,
+  };
   if (parts.length === 1 && isLogin(first)) return { login: first, year, guess: query.has("guess") };
   if (parts.length === 2 && second === "card" && isLogin(first)) return { login: first, year, card: true, ...choice };
   return "home";
@@ -61,6 +68,7 @@ export function urlFor(r: Route): string {
   if (r.card && r.format) query.set("f", r.format);
   if (r.card && r.stats) query.set("s", r.stats);
   if (r.card && r.badges === "0") query.set("b", "0");
+  if (r.card && r.achievements === "0") query.set("a", "0");
   // The game flag leads: /name?guess&year=2025.
   const text = [r.guess && !r.card ? "guess" : "", query.toString()].filter(Boolean).join("&");
   return text ? `${path}?${text}` : path;

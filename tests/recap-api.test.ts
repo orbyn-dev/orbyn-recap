@@ -134,10 +134,11 @@ describe("recap", () => {
   it("sends the token only to GitHub's GraphQL endpoint and never returns it", async () => {
     const res = await recap("octocat");
     expect(JSON.stringify(await body(res))).not.toContain(TOKEN);
-    expect(fakes.calls.length).toBeGreaterThan(0);
+    const graphql = fakes.calls.filter((c) => c.url === "https://api.github.com/graphql");
+    expect(graphql.length).toBeGreaterThan(0);
     for (const call of fakes.calls) {
-      expect(call.url).toBe("https://api.github.com/graphql");
-      expect(call.authorization).toBe(`Bearer ${TOKEN}`);
+      if (call.url === "https://api.github.com/graphql") expect(call.authorization).toBe(`Bearer ${TOKEN}`);
+      else expect(call.authorization).toBeNull();
     }
   });
 

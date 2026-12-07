@@ -1,5 +1,7 @@
 /** GitHub GraphQL client. The token is read by the caller and only ever sent here. */
 
+import type { Achievement } from "./recap.js";
+
 export const ENDPOINT = "https://api.github.com/graphql";
 const TIMEOUT_MS = 20_000;
 /** Star history pages read at most (100 stars each). */
@@ -277,4 +279,83 @@ export async function starsGiven(token: string, login: string, year: number): Pr
     after = pageInfo.endCursor;
   }
   return count;
+}
+
+// ---- Public GitHub achievements (HTML profile tab; never sends a token) ----
+
+const ACHIEVEMENTS_TIMEOUT_MS = 4_000;
+const ACHIEVEMENT_SLUG = /^[a-z0-9-]+$/;
+const ACHIEVEMENT_PARAM = /[?&](?:amp;)?achievement=([^&"'<>\s]+)/i;
+const ACHIEVEMENT_ALT = /\balt=(?:"Achievement:([^"]+)"|'Achievement:([^']+)')/i;
+const ACHIEVEMENT_TIER = /achievement-tier-label[^>]*>\s*x([2-9]\d*)/i;
+const HTML_ENTITIES: Record<string, string> = {
+  "&amp;": "&",
+  "&apos;": "'",
+  "&#39;": "'",
+  "&quot;": '"',
+  "&lt;": "<",
+  "&gt;": ">",
+};
+
+function decodeEntities(s: string): string {
+  return s.replace(/&(?:amp|apos|#39|quot|lt|gt);/g, (m) => HTML_ENTITIES[m] ?? m);
+}
+
+/** Parses public `https://github.com/<login>?tab=achievements` HTML in linear time without ReDoS. */
+export function parseAchievements(html: string): Achievement[] {
+  if (!html) return [];
+  const lower = html.toLowerCase();
+  const seen = new Map<string, Achievement>();
+  let pos = 0;
+
+  while (pos < lower.length) {
+    const start = lower.indexOf("<a", pos);
+    if (start === -1) break;
+    const ch = lower[start + 2];
+    if (ch !== " " && ch !== "\t" && ch !== "\n" && ch !== "\r" && ch !== ">") {
+      pos = start + 2;
+      continue;
+    }
+    const close = lower.indexOf("</a>", start + 2);
+    if (close === -1) break;
+    const chunk = html.slice(start, close + 4);
+    pos = close + 4;
+
+    const slugMatch = ACHIEVEMENT_PARAM.exec(chunk);
+    if (!slugMatch) continue;
+    const slug = slugMatch[1]!;
+    if (!ACHIEVEMENT_SLUG.test(slug)) continue;
+
+    const altMatch = ACHIEVEMENT_ALT.exec(chunk);
+    if (!altMatch) continue;
+    const name = decodeEntities(altMatch[1] ?? altMatch[2] ?? "").trim().slice(0, 60);
+    if (!name) continue;
+
+    const tierMatch = ACHIEVEMENT_TIER.exec(chunk);
+    const tier = tierMatch ? Number.parseInt(tierMatch[1]!, 10) : 1;
+
+    const prev = seen.get(slug);
+    if (prev) {
+      if (tier > prev.tier) prev.tier = tier;
+    } else {
+      seen.set(slug, { slug, name, tier });
+    }
+  }
+
+  return [...seen.values()];
+}
+
+/** Fetches public achievements for a GitHub user. Never sends GITHUB_TOKEN; never throws. */
+export async function fetchAchievements(login: string): Promise<Achievement[]> {
+  try {
+    const res = await fetch(`https://github.com/${encodeURIComponent(login)}?tab=achievements`, {
+      headers: { "user-agent": "orbyn-recap", accept: "text/html" },
+      signal: AbortSignal.timeout(ACHIEVEMENTS_TIMEOUT_MS),
+    });
+    if (!res.ok) return [];
+    const html = await res.text();
+    return parseAchievements(html);
+  } catch {
+    return [];
+  }
 }

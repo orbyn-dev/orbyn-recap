@@ -62,9 +62,17 @@
 .repo-bar { height: calc(18px * var(--k, 1)); min-width: 0; }
 
 .scene-persona { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: clamp(24px, 6vw, 96px); }
-.persona-words { container-type: inline-size; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.persona-words { container-type: inline-size; display: flex; flex-direction: column; gap: calc(16px * var(--k, 1)); min-width: 0; }
 .persona-words .display { font-size: min(calc(clamp(44px, 7vw, 96px) * var(--k, 1)), 17cqi); overflow-wrap: normal; }
 .persona-line { margin: 0; font-size: 18px; color: var(--th-text-body); max-width: 22em; }
+.persona-achievements { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.persona-achievements li {
+  display: inline-flex; align-items: center; gap: 5px; max-width: 100%;
+  padding: 4px 10px; border: 1px solid var(--th-bd-default); border-radius: 999px;
+  background: var(--th-sf-05); font-size: 13px; line-height: 1.2; color: var(--th-text-body);
+}
+.ach-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ach-tier { flex: none; color: var(--th-text-muted); }
 /* The sorted grid is 20:19, so its width is capped by the height the stage leaves too (a phone on its side). */
 .persona-field { display: flex; flex-direction: column; gap: 12px; min-width: 0; width: min(100%, 480px, calc((100dvh - 150px) * 20 / 19)); justify-self: end; }
 .slot-sorted { flex: none; width: 100%; aspect-ratio: 20 / 19; }
@@ -102,7 +110,7 @@
   .story-bar { margin-top: 0; }
   .repo { grid-template-columns: minmax(0, 1fr); }
   .scene-persona { grid-template-columns: 1fr; align-content: center; gap: 16px; }
-  .persona-field { justify-self: center; width: min(100%, calc((100dvh - 330px) * 20 / 19)); }
+  .persona-field { justify-self: center; width: min(100%, calc((100dvh - 330px) * var(--k, 1) * 20 / 19)); }
   .slot-fit { margin-top: 8px; }
   .slot-fit.slot-annotated { margin: 52px 0 32px; }
 }

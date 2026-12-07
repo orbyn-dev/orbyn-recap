@@ -102,6 +102,11 @@ export function badgesOf(r: Recap): string[] {
   return out.slice(0, 3);
 }
 
+/** Public GitHub profile achievements formatted for poster pills. */
+export function achievementsOf(r: Recap): string[] {
+  return (r.achievements ?? []).map((a) => (a.tier > 1 ? `${a.name} ×${a.tier}` : a.name));
+}
+
 /** The line in the corner of every poster. */
 export const yearLine = (r: Recap): string => String(r.year);
 

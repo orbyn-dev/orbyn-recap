@@ -23,6 +23,7 @@ export interface Pal {
   hl: Rgb;
   ghost: number;
   surface: string;
+  bd: string;
   sans: string;
   mono: string;
 }
@@ -39,6 +40,7 @@ export function readPal(): Pal {
     hl: cssRgb(token("--hl") || "#f60"),
     ghost: Number(token("--cell-ghost-alpha")) || 0.08,
     surface: token("--th-sf-05") || "rgba(0,0,0,0.05)",
+    bd: token("--th-bd-strong") || token("--th-bd-default") || "rgba(0,0,0,0.14)",
     sans: getComputedStyle(document.body).fontFamily,
     mono: token("--font-mono"),
   };

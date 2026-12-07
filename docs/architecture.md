@@ -72,6 +72,7 @@ Every error body is `{"error": "<message>"}`. An error can also carry `"code"`, 
 - `stars_earned`: stars on the person's own public, non-fork repositories, all time (their 100 most-starred). Null when that lookup fails. There is no per-year figure: GitHub does not show when stars were given on other people's repositories.
 - `stars_worked_on`: stars on every public, non-fork repository the person owns, belongs to through an organization, or collaborates on (the 100 most-starred). Fetched in the same request as `stars_earned`; null when it fails. One famous repository can dominate it, so the poster labels it "repos you work on".
 - `weekday_active_days` (7) and `month_active_days` (12): days with at least one contribution, in the same order. They come from the calendar. A quiet year is all zeros. Each array sums to `active_days`.
+- `achievements` (optional): `[{ slug, name, tier }]`, public GitHub profile achievements parsed from `https://github.com/{login}?tab=achievements` without sending `GITHUB_TOKEN`. Omitted when empty or when the lookup fails.
 
 ## Rules
 

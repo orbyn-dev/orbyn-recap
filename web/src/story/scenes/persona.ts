@@ -8,9 +8,23 @@ export function persona(r: Recap): Scene {
   const e = eyebrow(`${r.year} in one word`);
   const title = h("h2", { class: "display", text: r.persona.title });
   const line = h("p", { class: "persona-line", text: r.persona.line });
+  const ach = r.achievements?.length
+    ? h(
+        "ul",
+        { class: "persona-achievements", attrs: { "aria-label": "GitHub achievements" } },
+        ...r.achievements.map((a) =>
+          h(
+            "li",
+            {},
+            h("span", { class: "ach-name", text: a.name }),
+            ...(a.tier > 1 ? [h("span", { class: "ach-tier mono", text: `×${a.tier}` })] : []),
+          ),
+        ),
+      )
+    : null;
   const s = slot("Every day of the year sorted from busiest to quietest in one square grid, the busiest day lit", "slot-sorted clear");
   const c = caption(`Your ${r.calendar.length} days, busiest first.`);
-  const words = h("div", { class: "persona-words" }, e, title, line);
+  const words = h("div", { class: "persona-words" }, e, title, line, ...(ach ? [ach] : []));
   // A reserved line above the grid holds the busiest day's label, so it never lands on a cell.
   const field = h("div", { class: "persona-field" }, h("div", { class: "label-line" }), s, c);
   const marks = marksLayer();
@@ -41,6 +55,7 @@ export function persona(r: Recap): Scene {
       rise(e, 200);
       rise(title, 300, MOTION.text.titleRise);
       rise(line, 420);
+      if (ach) rise(ach, 480);
       rise(c, 520);
     },
   };

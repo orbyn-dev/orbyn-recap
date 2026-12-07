@@ -1,6 +1,6 @@
 /** Turns raw GitHub data into the recap the web client animates. Pure: no network, no clock. */
 
-import { type RawUser, contributionsBetween, starsEarned, starsGiven, userYear } from "./github.js";
+import { type RawUser, contributionsBetween, fetchAchievements, starsEarned, starsGiven, userYear } from "./github.js";
 
 const TOP_LANGUAGES = 6;
 const TOP_REPOS = 5;
@@ -46,6 +46,11 @@ export interface Persona {
   title: string;
   line: string;
 }
+export interface Achievement {
+  slug: string;
+  name: string;
+  tier: number;
+}
 /** The year before, over the same dates: the whole year, or up to today's date while the year is still running. */
 export interface Previous {
   year: number;
@@ -79,6 +84,8 @@ export interface Recap {
   stars_earned: number | null;
   /** Stars on every public repository they own, belong to through an organization, or collaborate on. Null when the lookup failed. */
   stars_worked_on: number | null;
+  /** Public GitHub profile achievements, omitted when none are found. */
+  achievements?: Achievement[];
 }
 
 /** The dates to compare with: the year before, cut at today's month and day while `year` is the current one. */
@@ -93,7 +100,7 @@ export function previousRange(year: number, now: Date): { from: string; to: stri
 /** Reads a user's year from GitHub and builds the recap. A failed star lookup counts 0. */
 export async function loadRecap(token: string, login: string, year: number, now = new Date()): Promise<Recap> {
   const range = previousRange(year, now);
-  const [user, stars, before, earned] = await Promise.all([
+  const [user, stars, before, earned, achievements] = await Promise.all([
     userYear(token, login, year),
     starsGiven(token, login, year).catch((e: unknown) => {
       console.warn("stars lookup failed:", e instanceof Error ? e.message : "unknown");
@@ -107,11 +114,13 @@ export async function loadRecap(token: string, login: string, year: number, now 
       console.warn("stars earned lookup failed:", e instanceof Error ? e.message : "unknown");
       return null;
     }),
+    fetchAchievements(login).catch(() => []),
   ]);
   const recap = build(user, year, stars);
   recap.stars_earned = earned?.own ?? null;
   recap.stars_worked_on = earned?.workedOn ?? null;
   recap.previous = before === null ? null : { year: year - 1, contributions: before, through: range.through };
+  if (achievements.length) recap.achievements = achievements;
   return recap;
 }
 
