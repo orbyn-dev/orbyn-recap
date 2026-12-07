@@ -36,7 +36,9 @@ export function together(r: Recap): Scene {
       slots.forEach((g) => (g.style.height = `${Math.ceil(rows * pitch)}px`));
       // The caption is written here, not after placing, so the scene is fitted with its real height.
       const { unit, targets } = unitOf();
-      c.textContent = `Each square is ${unit === 1 ? "one" : fmt(unit)} pull ${unit === 1 ? "request" : "requests"}, ${unit === 1 ? "review or issue" : "reviews or issues"}.`;
+      c.textContent = counts.every((n) => n === 0)
+        ? "No shared activity this year."
+        : `Each square is ${unit === 1 ? "one" : fmt(unit)} pull ${unit === 1 ? "request" : "requests"}, ${unit === 1 ? "review or issue" : "reviews or issues"}.`;
       return targets;
     },
     play() {

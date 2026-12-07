@@ -1,5 +1,5 @@
-/* Copied unchanged from skills/orbyn-ui-design/references/house-style/tokens.css in orbyn-engineering. */
-/* Generated from tokens.json by scripts/house_style_css.py. Do not edit. */
+/* Copied from skills/orbyn-ui-design/references/house-style/tokens.css and aligned with Pass 582 (orbyn-designs/briefs/orbyn-house-rules.md). */
+/* Generated from tokens.json by scripts/house_style_css.py; Pass 582 surface and semantic tokens synced. */
 
 :root {
   --background: var(--th-bg-page);
@@ -16,7 +16,7 @@
   --muted-foreground: var(--th-text-muted);
   --accent: var(--th-sf-04);
   --accent-foreground: var(--th-text-title);
-  --destructive: #ef4444;
+  --destructive: var(--st-danger-fg);
   --destructive-foreground: #fafafa;
   --border: var(--th-bd-default);
   --input: var(--th-input-bd);
@@ -92,8 +92,8 @@
   --th-text-label: rgba(0,0,0,0.52);
   --th-text-hint: rgba(0,0,0,0.46);
   --th-text-ghost: rgba(0,0,0,0.22);
-  --th-bg-page: #f9f9f9;
-  --th-bg-card: #fafafa;
+  --th-bg-page: #f6f6f6;
+  --th-bg-card: #ffffff;
   --th-bg-subtle: rgba(0,0,0,0.02);
   --th-bg-hover: rgba(0,0,0,0.025);
   --th-bg-inset: rgba(0,0,0,0.015);
@@ -136,10 +136,10 @@
   --st-success-fg: #059669;
   --st-success-bg: rgba(16,185,129,0.1);
   --st-success-bd: rgba(16,185,129,0.2);
-  --st-danger-fg: #dc2626;
+  --st-danger-fg: #c22020;
   --st-danger-bg: rgba(239,68,68,0.1);
   --st-danger-bd: rgba(239,68,68,0.2);
-  --st-warning-fg: #d97706;
+  --st-warning-fg: #8f5004;
   --st-warning-bg: rgba(245,158,11,0.1);
   --st-warning-bd: rgba(245,158,11,0.2);
   --st-info-fg: #2563eb;
@@ -149,8 +149,8 @@
   --st-neutral-bg: #f4f4f5;
   --st-neutral-bd: #e4e4e7;
   --st-success-solid: #10b981;
-  --st-danger-solid: #ef4444;
-  --st-warning-solid: #f59e0b;
+  --st-danger-solid: #c22020;
+  --st-warning-solid: #c2710a;
   --st-info-solid: #3b82f6;
   --st-neutral-solid: #9ca3af;
   --th-terminal-magenta: #9333ea;
@@ -241,7 +241,7 @@
   --st-success-fg: #34d399;
   --st-success-bg: rgba(16,185,129,0.1);
   --st-success-bd: rgba(16,185,129,0.2);
-  --st-danger-fg: #f04848;
+  --st-danger-fg: #f05252;
   --st-danger-bg: rgba(239,68,68,0.1);
   --st-danger-bd: rgba(239,68,68,0.2);
   --st-warning-fg: #fbbf24;
@@ -254,8 +254,8 @@
   --st-neutral-bg: rgba(255,255,255,0.05);
   --st-neutral-bd: rgba(255,255,255,0.1);
   --st-success-solid: hsl(154 44% 47%);
-  --st-danger-solid: hsl(0 74% 60%);
-  --st-warning-solid: hsl(38 66% 52%);
+  --st-danger-solid: #f05252;
+  --st-warning-solid: #fbbf24;
   --st-info-solid: hsl(214 58% 56%);
   --st-neutral-solid: #8b8f98;
   --th-terminal-magenta: #c084fc;
@@ -303,7 +303,7 @@
   --th-text-hint: rgba(255,255,255,0.52);
   --th-text-ghost: rgba(255,255,255,0.3);
   --th-bg-page: #101010;
-  --th-bg-card: #181818;
+  --th-bg-card: #161616;
   --th-bg-subtle: rgba(255,255,255,0.02);
   --th-bg-hover: rgba(255,255,255,0.045);
   --th-bg-inset: #0c0c0c;
@@ -333,7 +333,7 @@
   --th-btn-ghost-text-hover: rgba(255,255,255,0.88);
   --th-btn-ghost-bg-hover: rgba(255,255,255,0.05);
   --th-card-bg: rgba(255,255,255,0.032);
-  --th-card-on-page: #181818;
+  --th-card-on-page: #161616;
   --th-card-bg-solid: #1c1c1c;
   --th-card-bd: rgba(0,0,0,0);
   --th-card-bd-hover: rgba(255,255,255,0.14);
@@ -346,10 +346,10 @@
   --st-success-fg: hsl(86 82% 74%);
   --st-success-bg: hsl(86 60% 54% / .15);
   --st-success-bd: hsl(86 56% 62% / .28);
-  --st-danger-fg: hsl(4 82% 67%);
+  --st-danger-fg: #f05252;
   --st-danger-bg: hsl(4 72% 54% / .20);
   --st-danger-bd: hsl(4 68% 58% / .34);
-  --st-warning-fg: hsl(40 78% 63%);
+  --st-warning-fg: #fbbf24;
   --st-warning-bg: hsl(40 72% 50% / .16);
   --st-warning-bd: hsl(40 68% 54% / .30);
   --st-info-fg: hsl(214 72% 72%);
@@ -359,8 +359,8 @@
   --st-neutral-bg: rgba(255,255,255,0.09);
   --st-neutral-bd: rgba(255,255,255,0.18);
   --st-success-solid: hsl(85 68% 62%);
-  --st-danger-solid: hsl(4 72% 57%);
-  --st-warning-solid: hsl(38 68% 53%);
+  --st-danger-solid: #f05252;
+  --st-warning-solid: #fbbf24;
   --st-info-solid: hsl(214 60% 57%);
   --st-neutral-solid: rgba(255,255,255,0.42);
   --th-terminal-magenta: hsl(275 60% 75%);

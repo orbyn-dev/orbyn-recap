@@ -88,7 +88,7 @@ export function finalView(r: Recap, actions: FinalActions, opts: FinalOptions): 
 /** Chips for each stat the year can show (up to six on) and one for the badges. */
 function posterPicker(r: Recap, picks: () => StatId[], badges: () => boolean, change: (picks: StatId[], badges: boolean) => void): HTMLElement {
   const all = availableStats(r);
-  const hint = h("p", { class: "caption picker-hint", text: `Pick up to ${MAX_STATS}. Smaller layouts show the first few, and badges show where they fit.`, attrs: { role: "status" } });
+  const hint = h("p", { class: "caption picker-hint", text: `Pick up to ${MAX_STATS} stats.`, attrs: { role: "status" } });
   const chips = h("div", { class: "chips", attrs: { role: "group", "aria-label": "Stats on the poster" } });
   const statChips = all.map((id) => {
     const chip = h("button", { class: "chip", text: statName(r, id), attrs: { type: "button", "aria-pressed": "false" } });
@@ -96,7 +96,7 @@ function posterPicker(r: Recap, picks: () => StatId[], badges: () => boolean, ch
       const now = picks();
       const on = now.includes(id);
       if (!on && now.length >= MAX_STATS) {
-        hint.textContent = `That's ${MAX_STATS} already. Turn one off first.`;
+        hint.textContent = `Maximum ${MAX_STATS} stats selected.`;
         return;
       }
       if (on && now.length === 1) {
@@ -104,7 +104,7 @@ function posterPicker(r: Recap, picks: () => StatId[], badges: () => boolean, ch
         return;
       }
       const next = on ? now.filter((x) => x !== id) : all.filter((x) => x === id || now.includes(x));
-      hint.textContent = `Pick up to ${MAX_STATS}. Smaller layouts show the first few, and badges show where they fit.`;
+      hint.textContent = `Pick up to ${MAX_STATS} stats.`;
       track("poster_stats_changed", { stat: id, on: !on, count: next.length });
       change(next, badges());
       sync();

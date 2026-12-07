@@ -55,9 +55,9 @@ const list = (names: string[]) => (names.length < 2 ? (names[0] ?? "") : `${name
 
 /** The languages scene's headline: the shared languages, named. */
 export function languageHeadline(p: Pair): string {
-  if (!p.a.languages.length || !p.b.languages.length) return "Not enough language data to compare.";
+  if (!p.a.languages.length || !p.b.languages.length) return "Not enough language data.";
   const shared = sharedLanguages(p);
-  if (shared.length === 0) return "No languages in common this year.";
+  if (shared.length === 0) return "No languages in common.";
   if (shared.length <= 3) return `You both write ${list(shared)}.`;
   return `You both write ${list(shared.slice(0, 3))} and ${shared.length - 3} more.`;
 }

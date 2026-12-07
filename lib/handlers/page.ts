@@ -70,7 +70,7 @@ export async function page(request: Request, fetchFn: typeof fetch = fetch): Pro
   const tpl = await pageTemplate(url.origin, fetchFn);
   const render = (meta: seo.PageMeta, body: string, status: number, cache: string) =>
     html(seo.fillTemplate(tpl, seo.headTags(meta, { indexable }), body), status, cache);
-  const notFoundPage = () => render(seo.NOT_FOUND, seo.plainBody("Page not found", "There's nothing at this address. Look up a GitHub user's year instead."), 404, PAGE_CACHE.missing);
+  const notFoundPage = () => render(seo.NOT_FOUND, seo.plainBody("Page not found", "Nothing at this address."), 404, PAGE_CACHE.missing);
 
   if (parts.length === 0) return render(seo.homeMeta(now), seo.homeBody(now), 200, PAGE_CACHE.found);
 
