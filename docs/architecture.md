@@ -1,6 +1,6 @@
 # Architecture
 
-Product-line setup and shared architecture live in [orbyn-doc](https://github.com/orbyn-dev/orbyn-doc); the visual and motion specs live in [design.md](design.md) and the open-source design library in [orbyn-designs](https://github.com/orbyn-dev/orbyn-designs).
+Product-line setup and shared architecture live in [orbyn-doc](https://github.com/orbyn-dev/orbyn-doc); deployment and environment setup live in [deployment.md](deployment.md); the visual and motion specs live in [design.md](design.md) and the open-source design library in [orbyn-designs](https://github.com/orbyn-dev/orbyn-designs).
 
 ## Request flow
 
